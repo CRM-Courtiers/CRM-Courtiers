@@ -1713,6 +1713,9 @@ body.app-readonly th .rz{pointer-events:none}
     </div>
     <!-- ── PANE : Promesses reçues (anc. Doubles représentations — Étape 19+24, scénarios B+C+collaborateur) ── -->
     <div class="pane" id="pane-pa-en-vente">
+      <!-- [PR-1] paev-mode masque le card-header, donc le « + Ajouter » global : le bouton vit
+           dans le panneau. Classe .badd = même style, et le verrou 🔒 de body.app-readonly gratuit. -->
+      <div style="padding:14px 22px 0"><button class="badd" onclick="openPrModal()">+ Promesse re&ccedil;ue</button></div>
       <div class="sortbar2" id="sortbar-pa-en-vente"></div>
       <div class="tw"><table id="tbl-pa-en-vente"><colgroup id="cg-pa-en-vente"></colgroup><thead id="th-pa-en-vente"></thead><tbody id="tb-pa-en-vente"></tbody></table></div>
       <!-- Section archivées : PA conclues (transférées vers archpa) -->
@@ -2066,6 +2069,22 @@ body.app-readonly th .rz{pointer-events:none}
 </div>
 
 <!-- ── [I-1] Import depuis un autre logiciel — LECTURE SEULE, n'écrit rien ── -->
+<!-- [PR-1] Ajout direct d'une promesse reçue. Ce modal COLLECTE seulement : il rejoue ensuite le
+     chemin existant (créer la demande, puis convertDemandeToPa). Aucune écriture directe dans
+     db.pa — il n'y a toujours qu'UN endroit au monde qui crée une promesse reçue. -->
+<div class="tpl-modal-ov" id="prAddOv">
+  <div class="tpl-modal" style="width:min(560px,95vw)">
+    <div class="tpl-modal-head">
+      <div class="tpl-modal-title">&#128196; Nouvelle promesse re&ccedil;ue</div>
+      <button class="tpl-btn muted" onclick="closePrModal()">&#10005;</button>
+    </div>
+    <div class="tpl-modal-body" id="prAddBody"></div>
+    <div class="tpl-modal-foot">
+      <button class="tpl-btn muted" onclick="closePrModal()">Annuler</button>
+      <button class="tpl-btn primary" onclick="_prSave()">Enregistrer</button>
+    </div>
+  </div>
+</div>
 <div class="tpl-modal-ov" id="importExterneOv">
   <div class="tpl-modal" style="width:min(1100px,96vw)">
     <div class="tpl-modal-head">
@@ -4945,7 +4964,10 @@ function renderTab(tab){
   if(tab==="reharch")rawData=rawData.filter(function(r){return r.statut==='paid';});
   var data=filterData(rawData,tab);data=sortedData(data,tab);
   var cols=COLS[tab];
-  if(!data.length){tbEl.innerHTML='<tr><td colspan="'+cols.length+'" style="padding:24px;color:#9CA3AF;font-style:italic;text-align:center">Aucun enregistrement &mdash; cliquez sur + Ajouter</td></tr>';return;}
+  // [PR-1] Le texte nomme le geste qui existe SUR CET ONGLET : paev a son propre bouton, pas
+  // le « + Ajouter » global (masqué par paev-mode). Ailleurs, inchangé au caractère près.
+  if(!data.length){var _vide=(tab==='pa-en-vente')?'Aucune promesse re&ccedil;ue &mdash; clique sur + Promesse re&ccedil;ue':'Aucun enregistrement &mdash; cliquez sur + Ajouter';
+    tbEl.innerHTML='<tr><td colspan="'+cols.length+'" style="padding:24px;color:#9CA3AF;font-style:italic;text-align:center">'+_vide+'</td></tr>';return;}
   var h="";
   for(var i=0;i<data.length;i++){
     var rec=data[i];
@@ -5384,6 +5406,7 @@ var TUTORIELS=[
     +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Les pi\u00e8ces jointes d\u2019une propri\u00e9t\u00e9 sont supprim\u00e9es automatiquement quand la vente est conclue, pour garder ton dossier propre.</div></div>'},
   {sec:'En vente', num:14, titre:'Les promesses re\u00e7ues / double repr\u00e9sentation', html:
     '<p>Les <strong>Promesses re\u00e7ues</strong> sont les promesses d\u2019achat d\u00e9pos\u00e9es sur tes inscriptions. C\u2019est le pendant \u00ab c\u00f4t\u00e9 vente \u00bb des promesses en cours.</p>'
+    +'<p>Une promesse arrive sans que tu aies eu de demande avant ? Le bouton <strong>+ Promesse re\u00e7ue</strong>, en haut de la page, la cr\u00e9e directement : il te demande d\u2019abord <strong>sur quelle de tes propri\u00e9t\u00e9s</strong> elle porte, puis les coordonn\u00e9es de l\u2019acheteur. Tu n\u2019as plus \u00e0 inventer une demande pour y arriver.</p>'
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
     +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
@@ -7844,26 +7867,103 @@ function showAddDemandeForm(vId){_demAddOpen[vId]=true;renderDemandes();setTimeo
 function cancelAddDemande(vId){_demAddOpen[vId]=false;renderDemandes();}
 function toggleDemArchive(vId){_demShowArchive[vId]=!_demShowArchive[vId];renderDemandes();}
 
+// [PR-1] Cœur commun : le SEUL endroit qui écrit une demande saisie à la main. saveDemande() y
+// lit ses champs au DOM ; le modal « + Promesse reçue » lui passe directement ses valeurs.
+// Factorisé plutôt que dupliqué — deux copies de l'anti-doublon auraient fini par diverger.
+// Rend l'id de la demande créée, ou null si l'anti-doublon a fait renoncer l'utilisateur.
+// ⚠ pushUndo n'est appelé QU'APRÈS l'anti-doublon : un renoncement ne laisse pas d'entrée vide
+// dans la pile. `undoLabel` laisse l'appelant direct n'en poser qu'UNE pour ses deux étapes.
+function _demCreer(vId,c,opts){
+  opts=opts||{};
+  if(!_confirmDuplicateOrProceed(vId,c.courtierId||'',c.prenom,c.nom,c.telephone,c.courriel,c.notes))return null;
+  pushUndo(opts.undoLabel||'Nouvelle demande');
+  var nid=newId();
+  db.demandes.push({
+    id:nid,propertyId:vId,
+    prenom:c.prenom||'',nom:c.nom||'',telephone:c.telephone||'',courriel:c.courriel||'',
+    courtierId:c.courtierId||'',
+    source:c.source||'Autre',
+    date:c.date||_todayStr(),
+    notes:c.notes||'',
+    status:'new',statusDate:_todayStr(),lastModified:_todayStr()
+  });
+  return nid;
+}
 function saveDemande(vId){
   var g=function(f){var el=document.getElementById('dem-f-'+f+'-'+vId);return el?el.value.trim():'';};
   var prenom=g('prenom'),nom=g('nom'),tel=g('tel'),courriel=g('courriel');
   if(!prenom&&!nom&&!tel&&!courriel){toast('⚠ Entre au moins un nom ou un contact');return;}
-  // Étape 24 — anti-doublons (manual add)
-  if(!_confirmDuplicateOrProceed(vId,'',prenom,nom,tel,courriel,g('notes')))return;
-  pushUndo('Nouvelle demande');
-  db.demandes.push({
-    id:newId(),propertyId:vId,
-    prenom:prenom,nom:nom,telephone:tel,courriel:courriel,
-    source:g('source')||'Autre',
-    date:g('date')||_todayStr(),
-    notes:g('notes'),
-    status:'new',statusDate:_todayStr(),lastModified:_todayStr()
-  });
+  if(!_demCreer(vId,{prenom:prenom,nom:nom,telephone:tel,courriel:courriel,
+    source:g('source'),date:g('date'),notes:g('notes')}))return;
   _demAddOpen[vId]=false;
   sdb();rall();
   toast('✓ Demande ajoutée');
 }
 
+// ─── [PR-1] Modal « + Promesse reçue » ──────────────────────────────────────
+// Une promesse reçue porte TOUJOURS sur une de mes inscriptions : la propriété est donc le
+// PREMIER champ, pas le dernier. Le modal ne fait que collecter — l'écriture passe par
+// _demCreer puis convertDemandeToPa, exactement comme depuis Demandes entrantes.
+function _prProprietes(){
+  return (db.v||[]).slice().sort(function(a,b){
+    return String(a.adresse||'').localeCompare(String(b.adresse||''),'fr');
+  });
+}
+function openPrModal(){
+  if(document.body.classList.contains('app-readonly'))return;
+  var props=_prProprietes();
+  if(!props.length){
+    toast('Ajoute d\u2019abord ton inscription : une promesse re\u00e7ue porte toujours sur une de tes propri\u00e9t\u00e9s en vente.');
+    return;
+  }
+  var opts=props.map(function(v){
+    var L=_vPropertyLabel(v);
+    return '<option value="'+v.id+'">'+esc(L.addr+' \u2014 '+L.name)+'</option>';
+  }).join('');
+  var cou=(db.courtiers||[]).slice().sort(function(a,b){
+    return _courtierFullName(a).localeCompare(_courtierFullName(b),'fr');
+  }).map(function(c){
+    return '<option value="'+c.id+'">'+esc(_courtierFullName(c)+(c.agence?' ('+c.agence+')':''))+'</option>';
+  }).join('');
+  document.getElementById('prAddBody').innerHTML=
+     '<div class="tpl-fg"><label>Pour quelle propri\u00e9t\u00e9 ?</label><select id="pr-f-prop">'+opts+'</select></div>'
+    +'<div class="tpl-fg"><label>Pr\u00e9nom</label><input type="text" id="pr-f-prenom" placeholder="Marie"></div>'
+    +'<div class="tpl-fg"><label>Nom</label><input type="text" id="pr-f-nom" placeholder="Tremblay"></div>'
+    +'<div class="tpl-fg"><label>T\u00e9l\u00e9phone</label><input type="text" id="pr-f-tel" placeholder="514-555-0101"></div>'
+    +'<div class="tpl-fg"><label>Courriel</label><input type="email" id="pr-f-courriel" placeholder="marie@..."></div>'
+    +'<div class="tpl-fg"><label>Repr\u00e9sent\u00e9 par</label><select id="pr-f-courtier"><option value="">Moi \u2014 double repr\u00e9sentation</option>'+cou+'</select></div>'
+    +'<div class="tpl-fg"><label>Source</label><select id="pr-f-source">'+_demSourceOptions('Centris')+'</select></div>'
+    +'<div class="tpl-fg"><label>Date</label><input type="date" id="pr-f-date" value="'+_todayStr()+'"></div>'
+    +'<div class="tpl-fg"><label>Notes (ex: \u00ab Offre d\u00e9pos\u00e9e ce matin \u00bb)</label><textarea id="pr-f-notes" placeholder="..."></textarea></div>';
+  document.getElementById('prAddOv').classList.add('on');
+  document.addEventListener('keydown',_prKey,true);
+  setTimeout(function(){var el=document.getElementById('pr-f-prenom');if(el)el.focus();},30);
+}
+function closePrModal(){
+  document.getElementById('prAddOv').classList.remove('on');
+  document.removeEventListener('keydown',_prKey,true);
+}
+// Échap ferme, Ctrl/⌘+Entrée enregistre — mêmes réflexes que le modal principal. L'écouteur
+// global de #ov ne couvre pas celui-ci (il sort quand #ov est fermé), d'où cet écouteur posé à
+// l'ouverture et RETIRÉ à la fermeture : rien ne survit au modal.
+function _prKey(e){
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePrModal();return;}
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopPropagation();_prSave();}
+}
+function _prSave(){
+  var g=function(f){var el=document.getElementById('pr-f-'+f);return el?String(el.value||'').trim():'';};
+  var vId=g('prop');
+  if(!vId){toast('\u26a0 Choisis la propri\u00e9t\u00e9');return;}
+  var prenom=g('prenom'),nom=g('nom'),tel=g('tel'),courriel=g('courriel');
+  if(!prenom&&!nom&&!tel&&!courriel){toast('\u26a0 Entre au moins un nom ou un contact');return;}
+  // UN SEUL pushUndo pour les deux étapes : Ctrl+Z défait la promesse ET sa demande d'un coup.
+  var did=_demCreer(vId,{prenom:prenom,nom:nom,telephone:tel,courriel:courriel,
+    courtierId:g('courtier'),source:g('source'),date:g('date'),notes:g('notes')},
+    {undoLabel:'Nouvelle promesse re\u00e7ue'});
+  if(!did)return;               // anti-doublon refusé : rien d'écrit, rien d'empilé
+  closePrModal();
+  convertDemandeToPa(did,{direct:true});
+}
 function _findDemande(id){for(var i=0;i<(db.demandes||[]).length;i++){if(db.demandes[i].id===id)return db.demandes[i];}return null;}
 
 // Étape 24 — Anti-doublons : cherche dans db.demandes une entrée potentiellement dupliquée
@@ -7957,7 +8057,12 @@ function dismissDemande(id){var d=_findDemande(id);if(!d)return;if(!confirm('Rej
 function deleteDemande(id){if(!confirm('Supprimer définitivement cette demande ?'))return;pushUndo('Suppression demande');db.demandes=db.demandes.filter(function(x){return x.id!==id;});sdb();rall();toast('🗑 Demande supprimée');}
 function restoreDemande(id){var d=_findDemande(id);if(!d)return;pushUndo('Restaurer demande');d.status='new';d.statusDate=_todayStr();d.lastModified=_todayStr();sdb();rall();toast('↺ Demande restaurée');}
 
-function convertDemandeToPa(id){
+// [PR-1] opts.direct : appelé par le modal « + Promesse reçue », qui a DÉJÀ demandé la propriété,
+// collecté les champs et posé son pushUndo. On saute alors le confirm (il ferait doublon avec le
+// geste que le courtier vient de faire) et le 2e pushUndo (Ctrl+Z doit défaire l'ensemble d'un
+// coup). Sans opts, le chemin Demandes entrantes est rigoureusement INCHANGÉ.
+function convertDemandeToPa(id,opts){
+  opts=opts||{};
   var d=_findDemande(id);if(!d)return;
   var v=_vById(d.propertyId);if(!v){toast('⚠ Propriété introuvable');return;}
   var who=((d.prenom||'')+' '+(d.nom||'')).trim()||'cet acheteur';
@@ -7966,8 +8071,8 @@ function convertDemandeToPa(id){
   var repLine=couExist
     ?'\n→ Représentation : courtier collaborateur '+_courtierFullName(couExist)+(couExist.agence?' ('+couExist.agence+')':'')
     :'\n→ Représentation : double rep (Sophie des 2 côtés)';
-  if(!confirm('Créer une promesse pour '+who+'\nsur '+(v.adresse||'cette propriété')+' ?'+repLine+'\n\nLa fiche apparaîtra dans "Promesses reçues" sous EN VENTE.'))return;
-  pushUndo('Conversion demande → Promesses reçues');
+  if(!opts.direct&&!confirm('Créer une promesse pour '+who+'\nsur '+(v.adresse||'cette propriété')+' ?'+repLine+'\n\nLa fiche apparaîtra dans "Promesses reçues" sous EN VENTE.'))return;
+  if(!opts.direct)pushUndo('Conversion demande → Promesses reçues');
   var newPaId=newId();
   db.pa.push({
     id:newPaId,propertyId:d.propertyId,
@@ -7984,7 +8089,7 @@ function convertDemandeToPa(id){
   });
   d.status='converted-pa';d.statusDate=_todayStr();d.lastModified=_todayStr();
   sdb();rall();
-  toast('✓ Promesse créée dans "Promesses reçues"');
+  toast(opts.direct?('✓ Promesse reçue créée — '+(v.adresse||'ta propriété')):'✓ Promesse créée dans "Promesses reçues"');
   // Jump vers l'onglet Promesses reçues + scroll sur la nouvelle PA
   setTimeout(function(){
     var btn=document.querySelector('.tbtn[data-tab="pa-en-vente"]');if(btn)btn.click();
