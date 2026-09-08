@@ -7904,6 +7904,8 @@ function saveDemande(vId){
 // Une promesse reçue porte TOUJOURS sur une de mes inscriptions : la propriété est donc le
 // PREMIER champ, pas le dernier. Le modal ne fait que collecter — l'écriture passe par
 // _demCreer puis convertDemandeToPa, exactement comme depuis Demandes entrantes.
+// Aucun filtre à appliquer : une inscription conclue QUITTE db.v (elle passe dans vc), donc tout
+// ce qui reste ici est actif par construction — ne pas ajouter de filtre « actives » redondant.
 function _prProprietes(){
   return (db.v||[]).slice().sort(function(a,b){
     return String(a.adresse||'').localeCompare(String(b.adresse||''),'fr');
@@ -7926,7 +7928,11 @@ function openPrModal(){
     return '<option value="'+c.id+'">'+esc(_courtierFullName(c)+(c.agence?' ('+c.agence+')':''))+'</option>';
   }).join('');
   document.getElementById('prAddBody').innerHTML=
-     '<div class="tpl-fg"><label>Pour quelle propri\u00e9t\u00e9 ?</label><select id="pr-f-prop">'+opts+'</select></div>'
+     // [PR-1b] Aucune propriété présélectionnée. Sans cette option vide, le select affichait la
+     // 1re inscription alphabétique et le focus partait sur Prénom : un courtier pressé pouvait
+     // enregistrer une promesse sur la MAUVAISE propriété sans jamais avoir vu la question — et
+     // le garde de _prSave était inatteignable, donc muet.
+     '<div class="tpl-fg"><label>Pour quelle propri\u00e9t\u00e9 ?</label><select id="pr-f-prop"><option value="">\u2014 choisir \u2014</option>'+opts+'</select></div>'
     +'<div class="tpl-fg"><label>Pr\u00e9nom</label><input type="text" id="pr-f-prenom" placeholder="Marie"></div>'
     +'<div class="tpl-fg"><label>Nom</label><input type="text" id="pr-f-nom" placeholder="Tremblay"></div>'
     +'<div class="tpl-fg"><label>T\u00e9l\u00e9phone</label><input type="text" id="pr-f-tel" placeholder="514-555-0101"></div>'
@@ -7937,7 +7943,7 @@ function openPrModal(){
     +'<div class="tpl-fg"><label>Notes (ex: \u00ab Offre d\u00e9pos\u00e9e ce matin \u00bb)</label><textarea id="pr-f-notes" placeholder="..."></textarea></div>';
   document.getElementById('prAddOv').classList.add('on');
   document.addEventListener('keydown',_prKey,true);
-  setTimeout(function(){var el=document.getElementById('pr-f-prenom');if(el)el.focus();},30);
+  setTimeout(function(){var el=document.getElementById('pr-f-prop');if(el)el.focus();},30);
 }
 function closePrModal(){
   document.getElementById('prAddOv').classList.remove('on');
