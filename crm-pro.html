@@ -4747,7 +4747,7 @@ function _buildActionsForRecord(tab,recId){
       var _dst=(rec._srcAcheteur.tab==='cp')?'Prospects acheteurs':'Mes acheteurs';
       // [DR-1b] Le \u21a9 vient de l'icône, pas du libellé : il y était deux fois à l'écran.
       items.push({icon:'&#8617;',label:'Ramener dans '+_dst,
-        title:'La transaction n\u2019aboutit pas : la fiche d\u2019origine reprend sa place, intacte',
+        title:'La transaction ne fonctionne pas : la fiche d\u2019origine reprend sa place, intacte',
         fn:function(){_prRamener(recId);}});
     }
     // [DR-1b] Les deux retours forment une paire — deux destinations pour une même issue, même
@@ -5432,7 +5432,7 @@ var TUTORIELS=[
     '<p>Les <strong>Promesses re\u00e7ues</strong> sont les promesses d\u2019achat d\u00e9pos\u00e9es sur tes inscriptions. C\u2019est le pendant \u00ab c\u00f4t\u00e9 vente \u00bb des promesses en cours.</p>'
     +'<p>Une promesse arrive sans que tu aies eu de demande avant ? Le bouton <strong>+ Promesse re\u00e7ue</strong>, en haut de la page, la cr\u00e9e directement : il te demande d\u2019abord <strong>sur quelle de tes propri\u00e9t\u00e9s</strong> elle porte, puis les coordonn\u00e9es de l\u2019acheteur. Tu n\u2019as plus \u00e0 inventer une demande pour y arriver.</p>'
     +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il d\u00e9pose sur une de TES inscriptions, c\u2019est une <strong>double repr\u00e9sentation</strong> : depuis sa fiche, <strong>\u2630 Actions &rarr; \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
-    +'<p>Si \u00e7a n\u2019aboutit pas, <strong>\u2630 Actions &rarr; \u21a9 Ramener dans Mes acheteurs</strong> lui rend sa place exactement comme elle \u00e9tait \u2014 pr\u00e9qualification, budget, int\u00e9r\u00eats, tout. Rien de ce que tu avais saisi sur lui n\u2019est perdu en chemin.</p>'
+    +'<p>Si jamais la transaction ne fonctionne pas, <strong>\u2630 Actions &rarr; \u21a9 Ramener dans Mes acheteurs</strong> lui rend sa place exactement comme elle \u00e9tait \u2014 pr\u00e9qualification, budget, int\u00e9r\u00eats, tout. Rien de ce que tu avais saisi sur lui n\u2019est perdu en chemin.</p>'
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
     +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
@@ -7963,7 +7963,7 @@ function openPrModal(src){
   // Prérempli depuis la fiche : le courtier ne retape pas ce qu'il a déjà saisi une fois.
   var V=function(x){return esc(f?(f[x]||''):'');};
   document.getElementById('prAddBody').innerHTML=
-     (f?'<div style="font-size:12px;color:#475569;background:#F0FDFA;border-left:3px solid #0FBFAB;padding:10px 12px;border-radius:6px;margin-bottom:14px">Double repr\u00e9sentation \u2014 la fiche de <strong>'+esc(((f.prenom||'')+' '+(f.nom||'')).trim()||'cet acheteur')+'</strong> quittera '+(src.tab==='cp'?'Prospects acheteurs':'Mes acheteurs')+' et pourra y revenir si la transaction n\u2019aboutit pas.</div>':'')
+     (f?'<div style="font-size:12px;color:#475569;background:#F0FDFA;border-left:3px solid #0FBFAB;padding:10px 12px;border-radius:6px;margin-bottom:14px">Double repr\u00e9sentation \u2014 la fiche de <strong>'+esc(((f.prenom||'')+' '+(f.nom||'')).trim()||'cet acheteur')+'</strong> quittera '+(src.tab==='cp'?'Prospects acheteurs':'Mes acheteurs')+' et pourra y revenir si jamais la transaction ne fonctionne pas.</div>':'')
     // [PR-1b] Aucune propriété présélectionnée : sans cette option vide, le select affichait la
     // 1re inscription alphabétique et le garde de _prSave était inatteignable, donc muet.
     +'<div class="tpl-fg"><label>Pour quelle propri\u00e9t\u00e9 ?</label><select id="pr-f-prop"><option value="">\u2014 choisir \u2014</option>'+opts+'</select></div>'
@@ -8191,6 +8191,7 @@ function convertDemandeToPa(id,opts){
     telephone:d.telephone||'',courriel:d.courriel||'',
     courtierId:d.courtierId||'',
     adresse:v.adresse||'',
+    noCentris:_extractCentris(v.centris||''),
     notes:d.notes||'',
     statutPa:'En cours',
     mls:false,declVend:false,ged:false,
