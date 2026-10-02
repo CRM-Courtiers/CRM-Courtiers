@@ -4720,14 +4720,20 @@ function _buildActionsForRecord(tab,recId){
   }
   items.push({divider:true});
   if(tab==='cp')items.push({icon:'&#8599;',label:'Promouvoir en Acheteur',fn:function(){transferCpToA(recId);}});
-  // [DR-1] Double représentation : le courtier représente DÉJÀ cet acheteur et reçoit sa promesse
-  // sur SA PROPRE inscription. Sans ce chemin il devait ressaisir à vide dans « + Promesse reçue »,
-  // et sa fiche restait en double. La fiche PART vers Promesses reçues, et peut REVENIR.
-  if(tab==='a'||tab==='cp')items.push({icon:'&#128196;',label:'\u2192 Promesse re\u00e7ue sur mon inscription (double repr\u00e9sentation)',
+  // [DR-1] Double représentation : le courtier représente DÉJÀ cet acheteur et reçoit sa promesse sur
+  // SA PROPRE inscription. Sans ce chemin il devait ressaisir à vide dans « + Promesse reçue », et sa
+  // fiche restait en double. La fiche PART vers Promesses reçues, et peut REVENIR.
+  // [DR-1b] Placé APRÈS le geste le plus fréquent de chaque onglet — la double rep est un cas réel
+  // mais rare, elle ne doit pas s'interposer devant la promotion (cp) ni devant « Promesse en cours » (a).
+  if(tab==='cp')items.push({icon:'&#128196;',label:'\u2192 Promesse re\u00e7ue sur mon inscription (double repr\u00e9sentation)',
     title:'Tu repr\u00e9sentes les deux c\u00f4t\u00e9s : la fiche part dans Promesses re\u00e7ues et pourra revenir ici',
-    fn:function(){openPrModal({tab:tab,id:recId});}});
+    fn:function(){openPrModal({tab:'cp',id:recId});}});
   if(tab==='vp')items.push({icon:'&#8599;',label:'Promouvoir en Vendeur',fn:function(){transferVpToV(recId);}});
-  if(tab==='a'){items.push({icon:'&#8599;',label:'→ Promesse en cours',fn:function(){transferAToPa(recId);}});items.push({icon:'&#8617;',label:'Renvoyer aux Prospects acheteurs',fn:function(){transferAToCp(recId);}});}
+  if(tab==='a'){items.push({icon:'&#8599;',label:'→ Promesse en cours',fn:function(){transferAToPa(recId);}});
+    items.push({icon:'&#128196;',label:'\u2192 Promesse re\u00e7ue sur mon inscription (double repr\u00e9sentation)',
+      title:'Tu repr\u00e9sentes les deux c\u00f4t\u00e9s : la fiche part dans Promesses re\u00e7ues et pourra revenir ici',
+      fn:function(){openPrModal({tab:'a',id:recId});}});
+    items.push({icon:'&#8617;',label:'Renvoyer aux Prospects acheteurs',fn:function(){transferAToCp(recId);}});}
   if(tab==='pa'){
     items.push({icon:'&#9989;',label:'Marquer conclu',fn:function(){transferToConclus('pa',recId);}});
     items.push({icon:'&#8617;',label:'Retour Acheteurs (PA refusée)',fn:function(){transferPaToA(recId);}});
@@ -4739,10 +4745,14 @@ function _buildActionsForRecord(tab,recId){
     // où revenir. « Retour Demandes » reste à côté, inchangé, pour tous les autres cas.
     if(rec._srcAcheteur){
       var _dst=(rec._srcAcheteur.tab==='cp')?'Prospects acheteurs':'Mes acheteurs';
-      items.push({icon:'&#8617;',label:'\u21a9 Ramener dans '+_dst,
+      // [DR-1b] Le \u21a9 vient de l'icône, pas du libellé : il y était deux fois à l'écran.
+      items.push({icon:'&#8617;',label:'Ramener dans '+_dst,
         title:'La transaction n\u2019aboutit pas : la fiche d\u2019origine reprend sa place, intacte',
         fn:function(){_prRamener(recId);}});
     }
+    // [DR-1b] Les deux retours forment une paire — deux destinations pour une même issue, même
+    // glyphe, séparés des actions qui, elles, font AVANCER le dossier.
+    items.push({divider:true});
     items.push({icon:'&#8617;',label:'Retour Demandes (PA refusée)',fn:function(){transferPaevToDemande(recId);}});
   }
   if(tab==='v')items.push({icon:'&#9989;',label:'Marquer conclu',fn:function(){transferToConclus('v',recId);}});
@@ -8045,7 +8055,11 @@ function _prRamener(id){
   // remet donc le compteur à aujourd'hui — sinon elle rentrerait déjà en retard. cp se relance sur
   // dateContact, qu'on ne touche pas : le dernier contact réel n'a pas changé.
   if(src.tab==='a')fiche.lastModified=_todayStr();
-  db[st]=db[st]||[];db[st].push(fiche);
+  // [DR-1b] La sync recrée un enregistrement absent dès qu'un `up` plus récent que le tombstone
+  // arrive d'un autre poste : la fiche peut donc être revenue dans a/cp pendant que la promesse
+  // portait encore sa copie. On écrase cet exemplaire plutôt que d'en empiler un second du même id.
+  db[st]=(db[st]||[]).filter(function(x){return x.id!==fiche.id;});
+  db[st].push(fiche);
   // La demande née de l'aller suit la promesse : la laisser ferait une orpheline « convertie »
   // pointant sur une promesse disparue.
   if(src.demandeId)db.demandes=(db.demandes||[]).filter(function(d){return d.id!==src.demandeId;});
@@ -8242,7 +8256,17 @@ function convertDemandeToCp(id){
 function transferPaevToDemande(id,opts){
   var rec=null;for(var i=0;i<db.pa.length;i++){if(db.pa[i].id===id){rec=db.pa[i];break;}}
   if(!rec||!rec.propertyId)return;
-  if(!confirm('Marquer cette promesse TOMB\u00c9E ?\n\nL\u2019acheteur revient dans tes Demandes re\u00e7ues (en suivi), avec une trace dat\u00e9e. Les conditions, les montants et les rendez-vous au calendrier seront perdus.\n\nCtrl+Z / Cmd+Z pour annuler.'))return;
+  var _m='Marquer cette promesse TOMB\u00c9E ?\n\nL\u2019acheteur revient dans tes Demandes re\u00e7ues (en suivi), avec une trace dat\u00e9e. Les conditions, les montants et les rendez-vous au calendrier seront perdus.';
+  // [DR-1b] Ce message ÉNUMÈRE ce qui se perd : il ne peut pas taire la plus grosse perte. Quand la
+  // promesse vient d'une fiche acheteur (double rep), sa seule copie vit dans _srcAcheteur et
+  // disparaît avec elle. Le courtier a un meilleur geste à un cran au-dessus dans le même menu.
+  if(rec._srcAcheteur&&rec._srcAcheteur.fiche){
+    var _sf=rec._srcAcheteur.fiche;
+    var _qui=((_sf.prenom||'')+' '+(_sf.nom||'')).trim()||'cet acheteur';
+    _m+='\n\n\u26a0 La fiche acheteur mise de c\u00f4t\u00e9 ('+_qui+') ne sera PAS restaur\u00e9e : pour la retrouver dans '+((rec._srcAcheteur.tab==='cp')?'Prospects acheteurs':'Mes acheteurs')+', utilise plut\u00f4t \u00ab \u21a9 Ramener \u00bb.';
+  }
+  _m+='\n\nCtrl+Z / Cmd+Z pour annuler.';
+  if(!confirm(_m))return;
   pushUndo('Retour PA → Demandes');
   // Cleanup events gcal (best-effort)
   ['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','paEcheance'].forEach(function(f){
