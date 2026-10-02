@@ -4720,6 +4720,12 @@ function _buildActionsForRecord(tab,recId){
   }
   items.push({divider:true});
   if(tab==='cp')items.push({icon:'&#8599;',label:'Promouvoir en Acheteur',fn:function(){transferCpToA(recId);}});
+  // [DR-1] Double représentation : le courtier représente DÉJÀ cet acheteur et reçoit sa promesse
+  // sur SA PROPRE inscription. Sans ce chemin il devait ressaisir à vide dans « + Promesse reçue »,
+  // et sa fiche restait en double. La fiche PART vers Promesses reçues, et peut REVENIR.
+  if(tab==='a'||tab==='cp')items.push({icon:'&#128196;',label:'\u2192 Promesse re\u00e7ue sur mon inscription (double repr\u00e9sentation)',
+    title:'Tu repr\u00e9sentes les deux c\u00f4t\u00e9s : la fiche part dans Promesses re\u00e7ues et pourra revenir ici',
+    fn:function(){openPrModal({tab:tab,id:recId});}});
   if(tab==='vp')items.push({icon:'&#8599;',label:'Promouvoir en Vendeur',fn:function(){transferVpToV(recId);}});
   if(tab==='a'){items.push({icon:'&#8599;',label:'→ Promesse en cours',fn:function(){transferAToPa(recId);}});items.push({icon:'&#8617;',label:'Renvoyer aux Prospects acheteurs',fn:function(){transferAToCp(recId);}});}
   if(tab==='pa'){
@@ -4729,6 +4735,14 @@ function _buildActionsForRecord(tab,recId){
   if(tab==='pa-en-vente'){
     items.push({icon:'&#9989;',label:'Marquer conclu',title:'Conclut la VENTE — la promesse sera archivée et liée automatiquement',fn:function(){_paevConclure(recId);}});
     items.push({icon:'&#128451;',label:'Vendu — lier à une vente conclue',title:'La propriété a déjà été vendue : archiver cette promesse et la lier à la vente',fn:function(){_paArchOrphan(recId);}});
+    // [DR-1] Visible UNIQUEMENT si la promesse est née d'une fiche acheteur : sinon il n'y a rien
+    // où revenir. « Retour Demandes » reste à côté, inchangé, pour tous les autres cas.
+    if(rec._srcAcheteur){
+      var _dst=(rec._srcAcheteur.tab==='cp')?'Prospects acheteurs':'Mes acheteurs';
+      items.push({icon:'&#8617;',label:'\u21a9 Ramener dans '+_dst,
+        title:'La transaction n\u2019aboutit pas : la fiche d\u2019origine reprend sa place, intacte',
+        fn:function(){_prRamener(recId);}});
+    }
     items.push({icon:'&#8617;',label:'Retour Demandes (PA refusée)',fn:function(){transferPaevToDemande(recId);}});
   }
   if(tab==='v')items.push({icon:'&#9989;',label:'Marquer conclu',fn:function(){transferToConclus('v',recId);}});
@@ -5407,6 +5421,8 @@ var TUTORIELS=[
   {sec:'En vente', num:14, titre:'Les promesses re\u00e7ues / double repr\u00e9sentation', html:
     '<p>Les <strong>Promesses re\u00e7ues</strong> sont les promesses d\u2019achat d\u00e9pos\u00e9es sur tes inscriptions. C\u2019est le pendant \u00ab c\u00f4t\u00e9 vente \u00bb des promesses en cours.</p>'
     +'<p>Une promesse arrive sans que tu aies eu de demande avant ? Le bouton <strong>+ Promesse re\u00e7ue</strong>, en haut de la page, la cr\u00e9e directement : il te demande d\u2019abord <strong>sur quelle de tes propri\u00e9t\u00e9s</strong> elle porte, puis les coordonn\u00e9es de l\u2019acheteur. Tu n\u2019as plus \u00e0 inventer une demande pour y arriver.</p>'
+    +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il d\u00e9pose sur une de TES inscriptions, c\u2019est une <strong>double repr\u00e9sentation</strong> : depuis sa fiche, <strong>\u2630 Actions &rarr; \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
+    +'<p>Si \u00e7a n\u2019aboutit pas, <strong>\u2630 Actions &rarr; \u21a9 Ramener dans Mes acheteurs</strong> lui rend sa place exactement comme elle \u00e9tait \u2014 pr\u00e9qualification, budget, int\u00e9r\u00eats, tout. Rien de ce que tu avais saisi sur lui n\u2019est perdu en chemin.</p>'
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
     +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
@@ -7911,8 +7927,15 @@ function _prProprietes(){
     return String(a.adresse||'').localeCompare(String(b.adresse||''),'fr');
   });
 }
-function openPrModal(){
+// [DR-1] `src` = {tab,id} quand le modal s'ouvre depuis une fiche acheteur (double
+// représentation). Le modal est alors prérempli, et « Représenté par » est verrouillé : par
+// définition, dans une double rep, l'acheteur n'a pas d'autre courtier que moi.
+var _prSrc=null;
+function openPrModal(src){
   if(document.body.classList.contains('app-readonly'))return;
+  _prSrc=null;
+  var f=null;
+  if(src){f=_findRecord(src.tab,src.id);if(!f)return;}
   var props=_prProprietes();
   if(!props.length){
     toast('Ajoute d\u2019abord ton inscription : une promesse re\u00e7ue porte toujours sur une de tes propri\u00e9t\u00e9s en vente.');
@@ -7927,20 +7950,22 @@ function openPrModal(){
   }).map(function(c){
     return '<option value="'+c.id+'">'+esc(_courtierFullName(c)+(c.agence?' ('+c.agence+')':''))+'</option>';
   }).join('');
+  // Prérempli depuis la fiche : le courtier ne retape pas ce qu'il a déjà saisi une fois.
+  var V=function(x){return esc(f?(f[x]||''):'');};
   document.getElementById('prAddBody').innerHTML=
-     // [PR-1b] Aucune propriété présélectionnée. Sans cette option vide, le select affichait la
-     // 1re inscription alphabétique et le focus partait sur Prénom : un courtier pressé pouvait
-     // enregistrer une promesse sur la MAUVAISE propriété sans jamais avoir vu la question — et
-     // le garde de _prSave était inatteignable, donc muet.
-     '<div class="tpl-fg"><label>Pour quelle propri\u00e9t\u00e9 ?</label><select id="pr-f-prop"><option value="">\u2014 choisir \u2014</option>'+opts+'</select></div>'
-    +'<div class="tpl-fg"><label>Pr\u00e9nom</label><input type="text" id="pr-f-prenom" placeholder="Marie"></div>'
-    +'<div class="tpl-fg"><label>Nom</label><input type="text" id="pr-f-nom" placeholder="Tremblay"></div>'
-    +'<div class="tpl-fg"><label>T\u00e9l\u00e9phone</label><input type="text" id="pr-f-tel" placeholder="514-555-0101"></div>'
-    +'<div class="tpl-fg"><label>Courriel</label><input type="email" id="pr-f-courriel" placeholder="marie@..."></div>'
-    +'<div class="tpl-fg"><label>Repr\u00e9sent\u00e9 par</label><select id="pr-f-courtier"><option value="">Moi \u2014 double repr\u00e9sentation</option>'+cou+'</select></div>'
+     (f?'<div style="font-size:12px;color:#475569;background:#F0FDFA;border-left:3px solid #0FBFAB;padding:10px 12px;border-radius:6px;margin-bottom:14px">Double repr\u00e9sentation \u2014 la fiche de <strong>'+esc(((f.prenom||'')+' '+(f.nom||'')).trim()||'cet acheteur')+'</strong> quittera '+(src.tab==='cp'?'Prospects acheteurs':'Mes acheteurs')+' et pourra y revenir si la transaction n\u2019aboutit pas.</div>':'')
+    // [PR-1b] Aucune propriété présélectionnée : sans cette option vide, le select affichait la
+    // 1re inscription alphabétique et le garde de _prSave était inatteignable, donc muet.
+    +'<div class="tpl-fg"><label>Pour quelle propri\u00e9t\u00e9 ?</label><select id="pr-f-prop"><option value="">\u2014 choisir \u2014</option>'+opts+'</select></div>'
+    +'<div class="tpl-fg"><label>Pr\u00e9nom</label><input type="text" id="pr-f-prenom" placeholder="Marie" value="'+V('prenom')+'"></div>'
+    +'<div class="tpl-fg"><label>Nom</label><input type="text" id="pr-f-nom" placeholder="Tremblay" value="'+V('nom')+'"></div>'
+    +'<div class="tpl-fg"><label>T\u00e9l\u00e9phone</label><input type="text" id="pr-f-tel" placeholder="514-555-0101" value="'+V('telephone')+'"></div>'
+    +'<div class="tpl-fg"><label>Courriel</label><input type="email" id="pr-f-courriel" placeholder="marie@..." value="'+V('courriel')+'"></div>'
+    +'<div class="tpl-fg"><label>Repr\u00e9sent\u00e9 par</label><select id="pr-f-courtier"'+(f?' disabled':'')+'><option value="">Moi \u2014 double repr\u00e9sentation</option>'+(f?'':cou)+'</select></div>'
     +'<div class="tpl-fg"><label>Source</label><select id="pr-f-source">'+_demSourceOptions('Centris')+'</select></div>'
     +'<div class="tpl-fg"><label>Date</label><input type="date" id="pr-f-date" value="'+_todayStr()+'"></div>'
-    +'<div class="tpl-fg"><label>Notes (ex: \u00ab Offre d\u00e9pos\u00e9e ce matin \u00bb)</label><textarea id="pr-f-notes" placeholder="..."></textarea></div>';
+    +'<div class="tpl-fg"><label>Notes (ex: \u00ab Offre d\u00e9pos\u00e9e ce matin \u00bb)</label><textarea id="pr-f-notes" placeholder="...">'+V('notes')+'</textarea></div>';
+  if(f)_prSrc={tab:src.tab,id:src.id};
   document.getElementById('prAddOv').classList.add('on');
   document.addEventListener('keydown',_prKey,true);
   setTimeout(function(){var el=document.getElementById('pr-f-prop');if(el)el.focus();},30);
@@ -7948,6 +7973,7 @@ function openPrModal(){
 function closePrModal(){
   document.getElementById('prAddOv').classList.remove('on');
   document.removeEventListener('keydown',_prKey,true);
+  _prSrc=null;   // [DR-1] fermer sans enregistrer ne laisse aucune fiche « en partance »
 }
 // Échap ferme, Ctrl/⌘+Entrée enregistre — mêmes réflexes que le modal principal. L'écouteur
 // global de #ov ne couvre pas celui-ci (il sort quand #ov est fermé), d'où cet écouteur posé à
@@ -7962,13 +7988,78 @@ function _prSave(){
   if(!vId){toast('\u26a0 Choisis la propri\u00e9t\u00e9');return;}
   var prenom=g('prenom'),nom=g('nom'),tel=g('tel'),courriel=g('courriel');
   if(!prenom&&!nom&&!tel&&!courriel){toast('\u26a0 Entre au moins un nom ou un contact');return;}
-  // UN SEUL pushUndo pour les deux étapes : Ctrl+Z défait la promesse ET sa demande d'un coup.
+  var src=_prSrc;                       // figé ici : closePrModal() le remet à null plus bas
+  var fiche=src?_findRecord(src.tab,src.id):null;
+  if(src&&!fiche){toast('\u26a0 Fiche introuvable');closePrModal();return;}
+  // UN SEUL pushUndo pour tout le geste : Ctrl+Z défait la promesse, sa demande, ET le départ
+  // de la fiche acheteur. _demCreer le pose APRÈS l'anti-doublon, donc un renoncement n'empile rien.
   var did=_demCreer(vId,{prenom:prenom,nom:nom,telephone:tel,courriel:courriel,
     courtierId:g('courtier'),source:g('source'),date:g('date'),notes:g('notes')},
-    {undoLabel:'Nouvelle promesse re\u00e7ue'});
+    {undoLabel:src?'Double repr\u00e9sentation':'Nouvelle promesse re\u00e7ue'});
   if(!did)return;               // anti-doublon refusé : rien d'écrit, rien d'empilé
   closePrModal();
-  convertDemandeToPa(did,{direct:true});
+  var paId=convertDemandeToPa(did,{direct:true,sansToast:!!src});
+  if(!src||!paId)return;
+  // ── [DR-1] La fiche acheteur PART, et emporte de quoi revenir ──
+  var pa=null;for(var i=0;i<db.pa.length;i++){if(db.pa[i].id===paId){pa=db.pa[i];break;}}
+  if(!pa)return;
+  var copie=JSON.parse(JSON.stringify(fiche));
+  // Les rendez-vous Google Calendar de la fiche sont retirés (patron transferPaToA) — et les ids
+  // le sont AUSSI dans la copie conservée : rapporter des _evt_* pointant sur des événements
+  // supprimés ferait croire à des rendez-vous qui n'existent plus. Les visites notées dans
+  // `interets` gardent les leurs : un rendez-vous déjà pris avec le client tient toujours.
+  Object.keys(copie).forEach(function(k){
+    if(k.indexOf('_evt_')!==0)return;
+    if(fiche[k]&&window.electronAPI)_calDeleteEvent({eventId:fiche[k]}).catch(function(){});
+    delete copie[k];
+  });
+  pa._srcAcheteur={tab:src.tab,id:fiche.id,demandeId:did,fiche:copie};
+  var st=_storeTab(src.tab);
+  db[st]=(db[st]||[]).filter(function(x){return x.id!==fiche.id;});
+  var qui=((fiche.prenom||'')+' '+(fiche.nom||'')).trim()||'cet acheteur';
+  var v=_vById(vId);
+  sdb();rall();
+  toast('\u2713 '+qui+' \u2192 Promesse re\u00e7ue sur '+((v&&v.adresse)||'ta propri\u00e9t\u00e9')+' (double repr\u00e9sentation)',{jalon:true});
+}
+
+// [DR-1] Le retour : la transaction n'aboutit pas, la fiche d'origine reprend sa place. Aligné sur
+// « Retour Demandes (PA refusée) » (transferPaevToDemande) : confirm, pushUndo, ménage des
+// événements de conditions, détachement de l'inscription, disparition de la promesse. La
+// différence est la destination : ici l'acheteur ne devient pas une demande, il REDEVIENT la fiche
+// qu'il était — d'où la restitution de la copie intégrale plutôt qu'une fiche reconstruite.
+function _prRamener(id){
+  var rec=null;for(var i=0;i<db.pa.length;i++){if(db.pa[i].id===id){rec=db.pa[i];break;}}
+  if(!rec||!rec._srcAcheteur||!rec._srcAcheteur.fiche)return;
+  var src=rec._srcAcheteur;
+  var dst=(src.tab==='cp')?'Prospects acheteurs':'Mes acheteurs';
+  var qui=((src.fiche.prenom||'')+' '+(src.fiche.nom||'')).trim()||'cet acheteur';
+  if(!confirm('Ramener '+qui+' dans '+dst+' ?\n\nSa fiche d\u2019origine reprend sa place telle qu\u2019elle \u00e9tait \u2014 pr\u00e9qualification, budget, int\u00e9r\u00eats. La promesse re\u00e7ue et sa demande dispara\u00eessent.\n\nCtrl+Z / Cmd+Z peut annuler cette op\u00e9ration.'))return;
+  pushUndo('Ramener '+qui+' dans '+dst);
+  // Ménage des événements de conditions de la promesse (même liste que transferPaevToDemande)
+  ['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','paEcheance'].forEach(function(f){
+    var k='_evt_'+f;if(rec[k]&&window.electronAPI){_calDeleteEvent({eventId:rec[k]}).catch(function(){});}
+  });
+  var st=_storeTab(src.tab);
+  var fiche=JSON.parse(JSON.stringify(src.fiche));
+  // Convention de relance de l'onglet a : la fiche se relance sur lastModified. Revenir aujourd'hui
+  // remet donc le compteur à aujourd'hui — sinon elle rentrerait déjà en retard. cp se relance sur
+  // dateContact, qu'on ne touche pas : le dernier contact réel n'a pas changé.
+  if(src.tab==='a')fiche.lastModified=_todayStr();
+  db[st]=db[st]||[];db[st].push(fiche);
+  // La demande née de l'aller suit la promesse : la laisser ferait une orpheline « convertie »
+  // pointant sur une promesse disparue.
+  if(src.demandeId)db.demandes=(db.demandes||[]).filter(function(d){return d.id!==src.demandeId;});
+  _paDetacherInscription(rec);
+  db.pa=db.pa.filter(function(x){return x.id!==id;});
+  sdb();rall();
+  toast('\u21a9 '+qui+' \u2192 '+dst);
+  setTimeout(function(){
+    var btn=document.querySelector('.tbtn[data-tab="'+src.tab+'"]');if(btn)btn.click();
+    setTimeout(function(){
+      var row=document.querySelector('#tb-'+src.tab+' tr[data-rid="'+fiche.id+'"]');
+      if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.style.boxShadow='0 0 0 3px #0FBFAB';setTimeout(function(){row.style.boxShadow='';},1800);}
+    },150);
+  },100);
 }
 function _findDemande(id){for(var i=0;i<(db.demandes||[]).length;i++){if(db.demandes[i].id===id)return db.demandes[i];}return null;}
 
@@ -8095,7 +8186,9 @@ function convertDemandeToPa(id,opts){
   });
   d.status='converted-pa';d.statusDate=_todayStr();d.lastModified=_todayStr();
   sdb();rall();
-  toast(opts.direct?('✓ Promesse reçue créée — '+(v.adresse||'ta propriété')):'✓ Promesse créée dans "Promesses reçues"');
+  // [DR-1] opts.sansToast : l'appelant dira lui-même ce qui s'est passé, en nommant l'acheteur.
+  // Deux toasts pour un seul geste, c'est du bruit — et le second effacerait le premier.
+  if(!opts.sansToast)toast(opts.direct?('✓ Promesse reçue créée — '+(v.adresse||'ta propriété')):'✓ Promesse créée dans "Promesses reçues"');
   // Jump vers l'onglet Promesses reçues + scroll sur la nouvelle PA
   setTimeout(function(){
     var btn=document.querySelector('.tbtn[data-tab="pa-en-vente"]');if(btn)btn.click();
@@ -8104,6 +8197,9 @@ function convertDemandeToPa(id,opts){
       if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.style.boxShadow='0 0 0 3px #F43F5E';setTimeout(function(){row.style.boxShadow='';},1800);}
     },150);
   },100);
+  // [DR-1] L'id de la promesse créée, pour que l'appelant direct puisse y accrocher la fiche
+  // acheteur d'origine. Les appelants historiques ignorent cette valeur.
+  return newPaId;
 }
 
 function convertDemandeToA(id){
@@ -12438,6 +12534,11 @@ function saveEntry(){
       // il avait remplis et laisserait la fiche à moitié importée. Copie profonde :
       // c'est un objet, pas un scalaire.
       if(oldRec._importMaj!==undefined&&entry._importMaj===undefined)entry._importMaj=JSON.parse(JSON.stringify(oldRec._importMaj));
+      // [DR-1] _srcAcheteur — la fiche acheteur d'origine mise de côté le temps de la promesse.
+      // Hors formulaire, donc absente de `entry` : sans cette ligne, le premier « Enregistrer »
+      // sur la promesse reçue supprimerait le chemin du retour, et la fiche serait perdue pour de
+      // bon. Copie profonde : c'est un objet qui en contient un autre. (Famille COR-1 / M-A…)
+      if(oldRec._srcAcheteur!==undefined&&entry._srcAcheteur===undefined)entry._srcAcheteur=JSON.parse(JSON.stringify(oldRec._srcAcheteur));
       // COR-6 — le bagage venu des prospects survit au formulaire : le save REMPLACE l'objet entier,
       // donc tout champ absent du formulaire serait effacé au premier « Enregistrer », même pour
       // corriger une note. Même mécanisme que le pancarteRet ressuscité, fermé en COR-1.
