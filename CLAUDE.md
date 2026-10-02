@@ -45,7 +45,7 @@ Lis ces fichiers en premier — ils contiennent l'état complet du projet :
 ## Workflow publish (à utiliser à chaque release)
 ```powershell
 $env:GH_TOKEN = [System.Environment]::GetEnvironmentVariable("GH_TOKEN", "User")
-cd "C:\Users\Client\Dropbox (Compte personnel)\CRM Pro\electron-app"
+cd "H:\Mon disque\Tri-Angle\electron-app"
 & npm.cmd run publish
 ```
 **Ne JAMAIS** demander au user de coller son token dans le chat — utiliser cette commande PowerShell qui lit l'env var Windows USER permanente.
@@ -53,13 +53,13 @@ cd "C:\Users\Client\Dropbox (Compte personnel)\CRM Pro\electron-app"
 Si build foire sur `dist\win-unpacked\locales` verrouillé :
 ```powershell
 Get-Process -Name 'TRI-ANGLE' -ErrorAction SilentlyContinue | Stop-Process -Force
-rm -r "C:\Users\Client\Dropbox (Compte personnel)\CRM Pro\electron-app\dist"
+rm -r "H:\Mon disque\Tri-Angle\electron-app\dist"
 ```
 puis retry.
 
 ## Workflow génération clé licence (CLI scripts KV)
 ```powershell
-cd "C:\Users\Client\Dropbox (Compte personnel)\CRM Pro\license-server"
+cd "H:\Mon disque\Tri-Angle\license-server"
 node list-keys.js                                    # voir toutes
 node generate-key.js "Nom Client" trial 3            # créer
 node renew-key.js "ABCD-EFGH-IJKL-MNOP" 12           # +12 mois
