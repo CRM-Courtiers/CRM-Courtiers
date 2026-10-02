@@ -55,3 +55,8 @@ pastille-*.png
 
 # Notarisation Apple (cles privees, certificats - JAMAIS pousser)
 notarisation/
+
+# Non suivis locaux
+import-tool/
+Notes développement/
+Clé d'accès Tri-Angle/
