@@ -2621,7 +2621,11 @@ var TYPE_BAT = ["Unifamiliale","Condo","Duplex","Triplex","Quadruplex","Multilog
 var TYPE_PROP = ["Unifamiliale","Condo","Duplex","Triplex","Quadruplex","Multilogement","Terrain","Commercial","Chalet","Autre"];
 var DOC_STS = ["Fait","\u00c0 faire"];
 var ETAT_ACH = ["PA Actif","En attente"];
-var STATUT_PA = ["En cours","Déposée","Contre-offre","Acceptée"];
+// [TERM-2b] « Déposée » → « Présentée » ; « Contre-offre » → « CP » (contre-proposition, nom du formulaire).
+// Les fiches existantes sont converties par _migrerStatutPa() ; seule « Acceptée » est testée par la logique.
+var STATUT_PA = ["En cours","Présentée","CP","Acceptée"];
+// Libellé AFFICHÉ d'une option de liste quand il diffère de sa valeur (la valeur enregistrée ne change pas).
+var OPT_LBL = {"CP":"CP — Contre-proposition"};
 var RAISONS = ["Pas pr\u00eat","Trop cher","A choisi un autre courtier","Ne r\u00e9pond plus","Autre"];
 
 var COLS = {
@@ -2995,6 +2999,7 @@ var COL_TIPS = {
   fosseSept:"Installations septiques",       // BARRE_COND_LBL / GCAL_LABELS
   testEau:"Test d'eau",                      // BARRE_COND_LBL / GCAL_LABELS
   certifLoc:"Certificat de localisation",    // tuto des inscriptions
+  statutPa:"Statut de la promesse — CP : contre-proposition", // [TERM-2b]
   // [TERM-2a] Rétribution (terme de la LCI et des formulaires OACIQ) sur les en-têtes abrégés
   commission:"Rétribution",
   commissionCollegue:"Rétribution du collègue",
@@ -4011,6 +4016,7 @@ async function autoImportFromFile(){
     // l'ancienne structure r\u00e9injecte des valeurs non migr\u00e9es par-dessus, champ par champ. On rejoue
     // donc la pr\u00e9qualification ici, comme le lastModified juste au-dessus le fait d\u00e9j\u00e0.
     _migrerPrequal();
+    _migrerStatutPa(); // [TERM-2b] même famille : un fichier partagé à l'ancienne réinjecte « Déposée »/« Contre-offre »
     _migrerCentrisV(); // COR-7 — même famille : la migration centris de COR-1 n'était pas rejouée
     if(added>0||updated>0){sdb();fullRender();var msg=[];if(added>0)msg.push(added+" ajout\u00e9(s)");if(updated>0)msg.push(updated+" mis \u00e0 jour");toast("\u2713 "+msg.join(", "));}
   }catch(e){console.error("Sync fichier erreur:",e);}
@@ -4071,6 +4077,7 @@ function ldb(){
   // [PQ-1] Concerne db.a ET db.v : le `prequal2` des inscriptions est la préqualification de
   // l'ACHETEUR de la propriété (décision LP) — même notion, même statut, même reprise.
   _migrerPrequal();
+  _migrerStatutPa(); // [TERM-2b] statuts de promesse renommés
 }
 
 // COR-8 — La préqualification passe de la case `prequal2` au statut `prequal` (+ son montant).
@@ -4111,6 +4118,30 @@ function _migrerPrequal(){
     });});
     if(mig){try{localStorage.setItem("crmpro-cp",JSON.stringify(db.cp));localStorage.setItem("crmpro-a",JSON.stringify(db.a));if(migV)localStorage.setItem("crmpro-v",JSON.stringify(db.v));}catch(e){}}
   }catch(e){}
+  return mig;
+}
+// [TERM-2b] Statuts de promesse renommés : « Déposée » → « Présentée », « Contre-offre » → « CP ».
+// Patron _migrerPrequal : RÉ-ENTRANTE et sans drapeau (une valeur convertie n'est plus reconnue),
+// appelée au chargement (ldb) ET rejouée après la fusion d'autoImportFromFile, qui peut réinjecter
+// les anciens statuts (famille COR-8c / COR-7). Toutes les tables sont parcourues (statutPa vit dans
+// pa — promesses en cours ET reçues — et dans archpa ; une autre table qui en porterait suit).
+// Seules ces deux valeurs EXACTES changent : vide, « En cours », « Acceptée » et toute valeur hors
+// liste restent tels quels. Écriture directe de la table modifiée dans localStorage, sans
+// lastModified ni sdb() : la migration n'émet aucune opération de synchro (l'ombre de synchro est
+// prise après ldb) — chaque poste convertit sa propre copie. Un try PAR table : une table illisible
+// n'empêche pas les autres.
+var STATUT_PA_RENOMMES={"Déposée":"Présentée","Contre-offre":"CP"};
+function _migrerStatutPa(){
+  var mig=false;
+  TABS.forEach(function(t){
+    try{
+      var migT=false;
+      (db[t]||[]).forEach(function(r){
+        if(r&&typeof r.statutPa==='string'&&Object.prototype.hasOwnProperty.call(STATUT_PA_RENOMMES,r.statutPa)){r.statutPa=STATUT_PA_RENOMMES[r.statutPa];migT=true;}
+      });
+      if(migT){mig=true;try{localStorage.setItem("crmpro-"+t,JSON.stringify(db[t]));}catch(e){}}
+    }catch(e){}
+  });
   return mig;
 }
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
@@ -4834,7 +4865,7 @@ function _buildActionsForRecord(tab,recId){
   }
   // COR-5 — archpa ne se ROUVRE pas (voir _paArchRelink) : on corrige le lien vers l'acte.
   if(tab==='archpa'){
-    items.push({icon:'&#128279;',label:'Relier à une autre vente…',title:'La promesse a été liée au mauvais acte : choisir la bonne vente conclue (le badge 👤 suivra)',fn:function(){_paArchRelink(recId);}});
+    items.push({icon:'&#128279;',label:'Relier à une autre vente…',title:'La promesse a été liée à la mauvaise vente : choisir la bonne vente conclue (le badge 👤 suivra)',fn:function(){_paArchRelink(recId);}});
   }
   // Liaison (sauf cp/vp/ac/vc/ca/archac/archvc)
   if(tab==='a'||tab==='pa'||tab==='pa-en-vente'||tab==='v'){
@@ -5289,7 +5320,7 @@ var TUTORIELS=[
     +'<li><strong>En relance</strong> \u2014 les prospects et acheteurs qu\u2019il faut recontacter (inactifs depuis trop longtemps). M\u00eame nombre que la liste \u00ab \u00c0 relancer \u00bb plus bas.</li>'
     +'<li><strong>Aujourd\u2019hui</strong> \u2014 ce qui est c\u00e9dul\u00e9 <em>aujourd\u2019hui seulement</em> : tes rendez-vous de dossiers et les visites de tes acheteurs. Elle repart \u00e0 z\u00e9ro chaque matin.</li>'
     +'<li><strong>Demandes \u00e0 traiter</strong> \u2014 s\u00e9par\u00e9 en deux : c\u00f4t\u00e9 <strong>Acheteurs</strong> (int\u00e9r\u00eats \u00e0 traiter) et c\u00f4t\u00e9 <strong>Inscriptions</strong> (demandes re\u00e7ues sur tes propri\u00e9t\u00e9s).</li>'
-    +'<li><strong>R\u00e9tributions \u00e0 venir</strong> \u2014 l\u2019estim\u00e9 de tes r\u00e9tributions sur les dossiers actifs : promesses d\u2019achat, promesses re\u00e7ues sur tes inscriptions (y compris celles d\u00e9pos\u00e9es par un autre courtier), r\u00e9f\u00e9rences. M\u00eame chiffre que le KPI \u00ab En cours \u00bb du tableau de bord ; l\u2019\u0153il \ud83d\udc41 masque le montant quand ton \u00e9cran est tourn\u00e9 vers un client.</li>'
+    +'<li><strong>R\u00e9tributions \u00e0 venir</strong> \u2014 l\u2019estim\u00e9 de tes r\u00e9tributions sur les dossiers actifs : promesses d\u2019achat, promesses re\u00e7ues sur tes inscriptions (y compris celles pr\u00e9sent\u00e9es par un autre courtier), r\u00e9f\u00e9rences. M\u00eame chiffre que le KPI \u00ab En cours \u00bb du tableau de bord ; l\u2019\u0153il \ud83d\udc41 masque le montant quand ton \u00e9cran est tourn\u00e9 vers un client.</li>'
     +'</ul>'
     +'<h2>Tes t\u00e2ches \u00e0 faire</h2>'
     +'<p>Tout en haut de l\u2019Accueil, la carte <strong>\u2705 T\u00e2ches \u00e0 faire</strong> est ta liste personnelle. Tape une t\u00e2che et fais <strong>Entr\u00e9e</strong>. Si tu n\u2019as pas choisi d\u2019<strong>\u00e9ch\u00e9ance</strong>, TRI-ANGLE te la demande juste en dessous : choisis une date, ou clique <strong>Aujourd\u2019hui</strong> ou <strong>Sans \u00e9ch\u00e9ance</strong>. Aucune date n\u2019est jamais mise \u00e0 ta place \u2014 une \u00e9ch\u00e9ance, \u00e7a se d\u00e9cide. Tu peux en ajouter (ou en retirer) une plus tard avec \u270e. Coche-la quand c\u2019est fait (elle se barre), <strong>modifie son texte avec \u270e</strong>, supprime-la avec \u2715, ou efface tout d\u2019un coup les compl\u00e9t\u00e9es. Les \u00e9ch\u00e9ances d\u00e9pass\u00e9es s\u2019affichent en rouge.</p>'
@@ -5433,7 +5464,7 @@ var TUTORIELS=[
   {sec:'Achats', num:11, titre:'Les promesses en cours (c\u00f4t\u00e9 acheteur)', html:
     '<p>La section <strong>Promesses en cours</strong> suit les promesses d\u2019achat de tes clients acheteurs, de la pr\u00e9sentation de la promesse jusqu\u2019\u00e0 la lev\u00e9e des conditions.</p>'
     +'<h2>Le statut de la promesse</h2>'
-    +'<p>La colonne <strong>Statut</strong> suit le cheminement de l\u2019offre : <strong>En cours &rarr; D\u00e9pos\u00e9e &rarr; Contre-offre &rarr; Accept\u00e9e</strong>. Mets-la \u00e0 jour au fil des n\u00e9gociations pour voir d\u2019un coup d\u2019\u0153il o\u00f9 en est chaque dossier.</p>'
+    +'<p>La colonne <strong>Statut</strong> suit le cheminement de la promesse : <strong>En cours &rarr; Pr\u00e9sent\u00e9e &rarr; CP &rarr; Accept\u00e9e</strong>. <strong>CP</strong> veut dire contre-proposition, du nom du formulaire. Mets-la \u00e0 jour au fil des n\u00e9gociations pour voir d\u2019un coup d\u2019\u0153il o\u00f9 en est chaque dossier.</p>'
     +'<h2>Le dossier acheteur de ton client</h2>'
     +'<p>Ouvre une promesse : la section <strong>Dossier acheteur</strong> reprend les cinq pi\u00e8ces de conformit\u00e9 de ton client \u2014 <strong>Loi 25</strong>, <strong>CCA</strong>, <strong>Cons. sec.</strong>, <strong>CANAFE</strong> et la <strong>pr\u00e9qualification</strong> (statut + montant). Elles arrivent telles qu\u2019elles \u00e9taient sur la fiche acheteur, et tu peux les cocher ici, sans revenir en arri\u00e8re.</p>'
     +'<p>Si des pi\u00e8ces manquent, le <strong>survol de la barre de progression</strong> de la ligne te les nomme. Ce sont des pi\u00e8ces au dossier, pas des conditions de la promesse : elles ne comptent jamais dans le pourcentage de la barre.</p>'
@@ -5452,15 +5483,15 @@ var TUTORIELS=[
     +'<ul>'
     +'<li><strong>\u2713 Accept\u00e9e</strong> \u2014 la promesse a \u00e9t\u00e9 accept\u00e9e : le statut passe \u00e0 \u00ab Accept\u00e9e \u00bb et l\u2019\u00e9ch\u00e9ance est r\u00e9gl\u00e9e d\u2019un coup. La promesse continue son chemin vers ses conditions (inspection, financement, notaire) \u2014 elle n\u2019est pas conclue pour autant : elle le sera quand ses conditions seront r\u00e9alis\u00e9es ; l\u2019acte de vente, lui, se signe ensuite chez le notaire.</li>'
     +'<li><strong>\u2717 Tomb\u00e9e</strong> \u2014 la promesse n\u2019a pas abouti : c\u2019est le <strong>Retour Acheteurs</strong> habituel (ou <strong>Retour Demandes</strong> pour une promesse re\u00e7ue sur ton inscription), avec sa confirmation \u2014 les conditions et les montants sont bel et bien perdus. La fiche recr\u00e9\u00e9e porte une trace dat\u00e9e qui rappelle l\u2019\u00e9ch\u00e9ance manqu\u00e9e.</li>'
-    +'<li><strong>\ud83d\udcc5 Prolong\u00e9e</strong> \u2014 le d\u00e9lai a \u00e9t\u00e9 prolong\u00e9, ou une contre-offre est en cours : TRI-ANGLE t\u2019am\u00e8ne sur la case <strong>\u00c9ch\u00e9ance PA</strong> pour inscrire la nouvelle date.</li>'
+    +'<li><strong>\ud83d\udcc5 Prolong\u00e9e</strong> \u2014 le d\u00e9lai a \u00e9t\u00e9 prolong\u00e9, ou une contre-proposition (CP) est en cours : TRI-ANGLE t\u2019am\u00e8ne sur la case <strong>\u00c9ch\u00e9ance PA</strong> pour inscrire la nouvelle date.</li>'
     +'</ul>'
     +'<p><span class="aide-kbd">Ctrl</span> + <span class="aide-kbd">Z</span> r\u00e9tablit les donn\u00e9es des trois gestes. Une exception : les rendez-vous que \u00ab Accept\u00e9e \u00bb et \u00ab Tomb\u00e9e \u00bb retirent de ton <strong>calendrier</strong> n\u2019y reviennent pas \u2014 s\u2019il y en avait, recr\u00e9e-les. Tu retrouves \u00ab Accept\u00e9e \u00bb et \u00ab Tomb\u00e9e \u00bb dans le menu de la case <strong>\u00c9ch\u00e9ance PA</strong>, directement au tableau.</p>'
     +'<h2>Une \u00e9ch\u00e9ance d\u00e9pass\u00e9e ne dispara\u00eet pas</h2>'
-    +'<p>Si l\u2019<strong>\u00e9ch\u00e9ance</strong> d\u2019une promesse d\u00e9pos\u00e9e sur une de tes inscriptions par un autre courtier passe sans \u00eatre r\u00e9gl\u00e9e, la ligne <strong>reste</strong> dans \u00ab Promesses \u00e0 suivre \u00bb, marqu\u00e9e <strong>\u00c9chue</strong> et remont\u00e9e en t\u00eate de liste. Elle compte aussi comme un retard : tant qu\u2019elle est l\u00e0, la bande \u00ab Rien en retard aujourd\u2019hui \u00bb ne s\u2019affiche pas. La ligne te pose directement la question \u2014 <strong>O\u00f9 en est-elle ?</strong> \u2014 avec les trois r\u00e9ponses possibles, sans quitter l\u2019Accueil :</p>'
+    +'<p>Si l\u2019<strong>\u00e9ch\u00e9ance</strong> d\u2019une promesse pr\u00e9sent\u00e9e sur une de tes inscriptions par un autre courtier passe sans \u00eatre r\u00e9gl\u00e9e, la ligne <strong>reste</strong> dans \u00ab Promesses \u00e0 suivre \u00bb, marqu\u00e9e <strong>\u00c9chue</strong> et remont\u00e9e en t\u00eate de liste. Elle compte aussi comme un retard : tant qu\u2019elle est l\u00e0, la bande \u00ab Rien en retard aujourd\u2019hui \u00bb ne s\u2019affiche pas. La ligne te pose directement la question \u2014 <strong>O\u00f9 en est-elle ?</strong> \u2014 avec les trois r\u00e9ponses possibles, sans quitter l\u2019Accueil :</p>'
     +'<ul>'
     +'<li><strong>\u2713 Accept\u00e9e</strong> \u2014 la promesse a \u00e9t\u00e9 accept\u00e9e : elle passe dans \u00ab PA Accept\u00e9e \u2014 Conditions \u00e0 finaliser \u00bb, o\u00f9 tu suis l\u2019inspection, le financement et le notaire.</li>'
     +'<li><strong>\u2717 Tomb\u00e9e</strong> \u2014 la promesse n\u2019a pas abouti : l\u2019\u00e9ch\u00e9ance est retir\u00e9e, l\u2019inscription redevient simplement \u00ab en vente \u00bb, et une trace dat\u00e9e est ajout\u00e9e \u00e0 ses <strong>notes</strong> \u2014 avec la date de l\u2019\u00e9ch\u00e9ance manqu\u00e9e, que l\u2019effacement ferait autrement dispara\u00eetre. Tes notes existantes ne sont jamais \u00e9cras\u00e9es.</li>'
-    +'<li><strong>\ud83d\udcc5 Prolong\u00e9e</strong> \u2014 le d\u00e9lai a \u00e9t\u00e9 prolong\u00e9, ou une contre-offre est en cours : TRI-ANGLE t\u2019am\u00e8ne sur la case <strong>\u00c9ch\u00e9ance PA</strong> de l\u2019inscription pour inscrire la nouvelle date. La ligne redevient alors une promesse \u00e0 suivre normale.</li>'
+    +'<li><strong>\ud83d\udcc5 Prolong\u00e9e</strong> \u2014 le d\u00e9lai a \u00e9t\u00e9 prolong\u00e9, ou une contre-proposition (CP) est en cours : TRI-ANGLE t\u2019am\u00e8ne sur la case <strong>\u00c9ch\u00e9ance PA</strong> de l\u2019inscription pour inscrire la nouvelle date. La ligne redevient alors une promesse \u00e0 suivre normale.</li>'
     +'</ul>'
     +'<p>Les trois gestes sont annulables avec <span class="aide-kbd">Ctrl</span> + <span class="aide-kbd">Z</span>, la trace des notes comprise. Tu retrouves aussi \u00ab Tomb\u00e9e \u00bb dans le menu de la case <strong>\u00c9ch\u00e9ance PA</strong>, dans Mes inscriptions.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Surveille la carte \u00ab Promesses \u00e0 suivre \u00bb et les conditions \u00e0 \u00e9ch\u00e9ance sur l\u2019Accueil : ce sont tes dates critiques \u00e0 ne pas manquer.</div></div>'},
@@ -5492,9 +5523,9 @@ var TUTORIELS=[
     +'<p>Supprimer une inscription est <strong>bloqu\u00e9</strong> tant qu\u2019il reste des <strong>promesses re\u00e7ues actives</strong> dessus \u2014 conclus-les ou retourne-les aux Demandes d\u2019abord. Sinon, TRI-ANGLE te chiffre ce qui sera supprim\u00e9 en cascade (demandes rattach\u00e9es, pi\u00e8ces jointes, \u00e9v\u00e9nements calendrier) avant de confirmer. Et si une demande se retrouve orpheline (sa propri\u00e9t\u00e9 n\u2019existe plus), elle n\u2019est jamais perdue : elle se regroupe dans <strong>\u26a0 Propri\u00e9t\u00e9 supprim\u00e9e</strong>, en bas des Demandes re\u00e7ues, o\u00f9 tu peux encore la convertir, l\u2019archiver ou la supprimer.</p>'
     +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Les pi\u00e8ces jointes d\u2019une propri\u00e9t\u00e9 sont supprim\u00e9es automatiquement quand la vente est conclue, pour garder ton dossier propre.</div></div>'},
   {sec:'En vente', num:14, titre:'Les promesses re\u00e7ues / acheteur non repr\u00e9sent\u00e9', html:
-    '<p>Les <strong>Promesses re\u00e7ues</strong> sont les promesses d\u2019achat d\u00e9pos\u00e9es sur tes inscriptions. C\u2019est le pendant \u00ab c\u00f4t\u00e9 vente \u00bb des promesses en cours.</p>'
+    '<p>Les <strong>Promesses re\u00e7ues</strong> sont les promesses d\u2019achat pr\u00e9sent\u00e9es sur tes inscriptions. C\u2019est le pendant \u00ab c\u00f4t\u00e9 vente \u00bb des promesses en cours.</p>'
     +'<p>Une promesse arrive sans que tu aies eu de demande avant ? Le bouton <strong>+ Promesse re\u00e7ue</strong>, en haut de la page, la cr\u00e9e directement : il te demande d\u2019abord <strong>sur quelle de tes propri\u00e9t\u00e9s</strong> elle porte, puis les coordonn\u00e9es de l\u2019acheteur. Tu n\u2019as plus \u00e0 inventer une demande pour y arriver.</p>'
-    +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il d\u00e9pose sur une de TES inscriptions, il devient un <strong>acheteur non repr\u00e9sent\u00e9</strong> : depuis sa fiche, <strong>\u2630 Actions &rarr; \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
+    +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il pr\u00e9sente une promesse sur une de TES inscriptions, il devient un <strong>acheteur non repr\u00e9sent\u00e9</strong> : depuis sa fiche, <strong>\u2630 Actions &rarr; \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
     +'<p>Si jamais la transaction ne fonctionne pas, <strong>\u2630 Actions &rarr; \u21a9 Ramener dans Mes acheteurs</strong> lui rend sa place exactement comme elle \u00e9tait \u2014 pr\u00e9qualification, budget, int\u00e9r\u00eats, tout. Rien de ce que tu avais saisi sur lui n\u2019est perdu en chemin.</p>'
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
     +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
@@ -5509,8 +5540,8 @@ var TUTORIELS=[
     +'<p>Quand tu conclus la vente, la promesse re\u00e7ue de l\u2019acheteur ne dispara\u00eet pas dans le vide : elle descend automatiquement dans la section repliable <strong>Archiv\u00e9es</strong>, au bas de la page Promesses re\u00e7ues. Tu y retrouves le contact de l\u2019acheteur, le statut, et surtout la <strong>Vente li\u00e9e</strong> (le vendeur \u00e0 qui la transaction est rattach\u00e9e) \u2014 tout reste tra\u00e7able.</p>'
     +'<p>Et dans <strong>Ventes conclues</strong> (sections Conclus et Notari\u00e9es), une colonne <strong>Acheteur</strong> affiche un badge \ud83d\udc64 : clique-le pour sauter directement \u00e0 la promesse archiv\u00e9e correspondante (elle se surligne en jaune).</p>'
     +'<h2>Une promesse rest\u00e9e en haut alors que la vente est conclue ?</h2>'
-    +'<p>\u00c7a arrive si la promesse a \u00e9t\u00e9 saisie apr\u00e8s la conclusion (ou conclue avec une ancienne version). Utilise <strong>\u2630 Actions &rarr; \ud83d\uddc4 Vendu</strong> sur la promesse : choisis la vente conclue correspondante, et la promesse descend dans Archiv\u00e9es, li\u00e9e \u00e0 l\u2019acte, avec le badge \ud83d\udc64 pos\u00e9 sur la vente.</p>'
-    +'<h2>Promesse archiv\u00e9e li\u00e9e au mauvais acte ?</h2>'
+    +'<p>\u00c7a arrive si la promesse a \u00e9t\u00e9 saisie apr\u00e8s la conclusion (ou conclue avec une ancienne version). Utilise <strong>\u2630 Actions &rarr; \ud83d\uddc4 Vendu</strong> sur la promesse : choisis la vente conclue correspondante, et la promesse descend dans Archiv\u00e9es, li\u00e9e \u00e0 la vente, avec le badge \ud83d\udc64 pos\u00e9 sur la vente.</p>'
+    +'<h2>Promesse archiv\u00e9e li\u00e9e \u00e0 la mauvaise vente ?</h2>'
     +'<p>Dans la section <strong>Archiv\u00e9es</strong>, <strong>\u2630 Actions &rarr; \ud83d\udd17 Relier \u00e0 une autre vente\u2026</strong> corrige le lien : choisis la bonne vente, la colonne <strong>Vente li\u00e9e</strong> se met \u00e0 jour et le badge \ud83d\udc64 quitte l\u2019ancienne vente pour la nouvelle. L\u2019app t\u2019emm\u00e8ne aussitôt sur la vente choisie, surlign\u00e9e, pour que tu voies le badge arriver.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les gabarits de courriels \u00ab Courtiers collaborateurs \u00bb te font gagner du temps pour communiquer avec l\u2019autre courtier.</div></div>'},
   {sec:'En vente', num:15, titre:'Suivre les conditions et les \u00e9ch\u00e9ances', html:
@@ -6313,7 +6344,7 @@ function renderAccueil(){
           +'<div class="acc-choix" onclick="event.stopPropagation()">'
             +'<button class="acc-choix-btn" title="La promesse a été acceptée — elle passe au suivi des conditions" onclick="_paExterneRealisee('+_q+')">&#10003; Accept&eacute;e</button>'
             +'<button class="acc-choix-btn" title="La promesse est tombée — l&rsquo;échéance est retirée et la trace datée notée au dossier" onclick="_paExterneNonRealisee('+_q+')">&#10007; Tomb&eacute;e</button>'
-            +'<button class="acc-choix-btn" title="Délai prolongé ou contre-offre en cours — ouvre la date dans Mes inscriptions" onclick="_paExterneProlonger('+_q+')">&#128197; Prolong&eacute;e</button>'
+            +'<button class="acc-choix-btn" title="Délai prolongé ou contre-proposition (CP) en cours — ouvre la date dans Mes inscriptions" onclick="_paExterneProlonger('+_q+')">&#128197; Prolong&eacute;e</button>'
           +'</div>'
           +'</div>';
       }
@@ -6345,7 +6376,7 @@ function renderAccueil(){
         +'<div class="acc-choix" onclick="event.stopPropagation()">'
           +'<button class="acc-choix-btn" title="La promesse a été acceptée — statut « Acceptée » et suivi des conditions" onclick="_paAcceptee('+_qp+')">&#10003; Accept&eacute;e</button>'
           +'<button class="acc-choix-btn" title="La promesse n&rsquo;a pas abouti — retour '+_ret+', avec la trace datée au dossier" onclick="_paTombee('+_qp+')">&#10007; Tomb&eacute;e</button>'
-          +'<button class="acc-choix-btn" title="Délai prolongé ou contre-offre en cours — ouvre la date dans l&rsquo;onglet" onclick="_paProlonger('+_qp+')">&#128197; Prolong&eacute;e</button>'
+          +'<button class="acc-choix-btn" title="Délai prolongé ou contre-proposition (CP) en cours — ouvre la date dans l&rsquo;onglet" onclick="_paProlonger('+_qp+')">&#128197; Prolong&eacute;e</button>'
         +'</div>'
         +'</div>';
     }
@@ -12228,7 +12259,7 @@ function ie(td){
     // quitter sans choisir ne change donc rien (save voit nv === valeur actuelle).
     if(_cur&&_opts.indexOf(_cur)===-1){var oc=document.createElement("option");oc.value=_cur;oc.textContent=_cur;oc.selected=true;el.appendChild(oc);}
     if(!_cur||field==="prequal"){var o0=document.createElement("option");o0.value="";o0.textContent="\u2014";if(!_cur)o0.selected=true;el.appendChild(o0);}
-    _opts.forEach(function(o){var opt=document.createElement("option");opt.value=o;opt.textContent=o;if(o===_cur)opt.selected=true;el.appendChild(opt);});}
+    _opts.forEach(function(o){var opt=document.createElement("option");opt.value=o;opt.textContent=OPT_LBL[o]||o;if(o===_cur)opt.selected=true;el.appendChild(opt);});}
   else{el=document.createElement("input");el.className="iinp";el.type=type==="date"?"date":type==="number"?"number":"text";el.value=type==="date"?String(val||"").substring(0,10):(val||"");}
   td.innerHTML="";td.appendChild(el);td.classList.add("ei");
   el.focus();if(el.type!=="datetime-local"&&el.select)el.select();
@@ -12324,7 +12355,8 @@ document.addEventListener("keydown",function(e){
   }
 },true); // capture : décider AVANT les écouteurs (en bulle) des modals empilés, qui retirent leur .on
 
-function selOpts(arr,sel){return arr.map(function(o){return"<option"+(o===sel?" selected":"")+">"+esc(o)+"</option>";}).join("");}
+// [TERM-2b] value explicite : le texte affiché peut différer de la valeur (OPT_LBL, ex. « CP — Contre-proposition »).
+function selOpts(arr,sel){return arr.map(function(o){return"<option value=\""+esc(o)+"\""+(o===sel?" selected":"")+">"+esc(OPT_LBL[o]||o)+"</option>";}).join("");}
 
 function formForTab(tab,e){
   e=e||{};
@@ -12361,7 +12393,7 @@ function formForTab(tab,e){
       +'<div class="fg"><label>Adresse (inscription)</label><div style="padding:9px 12px;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:6px;font-size:13px;color:#475569">🏡 '+_addr+'<div style="font-size:10px;color:#94A3B8;margin-top:3px">Éditable depuis l\'onglet En Vente</div></div></div>'
       +couHtmlPaev
       +'<div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div>'
-      +'<div class="fsec">Documents PA</div><div class="g4"><div class="fg"><label>Fiche Centris</label><br>'+ck("fmls",e.mls)+'</div><div class="fg"><label>Décl. vend.</label><br>'+ck("fdeclvend",e.declVend)+'</div><div class="fg"><label>GED</label><br>'+ck("fged",e.ged)+'</div><div class="fg"></div></div>'
+      +'<div class="fsec">Documents PA</div><div class="g4"><div class="fg"><label>Fiche Centris</label><br>'+ck("fmls",e.mls)+'</div><div class="fg"><label>DV — Déclarations du vendeur</label><br>'+ck("fdeclvend",e.declVend)+'</div><div class="fg"><label>GED</label><br>'+ck("fged",e.ged)+'</div><div class="fg"></div></div>'
       +'<div class="fsec" style="background:linear-gradient(135deg,#1E293B,#475569);color:#fff;padding:8px 12px;border-radius:6px;border-bottom:none;margin-top:18px">Conditions PA</div>'
       // COR-3 — Inspection EN TÊTE, miroir exact de la grille de pa. Elle manquait alors que le
       // champ vit sur db.pa comme les autres : getConditionsDue() lit db.pa SANS filtrer les
@@ -13989,6 +14021,29 @@ if(!_l25Flag){
   try{saveFltState();}catch(e){}
   try{localStorage.setItem("crmpro-cols-l25-1","1");}catch(e){}
 }
+// [TERM-2b] Filtre de colonne mémorisé sur un ancien statut de promesse (FLT[onglet][index] = texte libre,
+// comparé en sous-chaîne normalisée). Après la migration, « contre-offre » ne trouverait plus rien : un
+// terme qui ne désigne QUE « Déposée » (ou QUE « Contre-offre ») parmi les anciens statuts est remplacé
+// par le nouveau nom ; un terme ambigu (« e ») ou qui vise aussi « En cours »/« Acceptée » est laissé.
+// Une fois (drapeau), tolérant (try par onglet).
+(function(){
+  var flag=null;try{flag=localStorage.getItem("crmpro-flt-statutpa");}catch(e){flag="?";}
+  if(flag)return;
+  var anciens=["En cours","Déposée","Contre-offre","Acceptée"],chg=false;
+  ["pa","pa-en-vente","archpa"].forEach(function(t){
+    try{
+      var cs=COLS[t]||[];if(!FLT[t])return;
+      for(var i=0;i<cs.length;i++){
+        if(cs[i].f!=="statutPa")continue;
+        var term=norm(FLT[t][i]).trim();if(!term)continue;
+        var vises=anciens.filter(function(a){return norm(a).indexOf(term)!==-1;});
+        if(vises.length===1&&STATUT_PA_RENOMMES[vises[0]]){FLT[t][i]=STATUT_PA_RENOMMES[vises[0]];chg=true;}
+      }
+    }catch(e){}
+  });
+  if(chg){try{saveFltState();}catch(e){}}
+  try{localStorage.setItem("crmpro-flt-statutpa","1");}catch(e){}
+})();
 TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=x?JSON.parse(x):[];}catch(e){COL_VIS[tab]=[];}});
 applyColVisCSS();
 if(thrCp)thrCp.value=THR.cp;

@@ -140,6 +140,28 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Bandeau MAJ : _updModalOpen ne compte que les fenêtres ouvertes (.tpl-modal-ov.on)');
 })();
 
+// ── 3d. Statuts de promesse renommés ([TERM-2b]) ──
+// STATUT_PA ne doit plus offrir « Déposée » / « Contre-offre », et _migrerStatutPa doit suivre CHAQUE
+// appel de _migrerPrequal (chargement ET fusion d'import) : une migration non rejouée après import
+// réinjecte les anciennes valeurs (leçon COR-7).
+(() => {
+  const m = /var STATUT_PA\s*=\s*\[([^\]]*)\]/.exec(html);
+  if (!m) { fail('Statuts PA : déclaration STATUT_PA introuvable'); return; }
+  if (/D(é|\\u00e9)pos(é|\\u00e9)e|Contre-offre/.test(m[1])) { fail('Statuts PA : STATUT_PA contient encore « Déposée » ou « Contre-offre »'); return; }
+  if (!/function _migrerStatutPa\s*\(/.test(html)) { fail('Statuts PA : fonction _migrerStatutPa introuvable'); return; }
+  const lines = html.split(/\r?\n/);
+  let appels = 0, orphelins = [];
+  lines.forEach((l, i) => {
+    if (!/^\s*_migrerPrequal\(\);/.test(l)) return;
+    appels++;
+    const suite = lines.slice(i + 1, i + 4).join('\n');
+    if (!/^\s*_migrerStatutPa\(\);/m.test(suite)) orphelins.push(i + 1);
+  });
+  if (!appels) { fail('Statuts PA : aucun appel de _migrerPrequal() trouvé'); return; }
+  if (orphelins.length) { fail('Statuts PA : _migrerStatutPa() absent après _migrerPrequal() ligne(s) ' + orphelins.join(', ')); return; }
+  ok('Statuts PA : liste à jour, _migrerStatutPa suit les ' + appels + ' appel(s) de _migrerPrequal');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
