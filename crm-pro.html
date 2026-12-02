@@ -2994,7 +2994,7 @@ ST['pa-en-vente'] = {c1:3, d1:1, c2:2, d2:-1};
 var COL_TIPS = {
   mls:"Fiche descriptive Centris",
   declVend:"Déclarations du vendeur",
-  viFait:"Vérification d'identité", // [TERM-2d]
+  viFait:"Vérification d'identité — acheteur non représenté", // [TERM-2d]
   cvanRemis:"Avis du courtier du vendeur à l'acheteur non représenté (AVIS-CVAN)", // [TERM-2d]
   divulgFaite:"Entente de rétribution divulguée par écrit au client", // [TERM-2d]
   cca:"Contrat de courtage achat",
@@ -3010,7 +3010,7 @@ var COL_TIPS = {
   certifLoc:"Certificat de localisation",    // tuto des inscriptions
   statutPa:"Statut de la promesse — CP : contre-proposition", // [TERM-2b]
   // [TERM-2a] Rétribution (terme de la LCI et des formulaires OACIQ) sur les en-têtes abrégés
-  commission:"Ta rétribution (%)", // [TERM-2c] = libellé du micro-éditeur du même champ
+  commission:"Ma rétribution (%)", // [TERM-2c] = libellé du micro-éditeur du même champ
   commissionCollegue:"Rétribution du collègue",
   commissionSophie:"Ma rétribution",
   commTot:"Rétribution totale",
@@ -3818,7 +3818,7 @@ async function tryRestoreAutoSave(){
     if(perm==="granted"){_autoDir=h;updateAutoSaveBtn();showSaveStatus("\u2705 Sauvegarde auto reconnect\u00e9e \u2192 "+h.name);await autoImportFromFile();return;}
     perm=await h.requestPermission({mode:"readwrite"});
     if(perm==="granted"){_autoDir=h;updateAutoSaveBtn();showSaveStatus("\u2705 Sauvegarde auto r\u00e9activ\u00e9e \u2192 "+h.name);await autoImportFromFile();}
-    else{showSaveStatus("\uD83D\uDCC2 Cliquez 'Connecter dossier auto' pour reprendre la sauvegarde vers "+h.name);}
+    else{showSaveStatus("\uD83D\uDCC2 Clique sur 'Connecter dossier auto' pour reprendre la sauvegarde vers "+h.name);}
   }catch(e){}
 }
 
@@ -4185,7 +4185,7 @@ function submitAToPA_Modal(){
   var centrisInput=document.getElementById('aToPA-centris');
   var adresse=(addrInput?addrInput.value.trim():'');
   var centrisUrl=(centrisInput?centrisInput.value.trim():'');
-  if(!adresse){alert('Entrez l\'adresse');addrInput.focus();return;}
+  if(!adresse){alert('Entre l\'adresse');addrInput.focus();return;}
   pushUndo('Créer PA depuis acheteur');
   // Gestion acheteurs liés
   var toTransfer=[rec];
@@ -4249,7 +4249,7 @@ function _maybeSeedExamples(){
     if(hasData)return;
     var today=_todayStr();
     var d=function(days){return new Date(Date.now()+days*86400000).toISOString().substring(0,10);};
-    var EX='EXEMPLE — supprimez cette fiche après avoir parcouru l\'app';
+    var EX='EXEMPLE — supprime cette fiche après avoir parcouru l\'app';
 
     db.cp.push(
       {id:newId(),prenom:'Luc',nom:'Sansnom',telephone:'514-555-0101',courriel:'luc.sansnom@exemple.com',prequal:'Oui',prequalMnt:'350000',typeBat:'Unifamiliale',prixMin:'300000',prixMax:'400000',secteur:'Plateau Mont-Royal',dateContact:d(-7),notes:EX},
@@ -4314,7 +4314,7 @@ function sdb(){
   try{localStorage.setItem("crmpro-refsh",JSON.stringify(db.refsh||[]));}catch(e){ok=false;}
   try{localStorage.setItem("crmpro-collabchannels",JSON.stringify(db.collabChannels||[]));}catch(e){ok=false;}
   try{localStorage.setItem("crmpro-imports",JSON.stringify(db.imports||[]));}catch(e){ok=false;}
-  if(!ok)toast("\u26a0 Stockage plein! Exportez vos donn\u00e9es imm\u00e9diatement.");
+  if(!ok)toast("\u26a0 Stockage plein! Exporte tes donn\u00e9es imm\u00e9diatement.");
   // \u00c9tape 32 \u2014 journalise les changements locaux pour le travail \u00e0 deux (no-op si d\u00e9sactiv\u00e9)
   try{_syncOnLocalChange();}catch(e){console.warn('[sync diff]',e&&e.message);}
   // \u00c9tape 33 \u2014 publie les dossiers partag\u00e9s vers leurs canaux de collaboration
@@ -5550,8 +5550,8 @@ var TUTORIELS=[
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
     +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
-    +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge \u00ab Non repr\u00e9sent\u00e9 \u00bb) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN). Sur ces lignes seulement, deux cases aide-m\u00e9moire : <strong>VI</strong> (v\u00e9rification d\u2019identit\u00e9 faite) et <strong>CVAN</strong> (avis remis). Elles n\u2019apparaissent pas quand l\u2019acheteur a un courtier.</li>'
-    +'<li><strong>Courtier collaborateur</strong> (badge bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ta banque de courtiers.</li>'
+    +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge \u00ab Non repr\u00e9sent\u00e9 \u00bb) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN). Sur ces lignes seulement, deux cases aide-m\u00e9moire : <strong>VI</strong> (v\u00e9rification d\u2019identit\u00e9 faite) et <strong>CVAN</strong> (avis remis). Elles n\u2019apparaissent pas quand l\u2019acheteur a un courtier. L\u00e9gende : crochet p\u00e2le = \u00e0 faire, crochet vert = fait, case vide = ne s\u2019applique pas (l\u2019acheteur a un courtier).</li>'
+    +'<li><strong>Courtier collaborateur</strong> (son nom en bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ta banque de courtiers.</li>'
     +'</ul>'
     +'<h2>Le suivi</h2>'
     +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues.</p>'
@@ -5566,7 +5566,7 @@ var TUTORIELS=[
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les gabarits de courriels \u00ab Courtiers collaborateurs \u00bb te font gagner du temps pour communiquer avec l\u2019autre courtier.</div></div>'},
   {sec:'En vente', num:15, titre:'Suivre les conditions et les \u00e9ch\u00e9ances', html:
     '<p>Les <strong>conditions</strong> (inspection, financement, R2.1/R2.2, assurance, installations septiques, test d\u2019eau, notaire\u2026) sont le c\u0153ur du suivi d\u2019une promesse. TRI-ANGLE t\u2019aide \u00e0 ne jamais manquer une date.</p>'
-    +'<p>La colonne <strong>Install. sept.</strong> (installations septiques) est <strong>masqu\u00e9e au d\u00e9part</strong> : affiche-la par <strong>\u2261 Colonnes</strong> si tu en as besoin. Elle revient d\u2019elle-m\u00eame d\u00e8s que tu saisis une date d\u2019installations septiques dans une fiche.</p>'
+    +'<p>La colonne <strong>Install. sept.</strong> (installations septiques) est <strong>masqu\u00e9e au d\u00e9part</strong> : affiche-la par <strong>\u2261 Colonnes</strong> si tu en as besoin. Elle revient d\u2019elle-m\u00eame d\u00e8s que tu y inscris une date ou que tu coches Fait dans une fiche.</p>'
     +'<h2>Inscrire une date</h2>'
     +'<p>Clique sur une cellule de condition : un petit calendrier s\u2019ouvre pour choisir <strong>date et heure</strong>. Une fois la condition remplie, marque-la comme faite.</p>'
     +'<p>Sur une <strong>inscription</strong>, ces m\u00eames conditions se saisissent aussi dans la fiche, sous la section repliable <strong>\u25be Conditions et \u00e9ch\u00e9ances</strong> \u2014 avec l\u2019ACM (analyse comparative de march\u00e9), les photos et les mesures, qui comptent dans le m\u00eame suivi. Son titre annonce combien sont engag\u00e9es (\u00ab <em>Conditions et \u00e9ch\u00e9ances (4/11)</em> \u00bb) et ce chiffre est exactement le total qu\u2019affiche la barre de progression de la ligne. Si la fiche en a d\u00e9j\u00e0 une, la section est ouverte d\u00e8s que tu ouvres la fiche.</p>'
@@ -6380,8 +6380,8 @@ function renderAccueil(){
     var p=item.rec;
     var isDouble=item.type==='double';
     // [TERM-2c][TERM-2d] Promesse reçue : « Non représenté » décidé par le MÊME test que la grille
-    // (_paNonRepresente : aucun courtier connu, y compris un courtier supprimé de la banque). Promesse en cours : « Acheteur ».
-    var _lblPa=isDouble?(_paNonRepresente(p)?'Non représenté':'Promesse reçue'):'Acheteur';
+    // (_paNonRepresente : aucun courtier connu, y compris un courtier supprimé de la banque). Promesse en cours : « Mon acheteur ».
+    var _lblPa=isDouble?(_paNonRepresente(p)?'Non représenté':'Promesse reçue'):'Mon acheteur';
     var who=((p.prenom||'')+' '+(p.nom||'')).trim()||'(sans nom)';
     var addr2='';
     if(isDouble){var vp=_vById(p.propertyId);addr2=vp?(vp.adresse||'(adresse à compléter)'):'(propriété supprimée)';}
@@ -6413,9 +6413,11 @@ function renderAccueil(){
       tab:isDouble?'pa-en-vente':'pa',id:p.id,
       icon:'&#128196;',
       main:who+' — '+addr2,
-      sub:_ech?(_lblPa+' — échéance du '+fd(_ech)):'',
+      // [TERM-2e] le badge porte déjà le libellé → sous-ligne « Échéance du … » seule (plus de date tronquée) ;
+      // le jour J le badge dit « Aujourd'hui » et la sous-ligne garde le libellé. Rouge réservé à l'urgence.
+      sub:_ech?((_jj===0?_lblPa+' — échéance du ':'Échéance du ')+fd(_ech)):'',
       badge:_jj===0?"Aujourd'hui":_lblPa,
-      badgeCls:_jj===0?'acc-badge-urgent':(isDouble?'acc-badge-warn':'acc-badge-urgent')
+      badgeCls:_jj===0?'acc-badge-urgent':(isDouble?(_paNonRepresente(p)?'acc-badge-purple':'acc-badge-warn'):'acc-badge-info')
     });
   };
   // Widget "Promesses à suivre" (en négo)
@@ -8943,7 +8945,7 @@ _courtierAssign=function(courtierId){
     else if(lbl){var x=document.createElement('button');x.type='button';x.className='tpl-btn muted';x.title='Retirer';x.textContent='✕';x.onclick=_clearCourtierFromForm;lbl.parentNode.appendChild(x);}
     closeCourtierPicker();
     _majCasesNR(); // [TERM-2d]
-    toast('✓ '+(c?_courtierFullName(c):'Courtier')+' sélectionné — n\'oubliez pas d\'enregistrer la fiche PA');
+    toast('✓ '+(c?_courtierFullName(c):'Courtier')+' sélectionné — n\'oublie pas d\'enregistrer la fiche');
     _currentCourtierTab=null;_currentCourtierRecId=null;
     return;
   }
@@ -9820,7 +9822,7 @@ function _smsSetStatus(html,kind){
 
 async function smsRefreshStatus(){
   var lic=_getLicenseKey();
-  if(!lic){_smsSetStatus('⚠ Aucune clé de licence enregistrée — activez votre licence d\'abord.','warn');return;}
+  if(!lic){_smsSetStatus('⚠ Aucune clé de licence enregistrée — active ta licence d\'abord.','warn');return;}
   try{
     var r=await fetch(LIC_SERVER+'/api/sms-pending?key='+encodeURIComponent(lic));
     var d=await r.json();
@@ -10724,7 +10726,7 @@ function gcalConnect(){
   }
 }
 async function gcalDisconnect(){
-  if(!confirm('Déconnecter Google Calendar ?\n\nLes événements déjà créés resteront dans votre calendrier. Les futures modifications de dates ne synchroniseront plus.'))return;
+  if(!confirm('Déconnecter Google Calendar ?\n\nLes événements déjà créés resteront dans ton calendrier. Les futures modifications de dates ne synchroniseront plus.'))return;
   await window.electronAPI.gcalDisconnect();
   _invalidateCalProviderCache();
   toast('Déconnecté');
@@ -10789,7 +10791,7 @@ async function outlookConnect(){
 }
 
 async function outlookDisconnect(){
-  if(!confirm('Déconnecter Outlook Calendar ?\n\nLes événements déjà créés resteront dans votre calendrier. Les futures modifications de dates ne synchroniseront plus.'))return;
+  if(!confirm('Déconnecter Outlook Calendar ?\n\nLes événements déjà créés resteront dans ton calendrier. Les futures modifications de dates ne synchroniseront plus.'))return;
   await window.electronAPI.outlookDisconnect();
   _invalidateCalProviderCache();
   toast('Déconnecté');
@@ -11998,7 +12000,7 @@ function filterData(data,tab){
 // `extra` s'exécute APRÈS pushUndo : les écritures qu'il fait partagent donc le MÊME point d'annulation
 // que le champ lui-même (indispensable pour « non réalisée », qui écrit aussi dans les notes).
 // [TERM-2c] Une valeur fosseSept enregistrée PAR L'UTILISATEUR alors que la colonne est masquée sur l'onglet
-// de la fiche : la colonne revient, avec un toast. Appelée par saveEntry et _condSetValue seulement — jamais
+// de la fiche : la colonne revient (toast seulement si aucun autre n'est affiché — [TERM-2e]). Appelée par saveEntry et _condSetValue seulement — jamais
 // par la synchronisation ni l'import (aucune échéance cachée par surprise, aucun réaffichage fantôme).
 function _fosseReaffiche(uiTab,rec){
   try{
@@ -12008,7 +12010,10 @@ function _fosseReaffiche(uiTab,rec){
     var ci=-1;for(var i=0;i<COLS[uiTab].length;i++){if(COLS[uiTab][i].f==="fosseSept"){ci=i;break;}}
     if(ci<0||(COL_VIS[uiTab]||[]).indexOf(ci)<0)return;
     toggleCol(uiTab,ci);
-    setTimeout(function(){toast("Colonne Install. sept. réaffichée");},700);
+    // [TERM-2e] un geste, un seul toast : la colonne revient TOUJOURS ; ce toast ne part que si aucun autre
+    // (accusé, jalon) n'est à l'écran à ce moment-là — il ne remplace jamais le message du geste.
+    var _lbO=document.querySelector('.tbtn[data-tab="'+uiTab+'"] .sb-label'),_nomO=_lbO?(_lbO.textContent||"").trim():"";
+    setTimeout(function(){if(_toastCourant)return;toast("Install. sept. réaffichée"+(_nomO?" dans "+_nomO:""));},700);
   }catch(e){}
 }
 function _condSetValue(tab,id,field,newVal,undoLabel,extra){
@@ -13110,7 +13115,7 @@ async function _applyRestorePayload(payload){
   _migrerStatutPa();
   _migrerCentrisV();
   sdb();sthr();fullRender();
-  if(migrNotes&&migrNotes.length>0){console.log("[import]",migrNotes);alert("Donnees importees !\n\nMigration automatique :\n• "+migrNotes.join("\n• "));}else{toast("✓ Donnees importees!");}
+  if(migrNotes&&migrNotes.length>0){console.log("[import]",migrNotes);alert("Données importées !\n\nMigration automatique :\n• "+migrNotes.join("\n• "));}else{toast("✓ Données importées !");}
   return true;
 }
 function importData(input){
@@ -14200,7 +14205,7 @@ if(window.electronAPI){
   _syncInit(); // Étape 32 — démarre la boucle de travail à deux si activée
   _applyPosteProfil(); // Étape 32 — masque le Dashboard si profil Adjointe
 }
-else{tryRestoreAutoSave();try{var dn=localStorage.getItem("sc-autodir-name");if(dn)showSaveStatus("\uD83D\uDCC2 Dossier pr\u00e9c\u00e9dent : \u00ab "+dn+" \u00bb \u2014 cliquez 'Connecter dossier auto'");}catch(e){}}
+else{tryRestoreAutoSave();try{var dn=localStorage.getItem("sc-autodir-name");if(dn)showSaveStatus("\uD83D\uDCC2 Dossier pr\u00e9c\u00e9dent : \u00ab "+dn+" \u00bb \u2014 clique sur 'Connecter dossier auto'");}catch(e){}}
 
 // ─── Version + Mises à jour (Electron only) ──────────────────
 // Stocker la date d'installation au tout premier lancement (utile plus tard pour l'essai 90 jours)
@@ -14255,7 +14260,7 @@ function _shortUpdateError(raw){
   if(s.indexOf('404')>=0||s.indexOf('not found')>=0)return '⚠ Service de mise à jour temporairement indisponible';
   if(s.indexOf('401')>=0||s.indexOf('unauthorized')>=0||s.indexOf('authentication')>=0)return '⚠ Configuration des mises à jour incomplète';
   if(s.indexOf('econnrefused')>=0||s.indexOf('enotfound')>=0||s.indexOf('etimedout')>=0)return '⚠ Pas de connexion internet';
-  if(s.indexOf('rate limit')>=0)return '⚠ Trop de vérifications — réessayez dans 1h';
+  if(s.indexOf('rate limit')>=0)return '⚠ Trop de vérifications — réessaie dans 1 h';
   // Fallback : tronquer à 60 caractères
   var short=String(raw||'erreur inconnue').replace(/\s+/g,' ').trim();
   if(short.length>60)short=short.substring(0,57)+'...';
@@ -14360,7 +14365,7 @@ function _showForceUpdateOverlay(version,seconds){
   ov.id='upd-force-ov';
   ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.93);z-index:200000;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(4px);color:#fff;text-align:center;padding:20px';
   ov.innerHTML='<div style="font-size:21px;font-weight:800;margin-bottom:10px;letter-spacing:-.01em">Mise à jour v'+esc(version)+' prête</div>'
-    +'<div style="font-size:14px;color:#CBD5E1;margin-bottom:22px;max-width:430px;line-height:1.55">TRI-ANGLE va redémarrer automatiquement pour installer la mise à jour.<br>Vos données sont sauvegardées.</div>'
+    +'<div style="font-size:14px;color:#CBD5E1;margin-bottom:22px;max-width:430px;line-height:1.55">TRI-ANGLE va redémarrer automatiquement pour installer la mise à jour.<br>Tes données sont sauvegardées.</div>'
     +'<div style="font-size:14px;color:#94A3B8;margin-bottom:18px">Redémarrage dans <strong id="upd-force-count" style="color:#fff;font-size:16px">'+seconds+'</strong> seconde(s)</div>'
     +'<button onclick="_updSaveAndInstall()" style="background:#0EA5E9;color:#fff;border:none;border-radius:9px;padding:11px 24px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">Redémarrer maintenant</button>';
   document.body.appendChild(ov);
@@ -14405,7 +14410,7 @@ function onboardingGcalConnect(){
 
 function onboardingGcalSkip(){
   document.getElementById('onboardingWizard').classList.remove('show');
-  toast('Tu peux connecter Google Calendar plus tard dans Param&egrave;tres');
+  toast('Tu peux connecter Google Calendar plus tard dans Paramètres');
 }
 
 async function showOnboardingWizard(){
@@ -14599,7 +14604,7 @@ async function onboardingPick(folderPath){
   updateAutoSaveBtn();
   await autoImportFromFile(); // le dossier peut déjà contenir des données (2e poste) — les charger AVANT d'écrire
   await writeAutoSave();
-  toast('&#9989; Sauvegarde configur&eacute;e dans &laquo; '+res.name+' &raquo;');
+  toast('✅ Sauvegarde configurée dans « '+res.name+' »');
   await _autoSyncIfOtherPoste();
   // Transitionner vers étape Google Calendar (au lieu de fermer)
   await _wizPrepareGcalStep();
@@ -14613,7 +14618,7 @@ async function onboardingCustom(){
   updateAutoSaveBtn();
   await autoImportFromFile(); // le dossier peut déjà contenir des données (2e poste) — les charger AVANT d'écrire
   await writeAutoSave();
-  toast('&#9989; Sauvegarde configur&eacute;e dans &laquo; '+res.name+' &raquo;');
+  toast('✅ Sauvegarde configurée dans « '+res.name+' »');
   await _autoSyncIfOtherPoste();
   await _wizPrepareGcalStep();
 }
@@ -14665,7 +14670,7 @@ async function _licValidateOnline(key){
 
 // Détermine l'état effectif de la licence (utilise cache + grace period)
 function _licComputeState(){
-  if(!_license||!_license.key)return {state:'none',msg:'Aucune cl&eacute; — entrez votre cl&eacute; TRI-ANGLE dans Param&egrave;tres pour activer votre licence'};
+  if(!_license||!_license.key)return {state:'none',msg:'Aucune cl&eacute; — entre ta cl&eacute; TRI-ANGLE dans Param&egrave;tres pour activer ta licence'};
   if(_license.lastResult&&_license.lastResult.valid){
     // Cache dit valide. Vérifier âge du dernier check vs grace.
     var lastChecked=new Date(_license.lastChecked||0);
@@ -14674,19 +14679,19 @@ function _licComputeState(){
     var graceMs=LICENSE_GRACE_DAYS*86400000;
     if((now-lastChecked)>graceMs){
       // Dépassement grace, doit re-valider mais on est offline
-      return {state:'grace-expired',msg:'Re-validation requise — connectez l\'app à Internet'};
+      return {state:'grace-expired',msg:'Re-validation requise — connecte l\'app à Internet'};
     }
     // OK utilise le cache
     var info=_license.lastResult;
     var daysRem=info.daysRemaining||0;
-    if(daysRem<=10){return {state:'expiring',msg:'Licence expire dans '+daysRem+' jour'+(daysRem>1?'s':'')+' — renouvelez maintenant pour éviter l\'interruption'};}
+    if(daysRem<=10){return {state:'expiring',msg:'Licence expire dans '+daysRem+' jour'+(daysRem>1?'s':'')+' — renouvelle maintenant pour éviter l\'interruption'};}
     return {state:'valid',msg:''};
   }
   if(_license.lastResult&&_license.lastResult.expired){
-    return {state:'expired',msg:'Licence expir&eacute;e le '+(_license.lastResult.expires||'')+' — renouvelez pour r&eacute;activer les modifications'};
+    return {state:'expired',msg:'Licence expir&eacute;e le '+(_license.lastResult.expires||'')+' — renouvelle pour r&eacute;activer les modifications'};
   }
   if(_license.lastResult&&!_license.lastResult.valid){
-    return {state:'invalid',msg:'Cl&eacute; invalide ou r&eacute;voqu&eacute;e — contactez le support'};
+    return {state:'invalid',msg:'Cl&eacute; invalide ou r&eacute;voqu&eacute;e — contacte le support'};
   }
   return {state:'unknown',msg:'Statut de licence inconnu'};
 }
@@ -14760,24 +14765,24 @@ async function activateLicense(){
   var input=document.getElementById('licenseKeyInput');
   if(!input)return;
   var k=input.value.toUpperCase().trim();
-  if(!k){toast('⚠ Entrez une cl&eacute; d\'abord');return;}
+  if(!k){toast('⚠ Entre une clé d\'abord');return;}
   toast('Validation en cours...');
   var result=await _licValidateOnline(k);
-  if(result.offline){toast('⚠ Connexion impossible au serveur. V&eacute;rifiez Internet et r&eacute;essayez.');return;}
+  if(result.offline){toast('⚠ Connexion impossible au serveur. Vérifie Internet et réessaie.');return;}
   _license={key:k,lastChecked:new Date().toISOString(),lastResult:result};
   _licSave(_license);
   _licApplyUI();
-  if(result.valid){toast('✓ Licence activ&eacute;e — bienvenue '+result.name+' !');input.value='';}
-  else if(result.expired){toast('⚠ Cette cl&eacute; est expir&eacute;e');}
-  else{toast('✗ Cl&eacute; invalide : '+(result.error||'inconnue'));}
+  if(result.valid){toast('✓ Licence activée — bienvenue '+result.name+' !');input.value='';}
+  else if(result.expired){toast('⚠ Cette clé est expirée');}
+  else{toast('✗ Clé invalide : '+(result.error||'inconnue'));}
 }
 
 function removeLicense(){
-  if(!confirm('Retirer la cl&eacute; ? Vous devrez la r&eacute;-entrer pour r&eacute;activer la licence.'))return;
+  if(!confirm('Retirer la clé ? Tu devras la ré-entrer pour réactiver la licence.'))return;
   _license=null;
   _licClear();
   _licApplyUI();
-  toast('Cl&eacute; retir&eacute;e');
+  toast('Clé retirée');
 }
 
 // Re-valider la clé en arrière-plan si vieille (> 24h).
