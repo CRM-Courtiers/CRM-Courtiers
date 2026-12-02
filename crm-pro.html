@@ -4088,9 +4088,11 @@ function _migrerPrequal(){
   var mig=false;
   try{
     // [PQ-1] db.v suit la même reprise que db.a : la case cochée d'une inscription devient « Oui ».
+    // [PQ-1c] Sur v, ABSENCE seulement : prequal n'y existait pas avant PQ-1, donc '' = « — » choisi par le
+    // courtier, à respecter. db.a garde !r.prequal : d'anciens fichiers y portent prequal:'' + case cochée.
     var migV=false;
     (db.a||[]).forEach(function(r){if(r.prequal2===true&&!r.prequal){r.prequal='Oui';mig=true;}});
-    (db.v||[]).forEach(function(r){if(r.prequal2===true&&!r.prequal){r.prequal='Oui';mig=true;migV=true;}});
+    (db.v||[]).forEach(function(r){if(r.prequal2===true&&r.prequal===undefined){r.prequal='Oui';mig=true;migV=true;}});
     ['cp','a'].forEach(function(t){(db[t]||[]).forEach(function(r){
       if(!r.prequal||PREQ_STS.indexOf(r.prequal)!==-1)return;
       var brut=String(r.prequal),chiffres=brut.replace(/[^\d]/g,'');
