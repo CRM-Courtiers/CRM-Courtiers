@@ -2777,6 +2777,9 @@ var COLS = {
     // COR-3 — sans cette colonne, le modal éditerait un champ invisible en grille : exactement le
     // défaut que COR-1 vient de fermer sur le n° Centris. Le champ, le formulaire et la colonne
     // arrivent ensemble ou pas du tout.
+    // [COND-3] La préqualification décrit l'ACHETEUR : elle vit sur la promesse reçue. Mêmes type, liste,
+    // largeur et bulle du montant que sur Mes acheteurs. Insérée ici : migration crmpro-cols-cond3.
+    {lbl:"Pr\u00e9qualif.",f:"prequal",t:"select",o:"PREQ_STS",w:110,grp:"cond",title:"Pr\u00e9qualification hypoth\u00e9caire de l'acheteur"},
     {lbl:"Inspection",f:"inspection",t:"cond",w:90,grp:"cond"},
     {lbl:"Financ.",f:"financement",t:"cond",w:80,grp:"cond"},
     {lbl:"R2.1",f:"r21",t:"cond",w:70,grp:"cond"},
@@ -5555,6 +5558,7 @@ var TUTORIELS=[
     +'</ul>'
     +'<h2>Le suivi</h2>'
     +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues. Le rendez-vous et le nom du notaire saisis sur la promesse suivent la vente.</p>'
+    +'<p>La colonne <strong>Pr\u00e9qualif.</strong>, en t\u00eate des conditions, suit la pr\u00e9qualification hypoth\u00e9caire de l\u2019acheteur : choisis le statut dans la liste ; sur \u00ab Oui \u00bb, une bulle te demande le montant accord\u00e9. Si la promesse vient d\u2019un de tes acheteurs, sa pr\u00e9qualification arrive avec lui, et elle repart avec lui si tu le ram\u00e8nes.</p>'
     +'<p>Si l\u2019<strong>\u00e9ch\u00e9ance</strong> d\u2019une de ces promesses passe sans \u00eatre r\u00e9gl\u00e9e, elle est signal\u00e9e exactement comme les autres \u2014 et le choix \u00ab Tomb\u00e9e \u00bb renvoie l\u2019acheteur dans tes <strong>Demandes re\u00e7ues</strong> (en suivi), pas dans tes acheteurs : c\u2019est de l\u00e0 qu\u2019il venait.</p>'
     +'<h2>Que devient la promesse re\u00e7ue \u00e0 la conclusion ?</h2>'
     +'<p>Quand tu conclus la vente, la promesse re\u00e7ue de l\u2019acheteur ne dispara\u00eet pas dans le vide : elle descend automatiquement dans la section repliable <strong>Archiv\u00e9es</strong>, au bas de la page Promesses re\u00e7ues. Tu y retrouves le contact de l\u2019acheteur, le statut, et surtout la <strong>Vente li\u00e9e</strong> (le vendeur \u00e0 qui la transaction est rattach\u00e9e) \u2014 tout reste tra\u00e7able.</p>'
@@ -7151,7 +7155,7 @@ function transferToConclus(fromTab,id,opts){
         // [COND-2] une seule promesse est retenue ; les autres sont archivées « Non retenue »
         // (valeur d'archive seulement : elle n'entre pas dans STATUT_PA).
         var _c2Ret=(!_paRetenue||pa.id===_paRetenue.id);
-        var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:_c2Ret?"Acceptée":"Non retenue",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",viFait:!!pa.viFait,cvanRemis:!!pa.cvanRemis,dateConclusion:dateConc,linkedToActeNom:((vendeur.prenom||"")+" "+(vendeur.nom||"")).trim()||"(sans nom)"};
+        var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:_c2Ret?"Acceptée":"Non retenue",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||vendeur.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",viFait:!!pa.viFait,cvanRemis:!!pa.cvanRemis,dateConclusion:dateConc,linkedToActeNom:((vendeur.prenom||"")+" "+(vendeur.nom||"")).trim()||"(sans nom)"};
         // COR-1/§F5-A — c'était LE SEUL chemin de disparition de fiche qui ne nettoyait aucun
         // événement : archEntry est énumérée champ par champ, donc sans les _evt_*, et rien
         // n'appelait _calDeleteEvent. Les rappels de la promesse restaient dans l'agenda du courtier
@@ -7182,7 +7186,7 @@ function transferToConclus(fromTab,id,opts){
   // C3/J2 \u2014 la 1re ligne (la destination) est CONSERV\u00c9E : elle disait d\u00e9j\u00e0 quelque chose de vrai et
   // d'utile. La 2e est le seul endroit de la s\u00e9quence o\u00f9 nommer le pipeline est exact \u2014 et elle
   // enseigne au passage le workflow notaire de la 0.3.35 : conclu \u2260 encaiss\u00e9.
-  var _dest="\u2713 "+noms.join(" + ")+" \u2192 "+(targetTab==="ac"?"Acheteurs conclus":"Vendeurs conclus");
+  var _dest="\u2713 "+noms.join(" + ")+" \u2192 "+(targetTab==="ac"?"Achats conclus":"Ventes conclues");
   if(_paRetenue&&_paVente.length>1){var _c2N=_paVente.length-1;_dest+='\nPromesse retenue : '+((_paRetenue.prenom||'')+' '+(_paRetenue.nom||'')).trim()+' \u2014 '+_c2N+(_c2N>1?' autres archivées':' autre archivée')+' « Non retenue »';}
   var _delta=_dashEnAttenteNotaire(_anJ2).comm-_attAvant;
   var _recRef=toTransfer[0];
@@ -7384,7 +7388,7 @@ function _vConcluApply() {
         id: newId(),
         prenom: d.prenom || '', nom: d.nom || '',
         telephone: d.telephone || '', courriel: d.courriel || '',
-        prequal: '', typeBat: '', prixMin: '', prixMax: '', secteur: '',
+        prequal: d.prequal || '', prequalMnt: d.prequalMnt || '', typeBat: '', prixMin: '', prixMax: '', secteur: '', // [COND-3]
         dateContact: _todayStr(),
         notes: (d.notes || '') + (d.notes ? '\n\n' : '') + "(Issue d'une demande sur propriete conclue)"
       });
@@ -8265,6 +8269,7 @@ function _prSave(){
     delete copie[k];
   });
   pa._srcAcheteur={tab:src.tab,id:fiche.id,demandeId:did,fiche:copie};
+  pa.prequal=fiche.prequal||'';pa.prequalMnt=fiche.prequalMnt||''; // [COND-3] la préqualification suit l'acheteur
   var st=_storeTab(src.tab);
   db[st]=(db[st]||[]).filter(function(x){return x.id!==fiche.id;});
   var qui=((fiche.prenom||'')+' '+(fiche.nom||'')).trim()||'cet acheteur';
@@ -8292,6 +8297,9 @@ function _prRamener(id){
   });
   var st=_storeTab(src.tab);
   var fiche=JSON.parse(JSON.stringify(src.fiche));
+  // [COND-3] la préqualification mise à jour sur la promesse repart avec l'acheteur ; un champ vide ou absent
+  // sur la promesse ne remplace pas la valeur de la fiche d'origine.
+  if(rec.prequal)fiche.prequal=rec.prequal;if(rec.prequalMnt)fiche.prequalMnt=rec.prequalMnt;
   // Convention de relance de l'onglet a : la fiche se relance sur lastModified. Revenir aujourd'hui
   // remet donc le compteur à aujourd'hui — sinon elle rentrerait déjà en retard. cp se relance sur
   // dateContact, qu'on ne touche pas : le dernier contact réel n'a pas changé.
@@ -8435,6 +8443,7 @@ function convertDemandeToPa(id,opts){
     noCentris:_extractCentris(v.centris||''),
     notes:d.notes||'',
     statutPa:'En cours',
+    prequal:d.prequal||'',prequalMnt:d.prequalMnt||'', // [COND-3] vide si la demande n'en porte pas
     mls:false,declVend:false,ged:false,
     inspection:'',financement:'',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',
     notaire:'',montant:'',commission:'',
@@ -8470,6 +8479,7 @@ function convertDemandeToA(id){
     telephone:d.telephone||'',courriel:d.courriel||'',
     adresse:'',notes:d.notes||'',
     cca:false,loi25:false,consSec:false,canafe:false,prequal2:false,
+    prequal:d.prequal||'',prequalMnt:d.prequalMnt||'', // [COND-3]
     lastModified:_todayStr()
   });
   d.status='converted-acheteur';d.statusDate=_todayStr();d.lastModified=_todayStr();
@@ -8485,7 +8495,7 @@ function convertDemandeToCp(id){
     id:newId(),
     prenom:d.prenom||'',nom:d.nom||'',
     telephone:d.telephone||'',courriel:d.courriel||'',
-    prequal:'',typeBat:'',prixMin:'',prixMax:'',secteur:'',
+    prequal:d.prequal||'',prequalMnt:d.prequalMnt||'',typeBat:'',prixMin:'',prixMax:'',secteur:'', // [COND-3]
     dateContact:_todayStr(),
     notes:d.notes||''
   });
@@ -8522,6 +8532,7 @@ function transferPaevToDemande(id,opts){
     source:'Autre',
     date:_todayStr(),
     notes:(rec.notes||'')+(rec.notes?'\n\n':'')+'(Retour depuis Promesse)'+((opts&&opts.trace)?'\n'+opts.trace:''),
+    prequal:rec.prequal||'',prequalMnt:rec.prequalMnt||'', // [COND-3] gardée sur la demande, reprise si elle redevient promesse ou acheteur
     status:'qualified',statusDate:_todayStr(),lastModified:_todayStr()
   });
   _paDetacherInscription(rec);
@@ -12571,6 +12582,11 @@ function formForTab(tab,e){
       +'<div class="g2"><div class="fg"><label>Téléphone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div>'
       +'<div class="fg"><label>Adresse (inscription)</label><div style="padding:9px 12px;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:6px;font-size:13px;color:#475569">🏡 '+_addr+'<div style="font-size:10px;color:#94A3B8;margin-top:3px">Éditable depuis l\'onglet En Vente</div></div></div>'
       +couHtmlPaev
+      // [COND-3] Préqualification de l'acheteur : mêmes contrôles et mêmes ids que la fiche d'un acheteur.
+      // Une promesse née d'une fiche acheteur AVANT cette version n'a pas encore le champ : on propose la
+      // valeur de la fiche mise de côté, pour qu'un simple « Enregistrer » ne pose pas un vide à sa place.
+      +(function(){var _sf=(e._srcAcheteur&&e._srcAcheteur.fiche)||{};var _pq=(e.prequal===undefined)?(_sf.prequal||''):e.prequal,_pm=(e.prequalMnt===undefined)?(_sf.prequalMnt||''):e.prequalMnt;
+        return'<div class="g2"><div class="fg"><label>Pr&eacute;qualification de l&rsquo;acheteur</label><select id="fprequal"><option value="">—</option>'+selOptsHors(PREQ_STS,_pq)+'</select></div><div class="fg"><label>Pr&eacute;qualifi&eacute; jusqu&rsquo;&agrave; ($)</label><input type="number" id="fprequalmnt" value="'+esc(_pm)+'"></div></div>';})()
       +'<div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div>'
       +'<div class="fsec">Documents PA</div><div class="g4"><div class="fg"><label>Fiche Centris</label><br>'+ck("fmls",e.mls)+'</div><div class="fg"><label>DV — Déclarations du vendeur</label><br>'+ck("fdeclvend",e.declVend)+'</div><div class="fg"><label>GED</label><br>'+ck("fged",e.ged)+'</div><div class="fg"></div></div>'
       +'<div class="fsec" style="background:linear-gradient(135deg,#1E293B,#475569);color:#fff;padding:8px 12px;border-radius:6px;border-bottom:none;margin-top:18px">Conditions PA</div>'
@@ -12808,7 +12824,7 @@ function saveEntry(){
     // En Vente). COR-3 : Inspection, elle, est bien éditée ici — le champ vit sur db.pa.
     // Étape 24 — courtierId = courtier collaborateur (vide = double rep)
     function gcondPaev(id){if(gc(id+'c'))return'done';var d=gv(id+'d');return d||'';}
-    entry={prenom:prenom,nom:gv("fnom"),statutPa:gv("fstatutpa"),telephone:gv("ftel"),courriel:gv("fco"),courtierId:gv("fcourtierid"),notes:gv("fnotes"),mls:gc("fmls"),declVend:gc("fdeclvend"),inspection:gcondPaev("finsp"),financement:gcondPaev("ffin"),r21:gcondPaev("fr21"),r22:gcondPaev("fr22"),assurImm:gcondPaev("fassur"),fosseSept:gcondPaev("ffosse"),testEau:gcondPaev("feau"),notaire:gcondPaev("fnot"),ged:gc("fged")};
+    entry={prenom:prenom,nom:gv("fnom"),statutPa:gv("fstatutpa"),telephone:gv("ftel"),courriel:gv("fco"),courtierId:gv("fcourtierid"),notes:gv("fnotes"),mls:gc("fmls"),declVend:gc("fdeclvend"),inspection:gcondPaev("finsp"),financement:gcondPaev("ffin"),r21:gcondPaev("fr21"),r22:gcondPaev("fr22"),assurImm:gcondPaev("fassur"),fosseSept:gcondPaev("ffosse"),testEau:gcondPaev("feau"),notaire:gcondPaev("fnot"),ged:gc("fged"),prequal:gv("fprequal"),prequalMnt:gv("fprequalmnt")}; // [COND-3]
   }
   else if(ctab==="vp")entry={prenom:prenom,nom:gv("fnom"),telephone:gv("ftel"),courriel:gv("fco"),adresse:gv("faddr"),typeProp:gv("ftypeprop"),prix:gv("fprix"),dateContact:gv("fdate"),notes:gv("fnotes")};
   else if(ctab==="v"){
@@ -14245,6 +14261,10 @@ if(!_l25Flag){
 // Placée AVANT l'étape fosse-masq (qui retrouve sa colonne par le champ, donc juste sur la nouvelle grille) et
 // AVANT le chargement de COL_VIS. Sur un poste où fosse-masq a DÉJÀ tourné, son index enregistré (à droite de
 // l'insertion) est décalé ici comme les autres : il désigne toujours « Install. sept. ».
+// [COND-3] Colonnes insérées APRÈS cette étape, par onglet : la garde de longueur ci-dessous compare la liste
+// enregistrée à la grille de l'époque de term2d. Sans cela, un poste en 0.3.55 (22 largeurs) ne serait plus
+// reconnu depuis que pa-en-vente compte une colonne de plus, et perdrait ses largeurs.
+var _t2dApres={"pa-en-vente":1};
 var _t2dFlag=null;try{_t2dFlag=localStorage.getItem("crmpro-cols-term2d");}catch(e){_t2dFlag="?";}
 if(!_t2dFlag){
   var _t2dFltChg=false;
@@ -14255,7 +14275,7 @@ if(!_t2dFlag){
     var sh=function(i){return i>=p?i+k:i;};
     // largeurs : seulement une liste à l'ANCIENNE longueur (sinon getCW l'ignore déjà) — défauts insérés à p
     try{var w=localStorage.getItem("crmprocw"+t);
-      if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length-k){
+      if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length-k-(_t2dApres[t]||0)){
         var ins=COLS[t].slice(p,p+k).map(function(c){return c.w;});
         localStorage.setItem("crmprocw"+t,JSON.stringify(ws.slice(0,p).concat(ins,ws.slice(p))));}}}catch(e){}
     // colonnes masquées : index à droite décalés
@@ -14267,6 +14287,37 @@ if(!_t2dFlag){
   });
   if(_t2dFltChg){try{saveFltState();}catch(e){}}
   try{localStorage.setItem("crmpro-cols-term2d","1");}catch(e){}
+}
+// [COND-3] UNE colonne INSÉRÉE au milieu de pa-en-vente : « Préqualif. », en tête du bandeau des conditions
+// (juste avant « Inspection »). Même piège et même remède que crmpro-cols-term2d : largeurs, colonnes masquées
+// et filtres désignent une colonne par POSITION ; chaque préférence à droite du point d'insertion est décalée
+// d'un cran, UNE fois (drapeau crmpro-cols-cond3), un try par préférence, drapeau posé dans tous les cas.
+// ORDRE : APRÈS term2d (dont les deux colonnes, VI et CVAN, sont à GAUCHE de celle-ci : il amène d'abord les
+// préférences d'un poste en 0.3.55 sur la grille à 24 colonnes, puis cette étape les amène à 25) ; AVANT
+// fosse-masq (qui retrouve « Install. sept. » par le champ, donc juste sur la nouvelle grille ; s'il a DÉJÀ
+// tourné, son index enregistré, à droite, est décalé ici comme les autres) et AVANT la lecture de COL_VIS.
+var _c3Flag=null;try{_c3Flag=localStorage.getItem("crmpro-cols-cond3");}catch(e){_c3Flag="?";}
+if(!_c3Flag){
+  var _c3FltChg=false;
+  [["pa-en-vente","prequal",1]].forEach(function(m){
+    var t=m[0],k=m[2],p=-1;
+    for(var i=0;i<(COLS[t]||[]).length;i++){if(COLS[t][i].f===m[1]){p=i;break;}}
+    if(p<0)return;
+    var sh=function(i){return i>=p?i+k:i;};
+    // largeurs : seulement une liste à l'ANCIENNE longueur (sinon getCW l'ignore déjà) — défaut inséré à p
+    try{var w=localStorage.getItem("crmprocw"+t);
+      if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length-k){
+        var ins=COLS[t].slice(p,p+k).map(function(c){return c.w;});
+        localStorage.setItem("crmprocw"+t,JSON.stringify(ws.slice(0,p).concat(ins,ws.slice(p))));}}}catch(e){}
+    // colonnes masquées : index à droite décalés
+    try{var h=localStorage.getItem("crmprovis"+t);
+      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sh)));}}catch(e){}
+    // filtres : clés à droite décalées (reconstruction de l'objet, aucun écrasement)
+    try{if(FLT[t]){var nf={},ch=false;Object.keys(FLT[t]).forEach(function(key){var n=parseInt(key,10);var nk=isNaN(n)?key:String(sh(n));if(nk!==key)ch=true;nf[nk]=FLT[t][key];});
+      if(ch){FLT[t]=nf;_c3FltChg=true;}}}catch(e){}
+  });
+  if(_c3FltChg){try{saveFltState();}catch(e){}}
+  try{localStorage.setItem("crmpro-cols-cond3","1");}catch(e){}
 }
 // [TERM-2c] « Install. sept. » (fosseSept) masquée par défaut (décision LP). UNE fois (drapeau), onglet par
 // onglet (pa, pa-en-vente, v) : la colonne est masquée SEULEMENT si aucune fiche de l'onglet n'a de valeur

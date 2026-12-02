@@ -188,6 +188,27 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Conclusion : acheteur et notaire pris sur la promesse retenue ; autres promesses archivées « Non retenue »');
 })();
 
+// ── 3f. Colonne « Préqualif. » insérée dans Promesses reçues : étape des préférences ([COND-3]) ──
+// Largeurs, colonnes masquées et filtres sont rangés par POSITION. L'étape crmpro-cols-cond3 doit exister
+// et tourner APRÈS crmpro-cols-term2d, AVANT crmpro-cols-fosse-masq et AVANT la lecture de COL_VIS.
+(() => {
+  const iT = html.indexOf('localStorage.setItem("crmpro-cols-term2d","1")');
+  const iG = html.indexOf('localStorage.getItem("crmpro-cols-cond3")');
+  const iS = html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")');
+  const iF = html.indexOf('localStorage.getItem("crmpro-cols-fosse-masq")');
+  const iV = html.indexOf('TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=');
+  if (iG < 0 || iS < 0) { fail('Préqualif. promesses reçues : drapeau crmpro-cols-cond3 introuvable (lecture ou pose)'); return; }
+  if (iT < 0 || iF < 0 || iV < 0) { fail('Préqualif. promesses reçues : repères term2d / fosse-masq / lecture de COL_VIS introuvables'); return; }
+  if (!(iT < iG && iG < iS && iS < iF && iF < iV)) { fail('Préqualif. promesses reçues : l\'étape crmpro-cols-cond3 n\'est pas entre term2d et fosse-masq (puis COL_VIS)'); return; }
+  const m = /"pa-en-vente"\s*:\s*\[([\s\S]*?)\n\s*\],/.exec(html);
+  if (!m) { fail('Préqualif. promesses reçues : COLS["pa-en-vente"] introuvable'); return; }
+  const fs2 = (m[1].match(/f:"[^"]*"/g) || []);
+  const iP = fs2.indexOf('f:"prequal"'), iI = fs2.indexOf('f:"inspection"');
+  if (iP < 0 || iI !== iP + 1) { fail('Préqualif. promesses reçues : f:"prequal" doit précéder immédiatement f:"inspection" dans pa-en-vente'); return; }
+  if (!/_t2dApres\s*=\s*\{\s*"pa-en-vente"\s*:\s*1\s*\}/.test(html)) { fail('Préqualif. promesses reçues : term2d ne tient plus compte de la colonne ajoutée après lui (_t2dApres)'); return; }
+  ok('Préqualif. promesses reçues : étape crmpro-cols-cond3 entre term2d et fosse-masq, colonne en tête des conditions');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
