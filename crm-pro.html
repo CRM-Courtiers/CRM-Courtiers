@@ -1380,7 +1380,7 @@ body.app-readonly th .rz{pointer-events:none}
     <!-- STEP 0: Choix de départ — 2 options équilibrées (essai vs clé reçue) -->
     <div id="wizStepChoice">
       <div class="wiz-title">Bienvenue chez TRI-ANGLE</div>
-      <div class="wiz-sub">Comment souhaitez-vous commencer ?</div>
+      <div class="wiz-sub">Comment veux-tu commencer ?</div>
       <button class="wiz-option" onclick="onboardingChooseTrial()">
         <div class="wiz-option-icon">&#127873;</div>
         <div class="wiz-option-content">
@@ -1393,7 +1393,7 @@ body.app-readonly th .rz{pointer-events:none}
         <div class="wiz-option-icon">&#128273;</div>
         <div class="wiz-option-content">
           <div class="wiz-option-name">J'ai re&ccedil;u une cl&eacute;</div>
-          <div class="wiz-option-path">Adjoint(e), &eacute;quipe ou renouvellement &mdash; activez la cl&eacute; qu'on vous a transmise</div>
+          <div class="wiz-option-path">Adjoint(e), &eacute;quipe ou renouvellement &mdash; active ta cl&eacute;</div>
         </div>
         <div class="wiz-option-arrow">&rarr;</div>
       </button>
@@ -1402,8 +1402,8 @@ body.app-readonly th .rz{pointer-events:none}
     <!-- STEP 1A: Démarrage de l'essai gratuit -->
     <div id="wizStepTrial" style="display:none">
       <div class="wiz-trial-badge">&#127873; 90 jours gratuits</div>
-      <div class="wiz-title">Votre essai gratuit</div>
-      <div class="wiz-sub">Aucune carte de cr&eacute;dit requise. Votre cl&eacute; d'essai est cr&eacute;&eacute;e automatiquement.</div>
+      <div class="wiz-title">Ton essai gratuit</div>
+      <div class="wiz-sub">Aucune carte de cr&eacute;dit requise. Ta cl&eacute; d'essai est cr&eacute;&eacute;e automatiquement.</div>
       <div class="wiz-form">
         <div class="wiz-form-row">
           <div class="wiz-form-field">
@@ -1417,19 +1417,19 @@ body.app-readonly th .rz{pointer-events:none}
         </div>
         <div class="wiz-form-field">
           <label>Courriel</label>
-          <input type="email" id="wizEmail" maxlength="254" autocomplete="email" placeholder="vous@exemple.com">
+          <input type="email" id="wizEmail" maxlength="254" autocomplete="email" placeholder="nom@exemple.com">
         </div>
         <div id="wizTrialError" class="wiz-form-error"></div>
         <button class="wiz-cta secondary" id="wizTrialSubmit" onclick="onboardingStartTrial()">D&eacute;marrer mon essai gratuit &rarr;</button>
-        <div class="wiz-form-hint">Votre cl&eacute; sera enregistr&eacute;e automatiquement dans l'app. Pas besoin de copier-coller — vous &ecirc;tes pr&ecirc;t &agrave; l'utiliser.</div>
+        <div class="wiz-form-hint">Ta cl&eacute; sera enregistr&eacute;e automatiquement dans l'app. Pas besoin de copier-coller — tu peux l'utiliser tout de suite.</div>
         <div style="text-align:center"><button type="button" class="wiz-link" onclick="onboardingBackToChoice()">&larr; Retour</button></div>
       </div>
     </div>
 
     <!-- STEP 1B: Entrée manuelle d'une clé existante -->
     <div id="wizStepKey" style="display:none">
-      <div class="wiz-title">Activer votre licence</div>
-      <div class="wiz-sub">Entrez la cl&eacute; re&ccedil;ue par courriel ou transmise par votre courtier.</div>
+      <div class="wiz-title">Activer ta licence</div>
+      <div class="wiz-sub">Entre la cl&eacute; re&ccedil;ue par courriel ou transmise par ton courtier.</div>
       <div class="wiz-form">
         <div class="wiz-form-field">
           <label>Cl&eacute; de licence</label>
@@ -1443,8 +1443,8 @@ body.app-readonly th .rz{pointer-events:none}
 
     <!-- STEP 2: Sélection du dossier de sauvegarde -->
     <div id="wizStepFolder" style="display:none">
-      <div class="wiz-title" id="wizFolderTitle">O&ugrave; sauvegarder vos donn&eacute;es ?</div>
-      <div class="wiz-sub" id="wizFolderSub">Vous pourrez changer plus tard dans <strong>Param&egrave;tres</strong>.</div>
+      <div class="wiz-title" id="wizFolderTitle">O&ugrave; sauvegarder tes donn&eacute;es ?</div>
+      <div class="wiz-sub" id="wizFolderSub">Tu pourras changer plus tard dans <strong>Param&egrave;tres</strong>.</div>
       <div id="wizFolderAdjNote" style="display:none"></div>
       <div id="wizCloudList"></div>
       <div id="wizLocalSection"></div>
@@ -2764,7 +2764,7 @@ var COLS = {
     // COR-1 \u2014 m\u00eame d\u00e9doublement ici : la colonne montrait `centrisUrl` alors que transferAToPa
     // remplit `noCentris`, le champ qu'archpa affiche. Une seule maison pour le num\u00e9ro.
     {lbl:"No. Centris",f:"noCentris",t:"centris",w:100,cls:"mu",title:"No Centris ou lien complet (num\u00e9ro extrait automatiquement)"},
-    {lbl:"Repr\u00e9sentation",f:"courtierId",t:"courtier-coll",w:160,cls:"mu"},
+    {lbl:"Courtier",f:"courtierId",t:"courtier-coll",w:160,cls:"mu",title:"Courtier de l'acheteur"},
     // [TERM-2d] Aide-mémoire de l'acheteur NON REPRÉSENTÉ : cases actives seulement sur ces lignes (_paNonRepresente),
     // cellule vide et inerte ailleurs — la valeur reste sur la fiche. Insérées ici : migration crmpro-cols-term2d.
     {lbl:"VI",f:"viFait",t:"bool",w:40},
@@ -4314,7 +4314,7 @@ function sdb(){
   try{localStorage.setItem("crmpro-refsh",JSON.stringify(db.refsh||[]));}catch(e){ok=false;}
   try{localStorage.setItem("crmpro-collabchannels",JSON.stringify(db.collabChannels||[]));}catch(e){ok=false;}
   try{localStorage.setItem("crmpro-imports",JSON.stringify(db.imports||[]));}catch(e){ok=false;}
-  if(!ok)toast("\u26a0 Stockage plein! Exporte tes donn\u00e9es imm\u00e9diatement.");
+  if(!ok)toast("\u26a0 Stockage plein ! Exporte tes donn\u00e9es imm\u00e9diatement.");
   // \u00c9tape 32 \u2014 journalise les changements locaux pour le travail \u00e0 deux (no-op si d\u00e9sactiv\u00e9)
   try{_syncOnLocalChange();}catch(e){console.warn('[sync diff]',e&&e.message);}
   // \u00c9tape 33 \u2014 publie les dossiers partag\u00e9s vers leurs canaux de collaboration
@@ -4408,7 +4408,7 @@ function _courtierById(id){if(!id)return null;for(var i=0;i<(db.courtiers||[]).l
 function _courtierFullName(c){if(!c)return'';return((c.prenom||'')+' '+(c.nom||'')).trim()||'(sans nom)';}
 function fmCourtier(id){var c=_courtierById(id);if(!c)return'<span style="color:#94A3B8;font-style:italic">+ Assigner</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#94A3B8">'+esc(c.agence)+'</span>':'');}
 // Étape 24 — Représentation (côté pa-en-vente) : vide → badge mauve "Double rep.", set → badge bleu "[Nom courtier]"
-// [TERM-2d] « Non représenté » décidé EXACTEMENT comme la cellule « Représentation » (fmCourtierColl) : aucun
+// [TERM-2d] « Non représenté » décidé EXACTEMENT comme la cellule « Courtier » (ex-« Représentation », [TERM-2f]) (fmCourtierColl) : aucun
 // courtier trouvé dans la banque — vide, OU assigné puis supprimé de la banque.
 function _paNonRepresente(rec){return !_courtierById(rec&&rec.courtierId);}
 var CASES_NR={viFait:1,cvanRemis:1}; // [TERM-2d] cases de l'acheteur non représenté (promesses reçues)
@@ -5548,7 +5548,7 @@ var TUTORIELS=[
     +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il pr\u00e9sente une promesse sur une de TES inscriptions, il devient un <strong>acheteur non repr\u00e9sent\u00e9</strong> : depuis sa fiche, <strong>\u2630 Actions \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
     +'<p>Si jamais la transaction ne fonctionne pas, <strong>\u2630 Actions &rarr; \u21a9 Ramener dans Mes acheteurs</strong> lui rend sa place exactement comme elle \u00e9tait \u2014 pr\u00e9qualification, budget, int\u00e9r\u00eats, tout. Rien de ce que tu avais saisi sur lui n\u2019est perdu en chemin.</p>'
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
-    +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
+    +'<p>La colonne <strong>Courtier</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
     +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge \u00ab Non repr\u00e9sent\u00e9 \u00bb) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN). Sur ces lignes seulement, deux cases aide-m\u00e9moire : <strong>VI</strong> (v\u00e9rification d\u2019identit\u00e9 faite) et <strong>CVAN</strong> (avis remis). Elles n\u2019apparaissent pas quand l\u2019acheteur a un courtier. L\u00e9gende : crochet p\u00e2le = \u00e0 faire, crochet vert = fait, case vide = ne s\u2019applique pas (l\u2019acheteur a un courtier).</li>'
     +'<li><strong>Courtier collaborateur</strong> (son nom en bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ta banque de courtiers.</li>'
@@ -5603,7 +5603,7 @@ var TUTORIELS=[
     +'<h2>O\u00f9 il sert</h2>'
     +'<ul>'
     +'<li>Colonne <strong>Courtier</strong> des promesses en cours.</li>'
-    +'<li>Colonne <strong>Repr\u00e9sentation</strong> des promesses re\u00e7ues (collaborateur).</li>'
+    +'<li>Colonne <strong>Courtier</strong> des promesses re\u00e7ues (collaborateur).</li>'
     +'<li>Sur les <strong>demandes re\u00e7ues</strong> et les <strong>int\u00e9r\u00eats acheteurs</strong>.</li>'
     +'</ul>'
     +'<p>La colonne <strong>Dossiers</strong> indique combien de fiches utilisent chaque courtier.</p>'
@@ -6414,8 +6414,8 @@ function renderAccueil(){
       icon:'&#128196;',
       main:who+' — '+addr2,
       // [TERM-2e] le badge porte déjà le libellé → sous-ligne « Échéance du … » seule (plus de date tronquée) ;
-      // le jour J le badge dit « Aujourd'hui » et la sous-ligne garde le libellé. Rouge réservé à l'urgence.
-      sub:_ech?((_jj===0?_lblPa+' — échéance du ':'Échéance du ')+fd(_ech)):'',
+      // le jour J le badge dit « Aujourd'hui » et la sous-ligne dit le libellé SEUL ([TERM-2f] : plus rien de tronqué). Rouge réservé à l'urgence.
+      sub:_ech?(_jj===0?_lblPa:'Échéance du '+fd(_ech)):'',
       badge:_jj===0?"Aujourd'hui":_lblPa,
       badgeCls:_jj===0?'acc-badge-urgent':(isDouble?(_paNonRepresente(p)?'acc-badge-purple':'acc-badge-warn'):'acc-badge-info')
     });
@@ -8300,8 +8300,8 @@ function convertDemandeToPa(id,opts){
   // Étape 24 — si la demande a un courtier, la PA hérite (mode collaborateur) ; sinon double rep
   var couExist=d.courtierId?_courtierById(d.courtierId):null;
   var repLine=couExist
-    ?'\n→ Représentation : courtier collaborateur '+_courtierFullName(couExist)+(couExist.agence?' ('+couExist.agence+')':'')
-    :'\n→ Représentation : acheteur non représenté';
+    ?'\n→ Courtier de l\'acheteur : '+_courtierFullName(couExist)+(couExist.agence?' ('+couExist.agence+')':'')
+    :'\n→ Acheteur non représenté';
   if(!opts.direct&&!confirm('Créer une promesse pour '+who+'\nsur '+(v.adresse||'cette propriété')+' ?'+repLine+'\n\nLa fiche apparaîtra dans "Promesses reçues" sous EN VENTE.'))return;
   if(!opts.direct)pushUndo('Conversion demande → Promesses reçues');
   var newPaId=newId();
@@ -12432,7 +12432,7 @@ function formForTab(tab,e){
     };
     // Étape 24 — Courtier collaborateur (côté acheteur). Vide = double rep, set = autre courtier représente l'acheteur
     var couCurPaev=e.courtierId?_courtierById(e.courtierId):null;
-    var couHtmlPaev='<div class="fg"><label>Représentation</label>'
+    var couHtmlPaev='<div class="fg"><label>Courtier de l\'acheteur</label>'
       +'<div style="display:flex;gap:6px;align-items:center">'
       +'<input type="hidden" id="fcourtierid" value="'+esc(e.courtierId||'')+'">'
       +'<div id="fcourtierlabel" style="flex:1;padding:7px 10px;border:1.5px solid #CBD5E1;border-radius:6px;background:#F8FAFC;font-size:13px;color:'+(couCurPaev?'#0F172A':'#7E22CE')+';font-weight:'+(couCurPaev?'400':'600')+'">'
@@ -14448,8 +14448,8 @@ async function _wizPrepareFolderStep(opts){
         +'Important : choisis ci-dessous le dossier de sauvegarde <strong>partag&eacute;</strong> de ton courtier (OneDrive ou Dropbox partag&eacute;) &mdash; pas un dossier &agrave; toi. Au besoin, utilise &laquo;&nbsp;Choisir un autre emplacement...&nbsp;&raquo; pour le retrouver.';
     }
   } else {
-    if(ttl)ttl.innerHTML='O&ugrave; sauvegarder vos donn&eacute;es ?';
-    if(sub)sub.innerHTML='Vous pourrez changer plus tard dans <strong>Param&egrave;tres</strong>.';
+    if(ttl)ttl.innerHTML='O&ugrave; sauvegarder tes donn&eacute;es ?';
+    if(sub)sub.innerHTML='Tu pourras changer plus tard dans <strong>Param&egrave;tres</strong>.';
     if(note){note.style.display='none';note.innerHTML='';}
   }
   var html='';
@@ -14473,7 +14473,7 @@ async function _wizPrepareFolderStep(opts){
     +'<div class="wiz-option-icon">&#128193;</div>'
     +'<div class="wiz-option-content">'
     +'<div class="wiz-option-name">Choisir un autre emplacement...</div>'
-    +'<div class="wiz-option-path">S&eacute;lectionnez manuellement un dossier sur votre ordinateur</div>'
+    +'<div class="wiz-option-path">S&eacute;lectionne manuellement un dossier sur ton ordinateur</div>'
     +'</div>'
     +'<div class="wiz-option-arrow">&rarr;</div>'
     +'</button>'
@@ -14546,7 +14546,7 @@ async function onboardingStartTrial(){
     toast('✓ Essai gratuit de 90 jours activé — bienvenue '+firstName+' !');
     await _wizPrepareFolderStep();
   }catch(e){
-    errEl.textContent='Connexion impossible. Vérifiez Internet et réessayez.';
+    errEl.textContent='Connexion impossible. Vérifie Internet et réessaie.';
     btn.disabled=false;btn.textContent='Démarrer mon essai gratuit →';
   }
 }
@@ -14556,11 +14556,11 @@ async function onboardingActivateKey(){
   var errEl=document.getElementById('wizKeyError');
   errEl.textContent='';
   var k=document.getElementById('wizKeyInput').value.toUpperCase().trim();
-  if(!k){errEl.textContent='Entrez une clé.';return;}
+  if(!k){errEl.textContent='Entre une clé.';return;}
   btn.disabled=true;btn.textContent='Validation en cours…';
   var result=await _licValidateOnline(k);
   if(result.offline){
-    errEl.textContent='Connexion impossible. Vérifiez Internet et réessayez.';
+    errEl.textContent='Connexion impossible. Vérifie Internet et réessaie.';
     btn.disabled=false;btn.textContent='Activer ma licence →';
     return;
   }
