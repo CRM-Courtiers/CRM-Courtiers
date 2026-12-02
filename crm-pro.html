@@ -6379,9 +6379,9 @@ function renderAccueil(){
     }
     var p=item.rec;
     var isDouble=item.type==='double';
-    // [TERM-2c] Promesse reçue : « Non représenté » SEULEMENT si la représentation est vide (courtierId) ;
-    // avec un courtier collaborateur assigné, libellé neutre. Promesse en cours : « Acheteur ».
-    var _lblPa=isDouble?(p.courtierId?'Promesse reçue':'Non représenté'):'Acheteur';
+    // [TERM-2c][TERM-2d] Promesse reçue : « Non représenté » décidé par le MÊME test que la grille
+    // (_paNonRepresente : aucun courtier connu, y compris un courtier supprimé de la banque). Promesse en cours : « Acheteur ».
+    var _lblPa=isDouble?(_paNonRepresente(p)?'Non représenté':'Promesse reçue'):'Acheteur';
     var who=((p.prenom||'')+' '+(p.nom||'')).trim()||'(sans nom)';
     var addr2='';
     if(isDouble){var vp=_vById(p.propertyId);addr2=vp?(vp.adresse||'(adresse à compléter)'):'(propriété supprimée)';}
