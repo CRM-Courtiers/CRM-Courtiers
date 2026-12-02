@@ -101,6 +101,32 @@ const html = fs.readFileSync(HTML, 'utf8');
   if (!bad) ok('Patterns dangereux : aucun localStorage.clear()');
 })();
 
+// ── 3b. Bandeau « PA Acceptée — Conditions » : groupe cond CONTIGU ([BAN-1]) ──
+// Le rendu pose UN seul <th colspan> à partir de la 1re colonne grp:'cond' : une colonne étrangère
+// au milieu du groupe fait glisser le bandeau (vu sur v, pa et pa-en-vente avant 0.3.55).
+(() => {
+  const start = html.indexOf('var COLS = {');
+  if (start < 0) { fail('Bandeau conditions : déclaration « var COLS = { » introuvable'); return; }
+  const m = /\r?\n\};/.exec(html.slice(start));
+  if (!m) { fail('Bandeau conditions : fin de COLS introuvable'); return; }
+  let COLS;
+  try { COLS = new Function(html.slice(start, start + m.index + m[0].length) + '\nreturn COLS;')(); }
+  catch (e) { fail('Bandeau conditions : COLS illisible — ' + e.message); return; }
+  let bad = 0, n = 0;
+  Object.keys(COLS).forEach((tab) => {
+    const idx = [];
+    (COLS[tab] || []).forEach((c, i) => { if (c && c.grp === 'cond') idx.push(i); });
+    if (!idx.length) return;
+    n++;
+    if (idx[idx.length - 1] - idx[0] + 1 !== idx.length) {
+      const trou = COLS[tab].slice(idx[0], idx[idx.length - 1] + 1).filter((c) => c.grp !== 'cond').map((c) => c.lbl);
+      fail('Bandeau conditions : onglet "' + tab + '" — colonnes grp:\'cond\' NON contiguës (intruse(s) : ' + trou.join(', ') + ') → le bandeau sera décalé');
+      bad++;
+    }
+  });
+  if (!bad) ok('Bandeau conditions : groupe contigu sur ' + n + ' onglet(s)');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

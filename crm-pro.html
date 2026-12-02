@@ -2686,7 +2686,7 @@ var COLS = {
     {lbl:"Test eau",f:"testEau",t:"cond",w:80,grp:"cond"},
     {lbl:"Notaire",f:"notaire",t:"cond",w:80,grp:"cond"},
     {lbl:"GED",f:"ged",t:"bool",w:50},
-    {lbl:"Échéance PA",f:"paEcheance",t:"cond",w:100,grp:"cond"},
+    {lbl:"Échéance PA",f:"paEcheance",t:"cond",w:100},
     {lbl:"Montant ($)",f:"montant",t:"number",w:100},
     {lbl:"Comm. (%)",f:"commission",t:"number",w:90,u:"%"},
     {lbl:"Actions",f:null,t:"action",w:430}
@@ -2773,7 +2773,7 @@ var COLS = {
     {lbl:"Test eau",f:"testEau",t:"cond",w:80,grp:"cond"},
     {lbl:"Notaire",f:"notaire",t:"cond",w:80,grp:"cond"},
     {lbl:"GED",f:"ged",t:"bool",w:50},
-    {lbl:"Échéance PA",f:"paEcheance",t:"cond",w:100,grp:"cond"},
+    {lbl:"Échéance PA",f:"paEcheance",t:"cond",w:100},
     {lbl:"Actions",f:null,t:"action",w:340}
   ],
   vp: [
@@ -2818,8 +2818,10 @@ var COLS = {
     {lbl:"Hydro",f:"hydro",t:"bool",w:52},
     {lbl:"Mesures",f:"mesures",t:"cond",w:80},
     {lbl:"Pancarte",f:"pancarte",t:"bool",w:64},
-    {lbl:"Photos",f:"photos",t:"cond",w:80,grp:"cond"},
-    {lbl:"Pr\u00e9qual.",f:"prequal2",t:"bool",w:68},
+    {lbl:"Photos",f:"photos",t:"cond",w:80},
+    // [BAN-1] Pr\u00e9qual. = pr\u00e9qualification de l'ACHETEUR de la propri\u00e9t\u00e9 (d\u00e9cision LP) : elle
+    // appartient au bandeau des conditions. Photos, document du dossier de vente, n'en est pas.
+    {lbl:"Pr\u00e9qual.",f:"prequal2",t:"bool",w:68,grp:"cond"},
     {lbl:"Inspection",f:"inspection",t:"cond",w:90,grp:"cond"},
     {lbl:"Financ.",f:"financement",t:"cond",w:80,grp:"cond"},
     {lbl:"R2.1",f:"r21",t:"cond",w:70,grp:"cond"},
@@ -4022,8 +4024,9 @@ function ldb(){
   // choix explicite du courtier et gagne toujours, même s'il contredit la case (donnée
   // contradictoire qui existait déjà avant nous). `prequal2` n'est PAS supprimée : elle reste inerte
   // dans les données, donc aucun tombstone à propager en synchronisation et rien d'irréversible.
-  // ⚠ Ne concerne que db.a : le `prequal2` des inscriptions est un document du dossier de vente,
-  // sans rapport avec la préqualification d'un acheteur — il n'est pas touché.
+  // ⚠ Ne concerne que db.a : le `prequal2` des inscriptions est la préqualification de l'ACHETEUR
+  // de la propriété (décision LP, [BAN-1]), mais il reste une simple case hors de COR-8 — il n'est
+  // pas touché ici.
   _migrerPrequal();
 }
 
@@ -4924,15 +4927,20 @@ function buildHeaders(tab){
   var hasCondGrp=cols.some(function(c){return c.grp==='cond';});
   var banner="";
   if(hasCondGrp){
-    banner="<tr>";
-    var condStart=-1,condCount=0;
+    // [BAN-1] Les colonnes masquées sont en display:none : elles n'occupent aucune case de la grille,
+    // donc un colspan qui les compte fait glisser le bandeau. On ne compte que les VISIBLES.
+    // (Le groupe est contigu par construction — garde-fou dans verif-avant-publish.js.)
+    var preCols=0,condCount=0,postCols=0,seenCond=false;
     for(var i=0;i<cols.length;i++){
-      if(cols[i].grp==='cond'){if(condStart<0)condStart=i;condCount++;}
+      if(cols[i].grp==='cond')seenCond=true;
+      if(hid.indexOf(i)!==-1)continue;
+      if(cols[i].grp==='cond')condCount++;else if(seenCond)postCols++;else preCols++;
     }
-    var preCols=condStart;
+  }
+  if(hasCondGrp&&condCount>0){
+    banner="<tr>";
     if(preCols>0)banner+='<th colspan="'+preCols+'" style="background:transparent;border:none;padding:0;height:0"></th>';
     banner+='<th colspan="'+condCount+'" class="cond-banner">PA Accept\u00e9e \u2014 Conditions</th>';
-    var postCols=cols.length-condStart-condCount;
     if(postCols>0)banner+='<th colspan="'+postCols+'" style="background:transparent;border:none;padding:0;height:0"></th>';
     banner+="</tr>";
   }
@@ -11801,9 +11809,9 @@ function calToday(){var n=new Date();_calCurrent={year:n.getFullYear(),month:n.g
 function toggleFltRow(tab){_showFlt[tab]=!_showFlt[tab];var row=document.getElementById("frow-"+tab);if(row)row.style.display=_showFlt[tab]?"table-row":"none";var btn=document.getElementById("btnflt-"+tab);if(btn)btn.classList.toggle("on",_showFlt[tab]);if(!_showFlt[tab]){FLT[tab]={};rall();}}
 function clearSearch(tab){SEARCH[tab]='';var inp=document.getElementById("srch-"+tab);if(inp)inp.value='';rall();}
 function toggleColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var isOpen=panel.classList.contains("on");document.querySelectorAll(".cvis-panel.on").forEach(function(p){p.classList.remove("on");});if(!isOpen)panel.classList.add("on");}
-function toggleCol(tab,ci){var idx=COL_VIS[tab].indexOf(ci);if(idx>=0)COL_VIS[tab].splice(idx,1);else COL_VIS[tab].push(ci);try{localStorage.setItem("crmprovis"+tab,JSON.stringify(COL_VIS[tab]));}catch(e){}applyColVisCSS();}
+function toggleCol(tab,ci){var idx=COL_VIS[tab].indexOf(ci);if(idx>=0)COL_VIS[tab].splice(idx,1);else COL_VIS[tab].push(ci);try{localStorage.setItem("crmprovis"+tab,JSON.stringify(COL_VIS[tab]));}catch(e){}applyColVisCSS();buildHeaders(tab);}
 function applyColVisCSS(){var sty=document.getElementById("covis-sty");if(!sty){sty=document.createElement("style");sty.id="covis-sty";document.head.appendChild(sty);}var rules="";TABS_UI.forEach(function(tab){COL_VIS[tab].forEach(function(ci){rules+="#tbl-"+tab+" .c-"+ci+"{display:none}\n";});});sty.textContent=rules;}
-function buildColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var hid=COL_VIS[tab];var html='<div class="cvis-all" onclick="COL_VIS[\''+tab+'\']=[];applyColVisCSS();buildColPicker(\''+tab+'\')">&#10003; Tout afficher</div><div class="cvis-sep"></div>';COLS[tab].forEach(function(col,i){if(col.t==="action")return;var checked=hid.indexOf(i)<0;html+='<label class="cvis-item"><input type="checkbox" '+(checked?"checked":"")+" onchange=\"toggleCol('"+tab+"',"+i+");buildColPicker('"+tab+"')\"> "+esc(col.lbl||"\u2014")+"</label>";});panel.innerHTML=html;}
+function buildColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var hid=COL_VIS[tab];var html='<div class="cvis-all" onclick="COL_VIS[\''+tab+'\']=[];applyColVisCSS();buildHeaders(\''+tab+'\');buildColPicker(\''+tab+'\')">&#10003; Tout afficher</div><div class="cvis-sep"></div>';COLS[tab].forEach(function(col,i){if(col.t==="action")return;var checked=hid.indexOf(i)<0;html+='<label class="cvis-item"><input type="checkbox" '+(checked?"checked":"")+" onchange=\"toggleCol('"+tab+"',"+i+");buildColPicker('"+tab+"')\"> "+esc(col.lbl||"\u2014")+"</label>";});panel.innerHTML=html;}
 document.addEventListener("click",function(e){if(!e.target.closest(".cvis-wrap"))document.querySelectorAll(".cvis-panel.on").forEach(function(p){p.classList.remove("on");});});
 
 // ─── Sort bar ────────────────────────────────────────────────
