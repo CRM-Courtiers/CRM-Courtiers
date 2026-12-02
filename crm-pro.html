@@ -2821,7 +2821,11 @@ var COLS = {
     {lbl:"Photos",f:"photos",t:"cond",w:80},
     // [BAN-1] Pr\u00e9qual. = pr\u00e9qualification de l'ACHETEUR de la propri\u00e9t\u00e9 (d\u00e9cision LP) : elle
     // appartient au bandeau des conditions. Photos, document du dossier de vente, n'en est pas.
-    {lbl:"Pr\u00e9qual.",f:"prequal2",t:"bool",w:68,grp:"cond"},
+    // [PQ-1] Plus une case : le M\u00caME statut + montant que chez les acheteurs (COR-8), une seule notion
+    // lue partout de la m\u00eame fa\u00e7on. M\u00eame position (largeurs, masquage et filtres sont m\u00e9moris\u00e9s par
+    // index). Les 68 px qu'un poste a pu enregistrer ici ne tronquent rien : getCW force la largeur de
+    // COLS pour toute colonne f:"prequal", \u00e0 chaque lecture \u2014 r\u00e9-entrant par construction.
+    {lbl:"Pr\u00e9qual.",f:"prequal",t:"select",o:"PREQ_STS",w:110,grp:"cond"},
     {lbl:"Inspection",f:"inspection",t:"cond",w:90,grp:"cond"},
     {lbl:"Financ.",f:"financement",t:"cond",w:80,grp:"cond"},
     {lbl:"R2.1",f:"r21",t:"cond",w:70,grp:"cond"},
@@ -4024,9 +4028,8 @@ function ldb(){
   // choix explicite du courtier et gagne toujours, même s'il contredit la case (donnée
   // contradictoire qui existait déjà avant nous). `prequal2` n'est PAS supprimée : elle reste inerte
   // dans les données, donc aucun tombstone à propager en synchronisation et rien d'irréversible.
-  // ⚠ Ne concerne que db.a : le `prequal2` des inscriptions est la préqualification de l'ACHETEUR
-  // de la propriété (décision LP, [BAN-1]), mais il reste une simple case hors de COR-8 — il n'est
-  // pas touché ici.
+  // [PQ-1] Concerne db.a ET db.v : le `prequal2` des inscriptions est la préqualification de
+  // l'ACHETEUR de la propriété (décision LP) — même notion, même statut, même reprise.
   _migrerPrequal();
 }
 
@@ -4053,7 +4056,10 @@ function _migrerCentrisV(){
 function _migrerPrequal(){
   var mig=false;
   try{
+    // [PQ-1] db.v suit la même reprise que db.a : la case cochée d'une inscription devient « Oui ».
+    var migV=false;
     (db.a||[]).forEach(function(r){if(r.prequal2===true&&!r.prequal){r.prequal='Oui';mig=true;}});
+    (db.v||[]).forEach(function(r){if(r.prequal2===true&&!r.prequal){r.prequal='Oui';mig=true;migV=true;}});
     ['cp','a'].forEach(function(t){(db[t]||[]).forEach(function(r){
       if(!r.prequal||PREQ_STS.indexOf(r.prequal)!==-1)return;
       var brut=String(r.prequal),chiffres=brut.replace(/[^\d]/g,'');
@@ -4061,7 +4067,7 @@ function _migrerPrequal(){
       r.prequal=/non/i.test(brut)?'Non':(/attente/i.test(brut)?'En attente':'Oui');
       mig=true;
     });});
-    if(mig){try{localStorage.setItem("crmpro-cp",JSON.stringify(db.cp));localStorage.setItem("crmpro-a",JSON.stringify(db.a));}catch(e){}}
+    if(mig){try{localStorage.setItem("crmpro-cp",JSON.stringify(db.cp));localStorage.setItem("crmpro-a",JSON.stringify(db.a));if(migV)localStorage.setItem("crmpro-v",JSON.stringify(db.v));}catch(e){}}
   }catch(e){}
   return mig;
 }
@@ -5416,7 +5422,8 @@ var TUTORIELS=[
     +'<p>Clique <strong>+ Ajouter</strong> et saisis le vendeur, l\u2019adresse, le n\u00b0 Centris et les d\u00e9tails. Dans <strong>No. Centris</strong> tu peux <strong>coller le lien Centris complet</strong> : le num\u00e9ro en est extrait automatiquement, dans le formulaire comme dans la colonne. Tu peux promouvoir un prospect vendeur en inscription via son menu Actions.</p>'
     +'<h2>La check-list du mandat</h2>'
     +'<p>\u00c0 la cr\u00e9ation, le formulaire ne te montre que l\u2019essentiel \u2014 vendeur, adresse, n\u00b0 Centris, coordonn\u00e9es, pancarte, notes \u2014 pour que le bouton <strong>Enregistrer</strong> soit sous tes yeux sans avoir \u00e0 d\u00e9filer. Le reste attend dans trois sections repliables, les m\u00eames \u25be que dans Conclus, R\u00e9f\u00e9rences ou Pancartes : <strong>Documents du mandat</strong>, <strong>Conditions et \u00e9ch\u00e9ances</strong> et <strong>Transaction</strong>. Clique un titre pour l\u2019ouvrir \u2014 tu peux en ouvrir plusieurs \u00e0 la fois, rien ne se referme tout seul.</p>'
-    +'<p>C\u2019est l\u00e0 que vit la check-list du mandat : \u00e9valuation, Loi 25, CANAFE, contrat de vente, d\u00e9claration du vendeur, MLS, taxes, zonage, certificat de localisation, photos, mesures, etc. Chaque titre te dit o\u00f9 tu en es (\u00ab <em>Documents du mandat (6/14)</em> \u00bb). Coche au fur et \u00e0 mesure.</p>'
+    +'<p>C\u2019est l\u00e0 que vit la check-list du mandat : \u00e9valuation, Loi 25, CANAFE, contrat de vente, d\u00e9claration du vendeur, MLS, taxes, zonage, certificat de localisation, photos, mesures, etc. Chaque titre te dit o\u00f9 tu en es (\u00ab <em>Documents du mandat (6/13)</em> \u00bb). Coche au fur et \u00e0 mesure.</p>'
+    +'<p>La <strong>pr\u00e9qualification de l\u2019acheteur</strong> se suit dans <strong>Conditions et \u00e9ch\u00e9ances</strong> (et dans la colonne <strong>Pr\u00e9qual.</strong>) exactement comme chez tes acheteurs : <strong>Oui</strong>, <strong>Non</strong> ou <strong>En attente</strong>, avec le montant accord\u00e9. Quand tu passes \u00e0 Oui dans le tableau, l\u2019app te demande le montant tout de suite.</p>'
     +'<p>Quand tu <strong>rouvres</strong> une inscription d\u00e9j\u00e0 travaill\u00e9e, chaque section o\u00f9 tu as d\u00e9j\u00e0 quelque chose est d\u00e9j\u00e0 d\u00e9pli\u00e9e : rien de ce que tu as rempli n\u2019est jamais cach\u00e9. Et pour un simple changement de case ou de date, le <strong>tableau reste le chemin le plus rapide</strong> \u2014 chaque colonne s\u2019\u00e9dite \u00e0 un clic, sans ouvrir la fiche.</p>'
     +'<h2>Les pastilles d\u2019activit\u00e9</h2>'
     +'<p>Sur chaque inscription, des pastilles signalent les <strong>demandes re\u00e7ues</strong> (\ud83d\udce9) et les <strong>promesses</strong> (\ud83d\udcc4) li\u00e9es \u00e0 cette propri\u00e9t\u00e9 \u2014 cliquables pour y acc\u00e9der directement.</p>'
@@ -12334,13 +12341,13 @@ function formForTab(tab,e){
       return'<div class="arch-toggle" id="vfold-t-'+k+'" onclick="_vFoldToggle(\''+k+'\')"><span id="vfold-c-'+k+'">'+(open?'▴':'▾')+'</span> '+lbl+'</div>'
         +'<div class="arch-body" id="vfold-b-'+k+'"'+(open?'':' style="display:none"')+'>'+body+'</div>';
     };
-    // Les 14 cases du mandat : UNE seule liste, qui sert au rendu ET au compteur — deux listes
+    // Les 13 cases du mandat : UNE seule liste, qui sert au rendu ET au compteur — deux listes
     // finiraient par diverger. « Documents initiaux » et « Documents & démarches » fusionnent : la
     // distinction n'existe nulle part ailleurs dans l'app (ni colonne, ni survol, ni barre).
     var _vDocs=[['floi25','Loi 25','loi25'],['fconssec','Cons. sec.','consSec'],['fcanafe','CANAFE','canafe'],['fcontrat','Contrat vente','contratVente'],
       ['fdeclvend','Décl. vend.','declVend'],['fmls','MLS','mls'],['ftaxscol','Taxes scol.','taxesScol'],['ftaxmun','Taxes mun.','taxesMun'],
       ['fzonage','Zonage','zonage'],['frole','Rôle éval.','roleEval'],['fcertif','Certif. loc.','certifLoc'],['fhydro','Hydro','hydro'],
-      ['fprequal2','Préqualif.','prequal2'],['fged','GED','ged']];
+      ['fged','GED','ged']];  // [PQ-1] Préqualif. n'est plus une case : statut + montant, section Conditions
     var _vDocN=0,_vDocH='';
     _vDocs.forEach(function(d,i){
       if(e[d[2]])_vDocN++;
@@ -12361,7 +12368,7 @@ function formForTab(tab,e){
     // engagé, donc tout est replié : 8 contrôles visibles et le bouton Enregistrer sous les yeux.
     // À l'édition d'une fiche mature, tout ce que le courtier a déjà rempli est déjà déplié — rien
     // de rempli n'est jamais caché. Pas de localStorage : l'état dépend de la FICHE, pas du poste.
-    var _vOpenDoc=_vDocN>0, _vOpenCond=_vCondN>0, _vOpenTx=!!(e.montant||e.commTot||e.commAutre);
+    var _vOpenDoc=_vDocN>0, _vOpenCond=_vCondN>0||!!e.prequal||!!e.prequalMnt, _vOpenTx=!!(e.montant||e.commTot||e.commAutre);
     // L'essentiel — jamais repliable, pas d'en-tête. Pancarte est remontée ici depuis les documents :
     // c'est le seul booléen du mandat qui allume une surface le jour même (la liste « à installer »).
     return'<div class="g2"><div class="fg"><label>Prénom</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom</label><input id="fnom" value="'+esc(e.nom)+'"></div></div>'
@@ -12375,6 +12382,9 @@ function formForTab(tab,e){
         // Évaluation VM était orpheline en haut du formulaire, sans titre : elle rejoint les dix
         // conditions PA, avec lesquelles la barre la compte déjà.
         '<div class="g2">'+condFv("fevalvm","Évaluation VM",e.evalVM)+'<div class="fg"></div></div>'
+        // [PQ-1] Préqualification de l'acheteur : mêmes contrôles et mêmes ids que le formulaire a,
+        // placée juste avant l'Inspection, comme sa colonne dans la grille.
+        +'<div class="g2"><div class="fg"><label>Pr&eacute;qualification de l&rsquo;acheteur</label><select id="fprequal"><option value="">—</option>'+selOpts(PREQ_STS,e.prequal)+'</select></div><div class="fg"><label>Pr&eacute;qualifi&eacute; jusqu&rsquo;&agrave; ($)</label><input type="number" id="fprequalmnt" value="'+esc(e.prequalMnt)+'"></div></div>'
         +'<div class="g2">'+condFv("finsp","Inspection",e.inspection)+condFv("ffin","Financement",e.financement)+'</div>'
         +'<div class="g2">'+condFv("fr21","R2.1",e.r21)+condFv("fr22","R2.2",e.r22)+'</div>'
         +'<div class="g2">'+condFv("fassur","Assur. immeuble",e.assurImm)+condFv("ffosse","Fosse septique",e.fosseSept)+'</div>'
@@ -12522,7 +12532,7 @@ function saveEntry(){
   else if(ctab==="vp")entry={prenom:prenom,nom:gv("fnom"),telephone:gv("ftel"),courriel:gv("fco"),adresse:gv("faddr"),typeProp:gv("ftypeprop"),prix:gv("fprix"),dateContact:gv("fdate"),notes:gv("fnotes")};
   else if(ctab==="v"){
     function gcondV(id){if(gc(id+'c'))return'done';var d=gv(id+'d');return d||'';}
-    entry={prenom:prenom,nom:gv("fnom"),centris:_extractCentris(gv("fcentris")),telephone:gv("ftel"),courriel:gv("fco"),adresse:gv("faddr"),notes:gv("fnotes"),evalVM:gcondV("fevalvm"),loi25:gc("floi25"),consSec:gc("fconssec"),canafe:gc("fcanafe"),contratVente:gc("fcontrat"),declVend:gc("fdeclvend"),mls:gc("fmls"),taxesScol:gc("ftaxscol"),taxesMun:gc("ftaxmun"),zonage:gc("fzonage"),roleEval:gc("frole"),certifLoc:gc("fcertif"),hydro:gc("fhydro"),mesures:gcondV("fmesures"),pancarte:gc("fpanc"),photos:gcondV("fphotos"),prequal2:gc("fprequal2"),inspection:gcondV("finsp"),financement:gcondV("ffin"),r21:gcondV("fr21"),r22:gcondV("fr22"),assurImm:gcondV("fassur"),fosseSept:gcondV("ffosse"),testEau:gcondV("feau"),notaire:gcondV("fnot"),ged:gc("fged"),montant:gv("fmontant"),commTot:gv("fcommtot"),commAutre:gv("fcommautre")};
+    entry={prenom:prenom,nom:gv("fnom"),centris:_extractCentris(gv("fcentris")),telephone:gv("ftel"),courriel:gv("fco"),adresse:gv("faddr"),notes:gv("fnotes"),evalVM:gcondV("fevalvm"),loi25:gc("floi25"),consSec:gc("fconssec"),canafe:gc("fcanafe"),contratVente:gc("fcontrat"),declVend:gc("fdeclvend"),mls:gc("fmls"),taxesScol:gc("ftaxscol"),taxesMun:gc("ftaxmun"),zonage:gc("fzonage"),roleEval:gc("frole"),certifLoc:gc("fcertif"),hydro:gc("fhydro"),mesures:gcondV("fmesures"),pancarte:gc("fpanc"),photos:gcondV("fphotos"),prequal:gv("fprequal"),prequalMnt:gv("fprequalmnt"),inspection:gcondV("finsp"),financement:gcondV("ffin"),r21:gcondV("fr21"),r22:gcondV("fr22"),assurImm:gcondV("fassur"),fosseSept:gcondV("ffosse"),testEau:gcondV("feau"),notaire:gcondV("fnot"),ged:gc("fged"),montant:gv("fmontant"),commTot:gv("fcommtot"),commAutre:gv("fcommautre")};
   }
   else if(ctab==="ac")entry={prenom:prenom,nom:gv("fnom"),telephone:gv("ftel"),courriel:gv("fco"),dateConclusion:gv("fdateconc"),adresse:gv("faddr"),montant:gv("fmontant"),commission:gv("fcomm"),notes:gv("fnotes")};
   else if(ctab==="vc")entry={prenom:prenom,nom:gv("fnom"),telephone:gv("ftel"),courriel:gv("fco"),dateConclusion:gv("fdateconc"),adresse:gv("faddr"),montant:gv("fmontant"),commTot:gv("fcommtot"),commAutre:gv("fcommautre"),notes:gv("fnotes")};
@@ -12605,6 +12615,10 @@ function saveEntry(){
       // save les écrivait à vide et l'objet remplacé emportait l'ancienne valeur. Remplir-si-ABSENT :
       // vérifié champ par champ, aucun gv/gc du formulaire v ne touche ces trois clés.
       if(ctab==='v'){
+        // [PQ-1] prequal2 — l'ancienne case, devenue inerte : plus dans le formulaire, donc préservée
+        // telle quelle. La supprimer émettrait un __DEL__ en synchro, et la migration n'aurait plus de
+        // quoi rejouer après un import du fichier partagé.
+        if(oldRec.prequal2!==undefined&&entry.prequal2===undefined)entry.prequal2=oldRec.prequal2;
         // paExterneEcheance — le plus coûteux. Échéance d'une promesse déposée sur MON inscription par
         // un AUTRE courtier : elle s'édite en colonne, jamais au modal. La détruire éteignait la teinte,
         // rendait _paExterneEchue aveugle, sortait la ligne de « Promesses à suivre » ET de la bande de
