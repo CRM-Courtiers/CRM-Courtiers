@@ -2735,6 +2735,7 @@ var COLS = {
     {lbl:"Adresse propriété",f:"adresse",t:"text",w:200,cls:"mu"},
     {lbl:"Courtier hypothécaire",f:"financierId",t:"financier",w:170,cls:"mu"},
     {lbl:"Rétribution ($)",f:"montant",t:"number",w:110},
+    {lbl:"Divulg.",f:"divulgFaite",t:"bool",w:70}, // [TERM-2d] aide-mémoire, migration crmpro-cols-term2d
     {lbl:"Date réf.",f:"dateReference",t:"date",w:100},
     {lbl:"Relance prévue",f:"dateRelance",t:"date",w:110},
     {lbl:"Reçue le",f:"dateRecue",t:"date",w:100},
@@ -2749,6 +2750,7 @@ var COLS = {
     {lbl:"Adresse propriété",f:"adresse",t:"text",w:200,cls:"mu"},
     {lbl:"Courtier hypothécaire",f:"financierId",t:"financier",w:170,cls:"mu"},
     {lbl:"Rétribution ($)",f:"montant",t:"number",w:110},
+    {lbl:"Divulg.",f:"divulgFaite",t:"bool",w:70}, // [TERM-2d] aide-mémoire, migration crmpro-cols-term2d
     {lbl:"Date réf.",f:"dateReference",t:"date",w:100},
     {lbl:"Reçue le",f:"dateRecue",t:"date",w:100},
     {lbl:"Notes",f:"notes",t:"text",w:140,cls:"nc"},
@@ -2763,6 +2765,10 @@ var COLS = {
     // remplit `noCentris`, le champ qu'archpa affiche. Une seule maison pour le num\u00e9ro.
     {lbl:"No. Centris",f:"noCentris",t:"centris",w:100,cls:"mu",title:"No Centris ou lien complet (num\u00e9ro extrait automatiquement)"},
     {lbl:"Repr\u00e9sentation",f:"courtierId",t:"courtier-coll",w:160,cls:"mu"},
+    // [TERM-2d] Aide-mémoire de l'acheteur NON REPRÉSENTÉ : cases actives seulement sur ces lignes (_paNonRepresente),
+    // cellule vide et inerte ailleurs — la valeur reste sur la fiche. Insérées ici : migration crmpro-cols-term2d.
+    {lbl:"VI",f:"viFait",t:"bool",w:40},
+    {lbl:"CVAN",f:"cvanRemis",t:"bool",w:56},
     {lbl:"T\u00e9l\u00e9phone",f:"telephone",t:"text",w:110,cls:"mu"},
     {lbl:"Courriel",f:"courriel",t:"text",w:160,cls:"mu"},
     {lbl:"Notes",f:"notes",t:"text",w:130,cls:"nc"},
@@ -2988,6 +2994,9 @@ ST['pa-en-vente'] = {c1:3, d1:1, c2:2, d2:-1};
 var COL_TIPS = {
   mls:"Fiche descriptive Centris",
   declVend:"Déclarations du vendeur",
+  viFait:"Vérification d'identité", // [TERM-2d]
+  cvanRemis:"Avis du courtier du vendeur à l'acheteur non représenté (AVIS-CVAN)", // [TERM-2d]
+  divulgFaite:"Entente de rétribution divulguée par écrit au client", // [TERM-2d]
   cca:"Contrat de courtage achat",
   evalVM:"Analyse comparative de marché",
   consSec:"Consentement aux fins secondaires",
@@ -4399,6 +4408,10 @@ function _courtierById(id){if(!id)return null;for(var i=0;i<(db.courtiers||[]).l
 function _courtierFullName(c){if(!c)return'';return((c.prenom||'')+' '+(c.nom||'')).trim()||'(sans nom)';}
 function fmCourtier(id){var c=_courtierById(id);if(!c)return'<span style="color:#94A3B8;font-style:italic">+ Assigner</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#94A3B8">'+esc(c.agence)+'</span>':'');}
 // Étape 24 — Représentation (côté pa-en-vente) : vide → badge mauve "Double rep.", set → badge bleu "[Nom courtier]"
+// [TERM-2d] « Non représenté » décidé EXACTEMENT comme la cellule « Représentation » (fmCourtierColl) : aucun
+// courtier trouvé dans la banque — vide, OU assigné puis supprimé de la banque.
+function _paNonRepresente(rec){return !_courtierById(rec&&rec.courtierId);}
+var CASES_NR={viFait:1,cvanRemis:1}; // [TERM-2d] cases de l'acheteur non représenté (promesses reçues)
 function fmCourtierColl(id){var c=_courtierById(id);if(!c)return'<span class="badge bbg" style="background:#F3E8FF;color:#7E22CE;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Non représenté</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#94A3B8">'+esc(c.agence)+'</span>':'');}
 
 function etd(col,tab,id,display,extra,titleAttr){
@@ -5180,7 +5193,9 @@ function renderTab(tab){
           h+=ctd(days2>thrVal2?'<span class="badge bba">Oui</span>':'<span class="badge bbg">Non</span>',null,j);
         }
       } else if(col.t==="bool"){
-        h+=etd(col,tab,rec.id,chk(rec[col.f]));
+        // [TERM-2d] acheteur représenté : cellule VIDE et INERTE (pas de onclick, rien à cliquer) ; la valeur est gardée
+        if(tab==="pa-en-vente"&&CASES_NR[col.f]&&!_paNonRepresente(rec))h+=ctd('',col.cls||'',COLS[tab].indexOf(col));
+        else h+=etd(col,tab,rec.id,chk(rec[col.f]));
       } else if(col.t==="cond"){
         // Étape 26 — colonne Notaire : affiche la date/heure ET le nom du notaire choisi en dessous
         if(col.f==="notaire"){
@@ -5535,7 +5550,7 @@ var TUTORIELS=[
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
     +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
-    +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge \u00ab Non repr\u00e9sent\u00e9 \u00bb) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN).</li>'
+    +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge \u00ab Non repr\u00e9sent\u00e9 \u00bb) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN). Sur ces lignes seulement, deux cases aide-m\u00e9moire : <strong>VI</strong> (v\u00e9rification d\u2019identit\u00e9 faite) et <strong>CVAN</strong> (avis remis). Elles n\u2019apparaissent pas quand l\u2019acheteur a un courtier.</li>'
     +'<li><strong>Courtier collaborateur</strong> (badge bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ta banque de courtiers.</li>'
     +'</ul>'
     +'<h2>Le suivi</h2>'
@@ -5629,7 +5644,7 @@ var TUTORIELS=[
     +'<p>Quand la transaction du coll\u00e8gue se conclut et que tu touches ta part, clique <strong>\u2630 Actions &rarr; Marquer conclue</strong>. La r\u00e9f\u00e9rence passe dans <strong>R\u00e9f\u00e9rences conclues</strong> (section <strong>Conclus</strong> de la barre lat\u00e9rale) et alimente ton tableau de bord.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les r\u00e9f\u00e9rences sont un revenu r\u00e9el : en les suivant ici, elles apparaissent dans tes r\u00e9tributions encaiss\u00e9es au tableau de bord.</div></div>'},
   {sec:'R\u00e9f\u00e9rences', num:22, titre:'R\u00e9f\u00e9rences hypoth\u00e9caires : suivre tes r\u00e9tributions de financement', html:
-    '<p>Quand tu r\u00e9f\u00e8res un client \u00e0 un <strong>courtier hypoth\u00e9caire</strong> (banque Financement) et que tu touches une r\u00e9tribution de r\u00e9f\u00e9rence, l\u2019onglet <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> te permet de tout suivre, du r\u00e9f\u00e9rencement au paiement.</p><p>Divulgue par \u00e9crit cette entente de r\u00e9tribution \u00e0 ton client (formulaire \u00ab Divulgation d\u2019entente de r\u00e9tribution \u00bb).</p>'
+    '<p>Quand tu r\u00e9f\u00e8res un client \u00e0 un <strong>courtier hypoth\u00e9caire</strong> (banque Financement) et que tu touches une r\u00e9tribution de r\u00e9f\u00e9rence, l\u2019onglet <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> te permet de tout suivre, du r\u00e9f\u00e9rencement au paiement.</p><p>Divulgue par \u00e9crit cette entente de r\u00e9tribution \u00e0 ton client (formulaire \u00ab Divulgation d\u2019entente de r\u00e9tribution \u00bb). Coche la case <strong>Divulg.</strong> de la r\u00e9f\u00e9rence quand c\u2019est fait.</p>'
     +'<h2>Cr\u00e9er une r\u00e9f\u00e9rence</h2>'
     +'<ul>'
     +'<li><strong>Depuis une promesse ou une inscription</strong> (le plus courant) : menu <strong>\u2630 Actions &rarr; + R\u00e9f\u00e9rence hypoth\u00e9caire</strong> dans Promesses en cours, Promesses re\u00e7ues ou Mes inscriptions. Le client et l\u2019adresse sont repris automatiquement; saisis le montant (ou laisse vide \u2014 tu l\u2019inscriras plus tard) et choisis le courtier hypoth\u00e9caire. Une m\u00eame fiche peut avoir plusieurs r\u00e9f\u00e9rences (ex. achat + refinancement).</li>'
@@ -7017,7 +7032,7 @@ function transferToConclus(fromTab,id){
     toTransfer.forEach(function(vendeur){
       var paCorrespondantes=(db.pa||[]).filter(function(p){return p.propertyId===vendeur.id;});
       paCorrespondantes.forEach(function(pa){
-        var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:"Acceptée",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",dateConclusion:dateConc,linkedToActeNom:((vendeur.prenom||"")+" "+(vendeur.nom||"")).trim()||"(sans nom)"};
+        var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:"Acceptée",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",viFait:!!pa.viFait,cvanRemis:!!pa.cvanRemis,dateConclusion:dateConc,linkedToActeNom:((vendeur.prenom||"")+" "+(vendeur.nom||"")).trim()||"(sans nom)"};
         // COR-1/§F5-A — c'était LE SEUL chemin de disparition de fiche qui ne nettoyait aucun
         // événement : archEntry est énumérée champ par champ, donc sans les _evt_*, et rien
         // n'appelait _calDeleteEvent. Les rappels de la promesse restaient dans l'agenda du courtier
@@ -7135,7 +7150,7 @@ function _paArchOrphan(paId){
     function(acte){
       pushUndo('Archiver promesse (vente conclue)');
       // statutPa forcé à « Acceptée » : la vente s'est conclue, la promesse a été acceptée
-      var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:"Acceptée",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||acte.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",dateConclusion:acte.dateConclusion||_todayStr(),linkedToActeNom:((acte.prenom||"")+" "+(acte.nom||"")).trim()||"(sans nom)"};
+      var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:"Acceptée",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||acte.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",viFait:!!pa.viFait,cvanRemis:!!pa.cvanRemis,dateConclusion:acte.dateConclusion||_todayStr(),linkedToActeNom:((acte.prenom||"")+" "+(acte.nom||"")).trim()||"(sans nom)"};
       if(!db.archpa)db.archpa=[];
       db.archpa.push(archEntry);
       db.pa=(db.pa||[]).filter(function(x){return x.id!==pa.id;});
@@ -8886,6 +8901,8 @@ function _openCourtierPickerFromForm(isColl){
   ov.classList.add('on');
   setTimeout(function(){var s=document.getElementById('cou-pick-search');if(s)s.focus();},50);
 }
+// [TERM-2d] Cases VI / CVAN du formulaire de promesse reçue : visibles seulement si aucun courtier (même test que la grille).
+function _majCasesNR(){var b=document.getElementById('fcasesnr');if(!b)return;var h=document.getElementById('fcourtierid');b.style.display=_courtierById(h?h.value:'')?'none':'';}
 function _clearCourtierFromForm(){
   var hid=document.getElementById('fcourtierid');if(hid)hid.value='';
   var lbl=document.getElementById('fcourtierlabel');if(!lbl)return;
@@ -8899,6 +8916,7 @@ function _clearCourtierFromForm(){
   var btns=lbl.parentNode.querySelectorAll('button');
   if(btns.length>=1)btns[0].textContent=_courtierFormIsColl?'Assigner courtier':'Assigner';
   if(btns.length>=2)btns[1].style.display='none';
+  _majCasesNR(); // [TERM-2d]
 }
 // Override _courtierAssign pour gérer le mode "form"
 var _origCourtierAssign=_courtierAssign;
@@ -8924,6 +8942,7 @@ _courtierAssign=function(courtierId){
     if(btns.length>=2){btns[1].style.display='inline-block';}
     else if(lbl){var x=document.createElement('button');x.type='button';x.className='tpl-btn muted';x.title='Retirer';x.textContent='✕';x.onclick=_clearCourtierFromForm;lbl.parentNode.appendChild(x);}
     closeCourtierPicker();
+    _majCasesNR(); // [TERM-2d]
     toast('✓ '+(c?_courtierFullName(c):'Courtier')+' sélectionné — n\'oubliez pas d\'enregistrer la fiche PA');
     _currentCourtierTab=null;_currentCourtierRecId=null;
     return;
@@ -12150,6 +12169,7 @@ function ie(td){
   var val=rec[field];
   // Track activity on Acheteurs (relance par inactivité)
   var _touchAch=function(){if(tab==="a")rec.lastModified=_todayStr();};
+  if(type==="bool"&&_uiTab==="pa-en-vente"&&CASES_NR[field]&&!_paNonRepresente(rec))return; // [TERM-2d]
   if(type==="bool"){pushUndo("Case "+_colLbl(_uiTab,field));rec[field]=!val;_touchAch();sdb();setTimeout(rall,10);return;}
   // Étape 24 — courtier : si vide → picker ; sinon → fiche info (avec boutons Changer/Modifier/Retirer)
   if(type==="courtier"||type==="courtier-coll"){
@@ -12417,7 +12437,9 @@ function formForTab(tab,e){
       +(couCurPaev?'<button type="button" class="tpl-btn muted" onclick="_clearCourtierFromForm()" title="Repasser en acheteur non représenté">✕</button>':'')
       +'</div>'
       +'<div style="font-size:10px;color:#94A3B8;margin-top:3px">Si l\'acheteur est représenté par un autre courtier (collaborateur), assigne-le ici. Sinon, laisse « acheteur non représenté ».</div>'
-      +'</div>';
+      +'</div>'
+      // [TERM-2d] VI / CVAN — visibles seulement sans courtier (_majCasesNR les montre/cache à l'assignation)
+      +'<div class="g2" id="fcasesnr" style="display:'+(_paNonRepresente(e)?'':'none')+'"><div class="fg"><label>VI — Vérification d\'identité faite</label><br>'+ck("fvifait",e.viFait)+'</div><div class="fg"><label>CVAN — Avis remis à l\'acheteur non représenté</label><br>'+ck("fcvanremis",e.cvanRemis)+'</div></div>';
     return'<div class="g2"><div class="fg"><label>Prénom (acheteur)</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom (acheteur)</label><input id="fnom" value="'+esc(e.nom)+'"></div></div>'
       +'<div class="fg"><label>Statut PA</label><select id="fstatutpa"><option value="">—</option>'+selOptsHors(STATUT_PA,e.statutPa)+'</select></div>'
       +'<div class="g2"><div class="fg"><label>Téléphone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div>'
@@ -12568,6 +12590,7 @@ function formForTab(tab,e){
       +'<div class="fg"><label>Date de r\u00e9f\u00e9rence</label><input type="date" id="fdateref" value="'+esc(String(e.dateReference||'').substring(0,10))+'"></div></div>'
       +(e.statut==='paid'?'':'<div class="fg"><label>Date de relance pr\u00e9vue <span style="font-size:10px;color:#94A3B8">(d\u00e9faut 30 jours \u2014 la pastille s\u2019allume seulement quand cette date est d\u00e9pass\u00e9e)</span></label><input type="date" id="fdaterelance" value="'+esc(_dateOnly(e.dateRelance)||(e.id?'':_datePlusDays(30)))+'"></div>')
       +(e.statut==='paid'?'<div class="fg"><label>R\u00e9tribution re\u00e7ue le</label><input type="date" id="fdaterecue" value="'+esc(String(e.dateRecue||'').substring(0,10))+'"></div>':'')
+      +'<div class="fg"><label>Divulg. \u2014 Entente de r\u00e9tribution divulgu\u00e9e par \u00e9crit au client</label><br><input type="checkbox" id="fdivulg"'+(e.divulgFaite?' checked':'')+' style="width:auto"></div>' // [TERM-2d]
       +'<div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div>';
   }
   return '';
@@ -12687,9 +12710,13 @@ function saveEntry(){
       prenom:prenom,nom:gv("fnom"),adresse:gv("faddr"),
       financierId:gv("ffinancierid"),montant:gv("fmontant"),
       dateReference:gv("fdateref"),dateRelance:gv("fdaterelance"),dateRecue:gv("fdaterecue"),
-      notes:gv("fnotes"),statut:'active',lastModified:_todayStr()
+      notes:gv("fnotes"),statut:'active',lastModified:_todayStr(),
+      divulgFaite:gc("fdivulg") // [TERM-2d]
     };
   }
+  // [TERM-2d] VI / CVAN : lues seulement quand le formulaire les montre (acheteur non représenté). Cachées, elles
+  // restent absentes d'entry et la liste remplir-si-ABSENT plus bas reprend la valeur de l'ancienne fiche.
+  if(ctab==="pa-en-vente"){var _bnr=document.getElementById("fcasesnr");if(_bnr&&_bnr.style.display!=="none"){entry.viFait=gc("fvifait");entry.cvanRemis=gc("fcvanremis");}}
   // R\u00e9cup\u00e9rer l'ancien record pour comparer les dates (sync calendar)
   var _stc=_storeTab(ctab);
   var oldRec=null;
@@ -12873,7 +12900,8 @@ function saveEntry(){
         // pa-en-vente (le picker s'ouvre depuis la colonne Notaire des deux onglets) et l'effacer
         // vidait le nom ⚖️ affiché sous la date ET le publipostage, qui lit le notaire par cet id.
         ['alerte','cca','loi25','consSec','canafe','prequal','prequalMnt','typeBat','prixMin',
-         'prixMax','secteur','prequal2','paEcheance','linkId','interets','notaireId'].forEach(function(_pk){
+         'prixMax','secteur','prequal2','paEcheance','linkId','interets','notaireId',
+         'viFait','cvanRemis'].forEach(function(_pk){ // [TERM-2d] cases hors formulaire quand l'acheteur est représenté
           if(oldRec[_pk]!==undefined&&entry[_pk]===undefined)entry[_pk]=JSON.parse(JSON.stringify(oldRec[_pk]));
         });
       }
@@ -14083,6 +14111,37 @@ if(!_l25Flag){
   if(chg){try{saveFltState();}catch(e){}}
   try{localStorage.setItem("crmpro-flt-statutpa","1");}catch(e){}
 })();
+// [TERM-2d] Trois colonnes INSÉRÉES au milieu : VI + CVAN dans pa-en-vente (après « Représentation »), Divulg.
+// dans reh et reharch (après « Rétribution ($) »). Largeurs (crmprocw*), colonnes masquées (crmprovis*) et filtres
+// (crmproflt, clés = index) désignent une colonne par POSITION : sans décalage, chaque préférence située à droite
+// glisserait sur sa voisine (piège de [AL-1b] / [L25-1]). UNE fois (drapeau crmpro-cols-term2d), version durcie :
+// un try PAR onglet et PAR préférence, drapeau posé dans tous les cas. Position d'insertion retrouvée par le CHAMP.
+// Placée AVANT l'étape fosse-masq (qui retrouve sa colonne par le champ, donc juste sur la nouvelle grille) et
+// AVANT le chargement de COL_VIS. Sur un poste où fosse-masq a DÉJÀ tourné, son index enregistré (à droite de
+// l'insertion) est décalé ici comme les autres : il désigne toujours « Install. sept. ».
+var _t2dFlag=null;try{_t2dFlag=localStorage.getItem("crmpro-cols-term2d");}catch(e){_t2dFlag="?";}
+if(!_t2dFlag){
+  var _t2dFltChg=false;
+  [["pa-en-vente","viFait",2],["reh","divulgFaite",1],["reharch","divulgFaite",1]].forEach(function(m){
+    var t=m[0],k=m[2],p=-1;
+    for(var i=0;i<(COLS[t]||[]).length;i++){if(COLS[t][i].f===m[1]){p=i;break;}}
+    if(p<0)return;
+    var sh=function(i){return i>=p?i+k:i;};
+    // largeurs : seulement une liste à l'ANCIENNE longueur (sinon getCW l'ignore déjà) — défauts insérés à p
+    try{var w=localStorage.getItem("crmprocw"+t);
+      if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length-k){
+        var ins=COLS[t].slice(p,p+k).map(function(c){return c.w;});
+        localStorage.setItem("crmprocw"+t,JSON.stringify(ws.slice(0,p).concat(ins,ws.slice(p))));}}}catch(e){}
+    // colonnes masquées : index à droite décalés
+    try{var h=localStorage.getItem("crmprovis"+t);
+      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sh)));}}catch(e){}
+    // filtres : clés à droite décalées (reconstruction de l'objet, aucun écrasement)
+    try{if(FLT[t]){var nf={},ch=false;Object.keys(FLT[t]).forEach(function(key){var n=parseInt(key,10);var nk=isNaN(n)?key:String(sh(n));if(nk!==key)ch=true;nf[nk]=FLT[t][key];});
+      if(ch){FLT[t]=nf;_t2dFltChg=true;}}}catch(e){}
+  });
+  if(_t2dFltChg){try{saveFltState();}catch(e){}}
+  try{localStorage.setItem("crmpro-cols-term2d","1");}catch(e){}
+}
 // [TERM-2c] « Install. sept. » (fosseSept) masquée par défaut (décision LP). UNE fois (drapeau), onglet par
 // onglet (pa, pa-en-vente, v) : la colonne est masquée SEULEMENT si aucune fiche de l'onglet n'a de valeur
 // dans fosseSept — jamais une échéance rendue invisible. Une installation neuve (fiches d'exemple sans fosse)
