@@ -4240,7 +4240,7 @@ function _maybeSeedExamples(){
     if(hasData)return;
     var today=_todayStr();
     var d=function(days){return new Date(Date.now()+days*86400000).toISOString().substring(0,10);};
-    var EX='EXEMPLE — supprimez cette fiche apr&egrave;s avoir parcouru l\'app';
+    var EX='EXEMPLE — supprimez cette fiche après avoir parcouru l\'app';
 
     db.cp.push(
       {id:newId(),prenom:'Luc',nom:'Sansnom',telephone:'514-555-0101',courriel:'luc.sansnom@exemple.com',prequal:'Oui',prequalMnt:'350000',typeBat:'Unifamiliale',prixMin:'300000',prixMax:'400000',secteur:'Plateau Mont-Royal',dateContact:d(-7),notes:EX},
@@ -4248,23 +4248,23 @@ function _maybeSeedExamples(){
     );
 
     db.vp.push(
-      {id:newId(),prenom:'Pierre',nom:'Quelqu\'un',telephone:'450-555-0103',courriel:'pierre.quelquun@exemple.com',adresse:'123 rue du Bonheur, Trois-Rivi&egrave;res',typeProp:'Unifamiliale',prix:'380000',dateContact:d(-5),notes:EX},
-      {id:newId(),prenom:'Sophie',nom:'Untel',telephone:'418-555-0104',courriel:'sophie.untel@exemple.com',adresse:'456 av. de l\'Exemple, Qu&eacute;bec',typeProp:'Condo',prix:'290000',dateContact:d(-1),notes:EX}
+      {id:newId(),prenom:'Pierre',nom:'Quelqu\'un',telephone:'450-555-0103',courriel:'pierre.quelquun@exemple.com',adresse:'123 rue du Bonheur, Trois-Rivières',typeProp:'Unifamiliale',prix:'380000',dateContact:d(-5),notes:EX},
+      {id:newId(),prenom:'Sophie',nom:'Untel',telephone:'418-555-0104',courriel:'sophie.untel@exemple.com',adresse:'456 av. de l\'Exemple, Québec',typeProp:'Condo',prix:'290000',dateContact:d(-1),notes:EX}
     );
 
     db.a.push(
       {id:newId(),prenom:'Jean',nom:'Anonyme',etat:'En attente',telephone:'514-555-0105',courriel:'jean.anonyme@exemple.com',adresse:'',notes:EX,cca:true,loi25:true,consSec:false,canafe:false,prequal:'Oui',prequalMnt:'375000',lastModified:today},
-      {id:newId(),prenom:'Claudette',nom:'D&eacute;monstration',etat:'En attente',telephone:'438-555-0106',courriel:'claudette.demo@exemple.com',adresse:'',notes:EX,cca:true,loi25:false,consSec:true,canafe:true,prequal:'En attente',lastModified:d(-10)}
+      {id:newId(),prenom:'Claudette',nom:'Démonstration',etat:'En attente',telephone:'438-555-0106',courriel:'claudette.demo@exemple.com',adresse:'',notes:EX,cca:true,loi25:false,consSec:true,canafe:true,prequal:'En attente',lastModified:d(-10)}
     );
 
     db.pa.push(
-      {id:newId(),prenom:'Marc',nom:'Exemple',statutPa:'En cours',telephone:'450-555-0107',courriel:'marc.exemple@exemple.com',adresse:'789 av. Fictive, Sherbrooke',notes:EX,mls:true,declVend:true,inspection:d(14),financement:'',r21:'',r22:'',assurImm:'',fosseSept:'done',testEau:'done',notaire:d(30),ged:false,montant:'425000',commission:'5%'},
-      {id:newId(),prenom:'Lucie',nom:'Pasvraie',statutPa:'En cours',telephone:'514-555-0108',courriel:'lucie.pasvraie@exemple.com',adresse:'100 boul. du Test, Laval',notes:EX,mls:true,declVend:false,inspection:'done',financement:'done',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',notaire:d(45),ged:false,montant:'315000',commission:'5%'}
+      {id:newId(),prenom:'Marc',nom:'Exemple',statutPa:'En cours',telephone:'450-555-0107',courriel:'marc.exemple@exemple.com',adresse:'789 av. Fictive, Sherbrooke',notes:EX,mls:true,declVend:true,inspection:d(14),financement:'',r21:'',r22:'',assurImm:'',fosseSept:'done',testEau:'done',notaire:d(30),ged:false,montant:'425000',commission:'5'},
+      {id:newId(),prenom:'Lucie',nom:'Pasvraie',statutPa:'En cours',telephone:'514-555-0108',courriel:'lucie.pasvraie@exemple.com',adresse:'100 boul. du Test, Laval',notes:EX,mls:true,declVend:false,inspection:'done',financement:'done',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',notaire:d(45),ged:false,montant:'315000',commission:'5'}
     );
 
     db.v.push(
-      {id:newId(),prenom:'Fran&ccedil;ois',nom:'Fictif',telephone:'418-555-0109',courriel:'francois.fictif@exemple.com',adresse:'200 rue Imaginaire, Longueuil',prix:'475000',notes:EX,contratVente:true,declVend:true,taxesScol:true,taxesMun:true,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:true,photos:true,pancarte:true,notaire:'',pancarteRet:false,montant:'',commTot:'5%',commAutre:'2.5%'},
-      {id:newId(),prenom:'Nathalie',nom:'Imaginaire',telephone:'438-555-0110',courriel:'nathalie.imaginaire@exemple.com',adresse:'999 rue Bidon, Granby',prix:'525000',notes:EX,contratVente:true,declVend:false,taxesScol:false,taxesMun:false,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:false,photos:false,pancarte:false,notaire:'',pancarteRet:false,montant:'',commTot:'5%',commAutre:'2.5%'}
+      {id:newId(),prenom:'François',nom:'Fictif',telephone:'418-555-0109',courriel:'francois.fictif@exemple.com',adresse:'200 rue Imaginaire, Longueuil',prix:'475000',notes:EX,contratVente:true,declVend:true,taxesScol:true,taxesMun:true,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:true,photos:true,pancarte:true,notaire:'',pancarteRet:false,montant:'',commTot:'5',commAutre:'2.5'},
+      {id:newId(),prenom:'Nathalie',nom:'Imaginaire',telephone:'438-555-0110',courriel:'nathalie.imaginaire@exemple.com',adresse:'999 rue Bidon, Granby',prix:'525000',notes:EX,contratVente:true,declVend:false,taxesScol:false,taxesMun:false,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:false,photos:false,pancarte:false,notaire:'',pancarteRet:false,montant:'',commTot:'5',commAutre:'2.5'}
     );
 
     // Étape 19 — 2 demandes d'exemple rattachées à la 1ère propriété
