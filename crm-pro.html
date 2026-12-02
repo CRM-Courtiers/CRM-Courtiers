@@ -2977,7 +2977,31 @@ ST['pa-en-vente'] = {c1:3, d1:1, c2:2, d2:-1};
 // large (180 px) et mangeait la place du contenu qui défile.
 // [L25-1] Infobulles d'en-tête, UN dictionnaire par champ (lu par buildHeaders). Volontairement limité :
 // un mandat séparé ajoutera les autres.
-var COL_TIPS = {mls:"Fiche descriptive Centris"};
+// [TIP-1] Textes dictés par LP (declVend, cca, evalVM, consSec, ged, r21, r22) ; les autres = le mot au
+// long DÉJÀ écrit dans l'app (GCAL_LABELS / BARRE_COND_LBL / tuto des inscriptions) — aucun sens inventé.
+// Règle : une ligne, 60 caractères au plus, pas de point final. Un texte par champ, tous onglets.
+// Sans infobulle faute de forme longue existante : Taxes scol., Taxes mun., Rôle éval.
+var COL_TIPS = {
+  mls:"Fiche descriptive Centris",
+  declVend:"Déclaration du vendeur",
+  cca:"Contrat de courtage achat",
+  evalVM:"Évaluation de la valeur marchande",
+  consSec:"Consentement aux fins secondaires",
+  ged:"Gestion électronique des documents",
+  r21:"Conditionnelle à la vente de l'immeuble de l'acheteur",
+  r22:"Premier refus — clause de 72 heures",
+  financement:"Financement",                 // BARRE_COND_LBL / GCAL_LABELS
+  assurImm:"Assurance immeuble",             // GCAL_LABELS
+  fosseSept:"Fosse septique",                // BARRE_COND_LBL / GCAL_LABELS
+  testEau:"Test d'eau",                      // BARRE_COND_LBL / GCAL_LABELS
+  certifLoc:"Certificat de localisation",    // tuto des inscriptions
+  contratVente:"Contrat de vente"            // tuto des inscriptions
+};
+// Infobulle d'une colonne : dictionnaire par champ, repli sur col.title. Lue par l'en-tête ET le
+// sélecteur Colonnes — une seule source.
+function _colTip(col){return (col&&col.f&&COL_TIPS[col.f])||(col&&col.title)||'';}
+// [TIP-1] Libellé lisible d'un champ pour l'annulation : la colonne de l'onglet affiché, sinon le champ.
+function _colLbl(tab,field){var cs=COLS[tab]||[];for(var i=0;i<cs.length;i++){if(cs[i].f===field&&cs[i].lbl)return cs[i].lbl;}return field;}
 var STICKY_COUNT = {cp:3, vp:3, a:4, pa:4, v:4, ac:3, vc:3, ca:3, "pa-en-vente":4, rea:3, rec:3, reh:3, archpa:2};
 
 // Load saved state (recherche vid\u00e9e au d\u00e9marrage pour \u00e9viter les filtres fant\u00f4mes)
@@ -4964,7 +4988,7 @@ function buildHeaders(tab){
   var th="<tr>";
   // [L25-1] Infobulle native d'en-tête : COL_TIPS par champ, repli sur col.title. Jamais sur un <td>
   // (le bloc Tooltip des cellules réécrit/efface leur title).
-  for(var i=0;i<cols.length;i++){var _tip=(cols[i].f&&COL_TIPS[cols[i].f])||cols[i].title||'';th+='<th class="c-'+i+'"'+(_tip?' title="'+esc(_tip)+'"':'')+'>'+esc(cols[i].lbl);if(cols[i].lbl)th+='<div class="rz" data-ci="'+i+'"></div>';th+='</th>';}
+  for(var i=0;i<cols.length;i++){var _tip=_colTip(cols[i]);th+='<th class="c-'+i+'"'+(_tip?' title="'+esc(_tip)+'"':'')+'>'+esc(cols[i].lbl);if(cols[i].lbl)th+='<div class="rz" data-ci="'+i+'"></div>';th+='</th>';}
   th+="</tr>";
   var fr='<tr class="frow" id="frow-'+tab+'" style="display:'+(_showFlt[tab]?"table-row":"none")+'">';
   for(var i=0;i<cols.length;i++){
@@ -11831,7 +11855,7 @@ function clearSearch(tab){SEARCH[tab]='';var inp=document.getElementById("srch-"
 function toggleColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var isOpen=panel.classList.contains("on");document.querySelectorAll(".cvis-panel.on").forEach(function(p){p.classList.remove("on");});if(!isOpen)panel.classList.add("on");}
 function toggleCol(tab,ci){var idx=COL_VIS[tab].indexOf(ci);if(idx>=0)COL_VIS[tab].splice(idx,1);else COL_VIS[tab].push(ci);try{localStorage.setItem("crmprovis"+tab,JSON.stringify(COL_VIS[tab]));}catch(e){}applyColVisCSS();buildHeaders(tab);updateStickyOffsets(tab);}
 function applyColVisCSS(){var sty=document.getElementById("covis-sty");if(!sty){sty=document.createElement("style");sty.id="covis-sty";document.head.appendChild(sty);}var rules="";TABS_UI.forEach(function(tab){COL_VIS[tab].forEach(function(ci){rules+="#tbl-"+tab+" .c-"+ci+"{display:none}\n";});});sty.textContent=rules;}
-function buildColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var hid=COL_VIS[tab];var html='<div class="cvis-all" onclick="COL_VIS[\''+tab+'\']=[];applyColVisCSS();buildHeaders(\''+tab+'\');updateStickyOffsets(\''+tab+'\');buildColPicker(\''+tab+'\')">&#10003; Tout afficher</div><div class="cvis-sep"></div>';COLS[tab].forEach(function(col,i){if(col.t==="action")return;var checked=hid.indexOf(i)<0;html+='<label class="cvis-item"><input type="checkbox" '+(checked?"checked":"")+" onchange=\"toggleCol('"+tab+"',"+i+");buildColPicker('"+tab+"')\"> "+esc(col.lbl||"\u2014")+"</label>";});panel.innerHTML=html;}
+function buildColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var hid=COL_VIS[tab];var html='<div class="cvis-all" onclick="COL_VIS[\''+tab+'\']=[];applyColVisCSS();buildHeaders(\''+tab+'\');updateStickyOffsets(\''+tab+'\');buildColPicker(\''+tab+'\')">&#10003; Tout afficher</div><div class="cvis-sep"></div>';COLS[tab].forEach(function(col,i){if(col.t==="action")return;var checked=hid.indexOf(i)<0;var _ct=_colTip(col);html+='<label class="cvis-item"'+(_ct?' title="'+esc(_ct)+'"':'')+'><input type="checkbox" '+(checked?"checked":"")+" onchange=\"toggleCol('"+tab+"',"+i+");buildColPicker('"+tab+"')\"> "+esc(col.lbl||"\u2014")+"</label>";});panel.innerHTML=html;}
 document.addEventListener("click",function(e){if(!e.target.closest(".cvis-wrap"))document.querySelectorAll(".cvis-panel.on").forEach(function(p){p.classList.remove("on");});});
 
 // ─── Sort bar ────────────────────────────────────────────────
@@ -12051,12 +12075,13 @@ function ie(td){
   var field=td.getAttribute("data-f"),type=td.getAttribute("data-t"),ok=td.getAttribute("data-o");
   if(!field||type==="calc"||type==="action"||type==="vlookup"||type==="pills")return;
   // Étape 19 — alias pa-en-vente → pa pour toutes les opérations storage et sync (en aval)
+  var _uiTab=tab; // [TIP-1] onglet affiché : c'est SA colonne qui nomme l'annulation
   tab=_storeTab(tab);
   var rec=null;for(var i=0;i<db[tab].length;i++){if(db[tab][i].id===id){rec=db[tab][i];break;}}if(!rec)return;
   var val=rec[field];
   // Track activity on Acheteurs (relance par inactivité)
   var _touchAch=function(){if(tab==="a")rec.lastModified=_todayStr();};
-  if(type==="bool"){pushUndo("Case "+field);rec[field]=!val;_touchAch();sdb();setTimeout(rall,10);return;}
+  if(type==="bool"){pushUndo("Case "+_colLbl(_uiTab,field));rec[field]=!val;_touchAch();sdb();setTimeout(rall,10);return;}
   // Étape 24 — courtier : si vide → picker ; sinon → fiche info (avec boutons Changer/Modifier/Retirer)
   if(type==="courtier"||type==="courtier-coll"){
     // Le contexte "coll" passe le flag pour wirer les templates courtiers-coll au lieu de inscripteurs
@@ -12188,7 +12213,10 @@ function ie(td){
   // clic-ailleurs l'enregistrait (faux « Oui » + fenêtre du montant). Ajouté en tête et sélectionné
   // quand la valeur est vide ou hors liste ; TOUJOURS offert pour la préqualification (revenir à vide).
   if(type==="select"){el=document.createElement("select");el.className="iinp";var _opts=getOpts(ok),_cur=(val==null?"":String(val));
-    if(!_cur||_opts.indexOf(_cur)===-1||field==="prequal"){var o0=document.createElement("option");o0.value="";o0.textContent="\u2014";if(_opts.indexOf(_cur)===-1)o0.selected=true;el.appendChild(o0);}
+    // [TIP-1] Valeur non vide hors liste (ex. ancien statut) : elle-même, en tête et sélectionnée —
+    // quitter sans choisir ne change donc rien (save voit nv === valeur actuelle).
+    if(_cur&&_opts.indexOf(_cur)===-1){var oc=document.createElement("option");oc.value=_cur;oc.textContent=_cur;oc.selected=true;el.appendChild(oc);}
+    if(!_cur||field==="prequal"){var o0=document.createElement("option");o0.value="";o0.textContent="\u2014";if(!_cur)o0.selected=true;el.appendChild(o0);}
     _opts.forEach(function(o){var opt=document.createElement("option");opt.value=o;opt.textContent=o;if(o===_cur)opt.selected=true;el.appendChild(opt);});}
   else{el=document.createElement("input");el.className="iinp";el.type=type==="date"?"date":type==="number"?"number":"text";el.value=type==="date"?String(val||"").substring(0,10):(val||"");}
   td.innerHTML="";td.appendChild(el);td.classList.add("ei");
@@ -12197,7 +12225,7 @@ function ie(td){
   function save(){if(done)return;done=true;var nv=el.value,ov=rec[field];
     // [PQ-1b] Liste quittée sans changement : aucune écriture, aucune entrée d'annulation, aucune synchro.
     if(type==="select"&&nv===(ov==null?"":String(ov))){setTimeout(rall,15);return;}
-    if(field==='noCentris'||field==='centris')nv=_extractCentris(nv);if(nv!==String(ov||"")){pushUndo("\u00c9dition "+field);}rec[field]=nv;_touchAch();sdb();setTimeout(rall,15);if(type==="date"){try{syncCalendarField(rec,tab,field,ov,nv);}catch(e){}} if(tab==='a'&&field==='etat'&&nv==='PA Actif'&&ov!=='PA Actif'){setTimeout(function(){transferAToPa(rec.id);},150);}
+    if(field==='noCentris'||field==='centris')nv=_extractCentris(nv);if(nv!==String(ov||"")){pushUndo("\u00c9dition "+_colLbl(_uiTab,field));}rec[field]=nv;_touchAch();sdb();setTimeout(rall,15);if(type==="date"){try{syncCalendarField(rec,tab,field,ov,nv);}catch(e){}} if(tab==='a'&&field==='etat'&&nv==='PA Actif'&&ov!=='PA Actif'){setTimeout(function(){transferAToPa(rec.id);},150);}
     // C3/J1 — troisième accroche : le statut se pose aussi en 1 clic dans le tableau. Même jalon.
     // Après le rall() différé, sinon le toast naîtrait avant le re-rendu qu'il commente.
     if(tab==='pa'&&field==='statutPa'&&nv==='Acceptée'&&ov!=='Acceptée'){setTimeout(function(){_jalonPaAcceptee(rec);},150);}
@@ -13886,6 +13914,7 @@ document.getElementById("tbar").addEventListener("click",function(e){
   if(tab==="demandes"){card.classList.add("demandes-mode");renderDemandes();return;}
   if(tab==="pa-en-vente"){card.classList.add("paev-mode");}
   ctab=tab;
+  if(tab==="a")_l25Annonce();
   // Vider la recherche des autres onglets (\u00e9vite les filtres fant\u00f4mes)
   TABS_UI.forEach(function(t){if(t!==tab&&SEARCH[t]){SEARCH[t]='';var inp=document.getElementById('srch-'+t);if(inp)inp.value='';saveFltState();rall();}});
 });
@@ -13906,6 +13935,12 @@ document.querySelector(".card").addEventListener("mouseover",function(e){
 
 // ─── Init ────────────────────────────────────────────────────
 ldb();
+// [TIP-1] Annonce unique du nouvel ordre (L25-1). Décidée AVANT les fiches d'exemple : une installation
+// neuve n'a encore aucune fiche acheteur → drapeau posé à "1", le message ne sortira jamais. Un poste
+// déjà en service (≥ 1 fiche) passe à "pending" ; le 1er affichage de Mes acheteurs le montre et pose "1".
+try{if(!localStorage.getItem("crmpro-l25-annonce"))localStorage.setItem("crmpro-l25-annonce",(db.a&&db.a.length)?"pending":"1");}catch(e){}
+function _l25Annonce(){try{if(localStorage.getItem("crmpro-l25-annonce")!=="pending")return;localStorage.setItem("crmpro-l25-annonce","1");}catch(e){return;}
+  setTimeout(function(){toast("Loi 25 est maintenant la première case, avant CCA.");},250);}
 _maybeSeedExamples();
 // [AL-1b] — largeurs (crmprocw*) et colonnes masquées (crmprovis*) sont mémorisées par POSITION.
 // Insérer « Alerte » à l’index 4 de cp décale donc tout ce qui suit. Les largeurs : le garde-fou
