@@ -695,6 +695,7 @@ tr.pa-actif td:nth-child(3){color:#E11D48;font-weight:800}
 tr.pa-actif:hover td{background:#FECDD3!important}
 
 /* Resize handle */
+th[title]{cursor:help}
 .rz{position:absolute;right:0;top:0;width:5px;height:100%;cursor:col-resize;z-index:2}
 .rz:hover,.rz.act{background:rgba(255,255,255,.3)}
 th{position:relative!important}
@@ -2655,8 +2656,10 @@ var COLS = {
     {lbl:"Courriel",f:"courriel",t:"text",w:160,cls:"mu"},
     {lbl:"Notes",f:"notes",t:"text",w:130,cls:"nc"},
     {lbl:"Alerte",f:"alerte",t:"bool",w:58},
-    {lbl:"CCA",f:"cca",t:"bool",w:44},
+    // [L25-1] Loi 25 en t\u00eate des documents (d\u00e9cision LP) : index 9 \u2194 10 avec CCA. Les pr\u00e9f\u00e9rences
+    // m\u00e9moris\u00e9es par position sont \u00e9chang\u00e9es une fois au d\u00e9marrage (drapeau crmpro-cols-l25-1).
     {lbl:"Loi 25",f:"loi25",t:"bool",w:50},
+    {lbl:"CCA",f:"cca",t:"bool",w:44},
     {lbl:"Cons. sec.",f:"consSec",t:"bool",w:64},
     {lbl:"CANAFE",f:"canafe",t:"bool",w:56},
     // COR-8 \u2014 m\u00eame colonne que chez les prospects : la pr\u00e9qualification est UNE notion, elle se lit
@@ -2675,7 +2678,7 @@ var COLS = {
     {lbl:"No. Centris",f:"noCentris",t:"centris",w:100,cls:"mu",title:"No Centris ou lien complet (num\u00e9ro extrait automatiquement)"},
     {lbl:"Courtier",f:"courtierId",t:"courtier",w:140,cls:"mu"},
     {lbl:"Notes",f:"notes",t:"text",w:130,cls:"nc"},
-    {lbl:"MLS",f:"mls",t:"bool",w:44},
+    {lbl:"Fiche",f:"mls",t:"bool",w:56}, // [L25-1] « FICHE » = 31 px de texte + 24 px de marge : 44 tronquait
     {lbl:"DV",f:"declVend",t:"bool",w:40},
     {lbl:"Inspection",f:"inspection",t:"cond",w:90,grp:"cond"},
     {lbl:"Financ.",f:"financement",t:"cond",w:80,grp:"cond"},
@@ -2759,7 +2762,7 @@ var COLS = {
     {lbl:"T\u00e9l\u00e9phone",f:"telephone",t:"text",w:110,cls:"mu"},
     {lbl:"Courriel",f:"courriel",t:"text",w:160,cls:"mu"},
     {lbl:"Notes",f:"notes",t:"text",w:130,cls:"nc"},
-    {lbl:"MLS",f:"mls",t:"bool",w:44},
+    {lbl:"Fiche",f:"mls",t:"bool",w:56}, // [L25-1] « FICHE » = 31 px de texte + 24 px de marge : 44 tronquait
     {lbl:"DV",f:"declVend",t:"bool",w:40},
     // COR-3 — sans cette colonne, le modal éditerait un champ invisible en grille : exactement le
     // défaut que COR-1 vient de fermer sur le n° Centris. Le champ, le formulaire et la colonne
@@ -2803,13 +2806,14 @@ var COLS = {
     {lbl:"T\u00e9l\u00e9phone",f:"telephone",t:"text",w:110,cls:"mu"},
     {lbl:"Courriel",f:"courriel",t:"text",w:160,cls:"mu"},
     {lbl:"Notes",f:"notes",t:"text",w:130,cls:"nc"},
-    {lbl:"\u00c9val VM",f:"evalVM",t:"cond",w:80},
+    // [L25-1] Loi 25 en t\u00eate des documents : index 8 \u2194 9 avec \u00c9val VM (m\u00eame migration que a).
     {lbl:"Loi 25",f:"loi25",t:"bool",w:50},
+    {lbl:"\u00c9val VM",f:"evalVM",t:"cond",w:80},
     {lbl:"Cons. sec.",f:"consSec",t:"bool",w:64},
     {lbl:"CANAFE",f:"canafe",t:"bool",w:56},
     {lbl:"Contrat vente",f:"contratVente",t:"bool",w:86},
     {lbl:"DV",f:"declVend",t:"bool",w:40},
-    {lbl:"MLS",f:"mls",t:"bool",w:44},
+    {lbl:"Fiche",f:"mls",t:"bool",w:56}, // [L25-1] « FICHE » = 31 px de texte + 24 px de marge : 44 tronquait
     {lbl:"Taxes scol.",f:"taxesScol",t:"bool",w:74},
     {lbl:"Taxes mun.",f:"taxesMun",t:"bool",w:72},
     {lbl:"Zonage",f:"zonage",t:"bool",w:56},
@@ -2971,6 +2975,9 @@ ST['pa-en-vente'] = {c1:3, d1:1, c2:2, d2:-1};
 // COR-3b — a reste à 4. Adresse avait été figée sur Mes acheteurs (COR-3), puis LP a jugé la bande
 // figée trop longue à l'usage et a demandé le retour en arrière : sur cet onglet la 5e colonne est
 // large (180 px) et mangeait la place du contenu qui défile.
+// [L25-1] Infobulles d'en-tête, UN dictionnaire par champ (lu par buildHeaders). Volontairement limité :
+// un mandat séparé ajoutera les autres.
+var COL_TIPS = {mls:"Fiche descriptive Centris"};
 var STICKY_COUNT = {cp:3, vp:3, a:4, pa:4, v:4, ac:3, vc:3, ca:3, "pa-en-vente":4, rea:3, rec:3, reh:3, archpa:2};
 
 // Load saved state (recherche vid\u00e9e au d\u00e9marrage pour \u00e9viter les filtres fant\u00f4mes)
@@ -4246,7 +4253,9 @@ function getCW(tab){try{var x=localStorage.getItem("crmprocw"+tab);if(x){var ws=
   // - pills : 2 pastilles (dem + pa), doit accommoder les 2
   // - alerte : case étroite (58) posée entre deux colonnes larges par [AL-1b] — sans forçage elle
   //   hériterait de la largeur que le cache garde à cet index pour le voisin d’avant
-  for(var i=0;i<COLS[tab].length;i++){if(COLS[tab][i].t==="action"||COLS[tab][i].t==="pills"||COLS[tab][i].f==="prequal"||COLS[tab][i].f==="alerte")ws[i]=COLS[tab][i].w;}
+  // - mls : [L25-1] « MLS » devenu « Fiche » passe de 44 à 56 px — les 44 px enregistrés par les postes
+  //   tronqueraient l’en-tête ; même remède que prequal (PQ-1), ré-entrant par construction
+  for(var i=0;i<COLS[tab].length;i++){if(COLS[tab][i].t==="action"||COLS[tab][i].t==="pills"||COLS[tab][i].f==="prequal"||COLS[tab][i].f==="alerte"||COLS[tab][i].f==="mls")ws[i]=COLS[tab][i].w;}
   return ws;
 }}}catch(e){}return COLS[tab].map(function(c){return c.w;});}
 function saveCW(tab,ws){try{localStorage.setItem("crmprocw"+tab,JSON.stringify(ws));}catch(e){}}
@@ -4359,7 +4368,7 @@ var BARRE_COND_LBL={
   evalVM:"Éval. VM",photos:"Photos",mesures:"Mesures"
 };
 var BARRE_FIELDS_BY_TAB={
-  a:["cca","loi25","consSec","canafe","prequal"], // COR-8 — statut, plus la case
+  a:["loi25","cca","consSec","canafe","prequal"], // COR-8 — statut, plus la case · [L25-1] Loi 25 en tête
   pa:["inspection","financement","r21","r22","assurImm","fosseSept","testEau","notaire"],
   // COR-3 — inspection RÉINTÉGRÉE : le modal paev l'édite désormais et la colonne l'affiche. Sans
   // elle ici, une promesse dont l'inspection est engagée mais pas faite afficherait 100 % — la barre
@@ -4372,15 +4381,17 @@ var BARRE_FIELDS_BY_TAB={
 // nombre d'exigences et leurs libellés ne bougent pas d'un caractère, seule la source change. Les
 // chaînes figées du toast de transfert et du survol de la barre restent donc intactes.
 // 3e élément optionnel = le test d'accomplissement quand ce n'est pas un simple booléen.
-var BARRE_EXIG=[['cca','CCA'],['loi25','Loi 25'],['consSec','Cons. sec.'],['canafe','CANAFE'],
+// [L25-1] Loi 25 en tête, comme la grille. Rien ne lit cette liste par index : elle n'est que filtrée
+// et parcourue — l'ordre ne change que l'ordre d'énumération (toast de transfert, survol de la barre).
+var BARRE_EXIG=[['loi25','Loi 25'],['cca','CCA'],['consSec','Cons. sec.'],['canafe','CANAFE'],
   ['prequal','Préqualif.',function(r){return r.prequal==='Oui';}]];
 function _exigFaite(x,rec){return x[2]?!!x[2](rec):!!rec[x[0]];}
 function _barreProg(tab,rec){
   var fields=BARRE_FIELDS_BY_TAB[tab];if(!fields)return null;
   // Onglet a — exception assumée à la règle « pas de booléens ». Les cases documents de v sont
   // exclues parce que non-coché y veut dire « pas fait » OU « ne s'applique pas ». Les 5 exigences
-  // du dossier acheteur, elles, s'appliquent à TOUS les acheteurs sans exception (CCA, Loi 25,
-  // conseiller en sécurité, CANAFE, préqualification) : le dénominateur est donc fixe à 5, il n'y a
+  // du dossier acheteur, elles, s'appliquent à TOUS les acheteurs sans exception (Loi 25, CCA,
+  // consentement aux fins secondaires, CANAFE, préqualification) : le dénominateur est donc fixe à 5, il n'y a
   // pas d'ambiguïté à lever, et le 100 % reste atteignable. C'est aussi le seul onglet où le
   // courtier PEUT cocher ces cases — la barre y désigne un geste, pas seulement un constat.
   if(tab==='a'){
@@ -4951,7 +4962,9 @@ function buildHeaders(tab){
     banner+="</tr>";
   }
   var th="<tr>";
-  for(var i=0;i<cols.length;i++){th+='<th class="c-'+i+'">'+esc(cols[i].lbl);if(cols[i].lbl)th+='<div class="rz" data-ci="'+i+'"></div>';th+='</th>';}
+  // [L25-1] Infobulle native d'en-tête : COL_TIPS par champ, repli sur col.title. Jamais sur un <td>
+  // (le bloc Tooltip des cellules réécrit/efface leur title).
+  for(var i=0;i<cols.length;i++){var _tip=(cols[i].f&&COL_TIPS[cols[i].f])||cols[i].title||'';th+='<th class="c-'+i+'"'+(_tip?' title="'+esc(_tip)+'"':'')+'>'+esc(cols[i].lbl);if(cols[i].lbl)th+='<div class="rz" data-ci="'+i+'"></div>';th+='</th>';}
   th+="</tr>";
   var fr='<tr class="frow" id="frow-'+tab+'" style="display:'+(_showFlt[tab]?"table-row":"none")+'">';
   for(var i=0;i<cols.length;i++){
@@ -5336,7 +5349,7 @@ var TUTORIELS=[
   {sec:'Achats', num:8, titre:'G\u00e9rer tes acheteurs', html:
     '<p>La section <strong>Mes acheteurs</strong> regroupe tes clients acheteurs actifs \u2014 ceux avec qui tu travailles concr\u00e8tement \u00e0 trouver une propri\u00e9t\u00e9.</p>'
     +'<h2>La fiche acheteur</h2>'
-    +'<p>Chaque fiche contient les coordonn\u00e9es, l\u2019\u00e9tat du dossier, et des cases de conformit\u00e9 importantes : <strong>CCA</strong> (contrat de courtage achat), <strong>Loi 25</strong>, <strong>Conseiller en s\u00e9curit\u00e9</strong>, <strong>CANAFE</strong>, <strong>pr\u00e9-qualification</strong>. Coche-les au fur et \u00e0 mesure pour garder tes dossiers conformes.</p>'
+    +'<p>Chaque fiche contient les coordonn\u00e9es, l\u2019\u00e9tat du dossier, et des cases de conformit\u00e9 importantes : <strong>Loi 25</strong>, <strong>CCA</strong> (contrat de courtage achat), <strong>consentement aux fins secondaires</strong> (Cons. sec.), <strong>CANAFE</strong>, <strong>pr\u00e9-qualification</strong>. Coche-les au fur et \u00e0 mesure pour garder tes dossiers conformes.</p>'
     +'<p>Ces cinq pi\u00e8ces <strong>suivent le client</strong> : quand tu transformes la fiche en promesse d\u2019achat, elles voyagent avec elle et restent cochables l\u00e0-bas, dans la section <strong>Dossier acheteur</strong> du formulaire de promesse.</p>'
     +'<h2>Les int\u00e9r\u00eats (colonne \ud83d\udc8e)</h2>'
     +'<p>La colonne <strong>Int\u00e9r\u00eats</strong> te permet de suivre les propri\u00e9t\u00e9s que ton acheteur veut visiter \u2014 voir le tuto d\u00e9di\u00e9 \u00ab Int\u00e9r\u00eats acheteurs \u00bb.</p>'
@@ -5387,7 +5400,7 @@ var TUTORIELS=[
     +'<h2>Le statut de la promesse</h2>'
     +'<p>La colonne <strong>Statut</strong> suit le cheminement de l\u2019offre : <strong>En cours &rarr; D\u00e9pos\u00e9e &rarr; Contre-offre &rarr; Accept\u00e9e</strong>. Mets-la \u00e0 jour au fil des n\u00e9gociations pour voir d\u2019un coup d\u2019\u0153il o\u00f9 en est chaque dossier.</p>'
     +'<h2>Le dossier acheteur de ton client</h2>'
-    +'<p>Ouvre une promesse : la section <strong>Dossier acheteur</strong> reprend les cinq pi\u00e8ces de conformit\u00e9 de ton client \u2014 <strong>CCA</strong>, <strong>Loi 25</strong>, <strong>Cons. sec.</strong>, <strong>CANAFE</strong> et la <strong>pr\u00e9qualification</strong> (statut + montant). Elles arrivent telles qu\u2019elles \u00e9taient sur la fiche acheteur, et tu peux les cocher ici, sans revenir en arri\u00e8re.</p>'
+    +'<p>Ouvre une promesse : la section <strong>Dossier acheteur</strong> reprend les cinq pi\u00e8ces de conformit\u00e9 de ton client \u2014 <strong>Loi 25</strong>, <strong>CCA</strong>, <strong>Cons. sec.</strong>, <strong>CANAFE</strong> et la <strong>pr\u00e9qualification</strong> (statut + montant). Elles arrivent telles qu\u2019elles \u00e9taient sur la fiche acheteur, et tu peux les cocher ici, sans revenir en arri\u00e8re.</p>'
     +'<p>Si des pi\u00e8ces manquent, le <strong>survol de la barre de progression</strong> de la ligne te les nomme. Ce sont des pi\u00e8ces au dossier, pas des conditions de la promesse : elles ne comptent jamais dans le pourcentage de la barre.</p>'
     +'<h2>Le suivi des conditions</h2>'
     +'<p>Chaque promesse a des colonnes de <strong>conditions</strong> (inspection, financement, etc.) o\u00f9 tu inscris une date/heure. Ces dates alimentent ton calendrier et tes rappels d\u2019\u00e9ch\u00e9ance sur l\u2019Accueil.</p>'
@@ -5422,7 +5435,7 @@ var TUTORIELS=[
     +'<p>Clique <strong>+ Ajouter</strong> et saisis le vendeur, l\u2019adresse, le n\u00b0 Centris et les d\u00e9tails. Dans <strong>No. Centris</strong> tu peux <strong>coller le lien Centris complet</strong> : le num\u00e9ro en est extrait automatiquement, dans le formulaire comme dans la colonne. Tu peux promouvoir un prospect vendeur en inscription via son menu Actions.</p>'
     +'<h2>La check-list du mandat</h2>'
     +'<p>\u00c0 la cr\u00e9ation, le formulaire ne te montre que l\u2019essentiel \u2014 vendeur, adresse, n\u00b0 Centris, coordonn\u00e9es, pancarte, notes \u2014 pour que le bouton <strong>Enregistrer</strong> soit sous tes yeux sans avoir \u00e0 d\u00e9filer. Le reste attend dans trois sections repliables, les m\u00eames \u25be que dans Conclus, R\u00e9f\u00e9rences ou Pancartes : <strong>Documents du mandat</strong>, <strong>Conditions et \u00e9ch\u00e9ances</strong> et <strong>Transaction</strong>. Clique un titre pour l\u2019ouvrir \u2014 tu peux en ouvrir plusieurs \u00e0 la fois, rien ne se referme tout seul.</p>'
-    +'<p>C\u2019est l\u00e0 que vit la check-list du mandat : \u00e9valuation, Loi 25, CANAFE, contrat de vente, d\u00e9claration du vendeur, MLS, taxes, zonage, certificat de localisation, photos, mesures, etc. Chaque titre te dit o\u00f9 tu en es (\u00ab <em>Documents du mandat (6/13)</em> \u00bb). Coche au fur et \u00e0 mesure.</p>'
+    +'<p>C\u2019est l\u00e0 que vit la check-list du mandat : Loi 25, \u00e9valuation, CANAFE, contrat de vente, d\u00e9claration du vendeur, fiche Centris, taxes, zonage, certificat de localisation, photos, mesures, etc. Chaque titre te dit o\u00f9 tu en es (\u00ab <em>Documents du mandat (6/13)</em> \u00bb). Coche au fur et \u00e0 mesure.</p>'
     +'<p>La <strong>pr\u00e9qualification de l\u2019acheteur</strong> se suit dans <strong>Conditions et \u00e9ch\u00e9ances</strong> (et dans la colonne <strong>Pr\u00e9qual.</strong>) exactement comme chez tes acheteurs : <strong>Oui</strong>, <strong>Non</strong> ou <strong>En attente</strong>, avec le montant accord\u00e9. Quand tu passes \u00e0 Oui dans le tableau, l\u2019app te demande le montant tout de suite.</p>'
     +'<p>Quand tu <strong>rouvres</strong> une inscription d\u00e9j\u00e0 travaill\u00e9e, chaque section o\u00f9 tu as d\u00e9j\u00e0 quelque chose est d\u00e9j\u00e0 d\u00e9pli\u00e9e : rien de ce que tu as rempli n\u2019est jamais cach\u00e9. Et pour un simple changement de case ou de date, le <strong>tableau reste le chemin le plus rapide</strong> \u2014 chaque colonne s\u2019\u00e9dite \u00e0 un clic, sans ouvrir la fiche.</p>'
     +'<h2>Les pastilles d\u2019activit\u00e9</h2>'
@@ -12262,7 +12275,7 @@ function formForTab(tab,e){
   var ck=function(id,v){return'<input type="checkbox" id="'+id+'"'+(v?' checked':'')+' style="width:auto">';};
   if(tab==="cp")return'<div class="g2"><div class="fg"><label>Pr\u00e9nom</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom</label><input id="fnom" value="'+esc(e.nom)+'"></div></div><div class="g2"><div class="fg"><label>T\u00e9l\u00e9phone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div><div class="g2"><div class="fg"><label>Pr\u00e9qualification</label><select id="fprequal"><option value="">\u2014</option>'+selOpts(PREQ_STS,e.prequal)+'</select></div><div class="fg"><label>Pr&eacute;qualifi&eacute; jusqu&rsquo;&agrave; ($)</label><input type="number" id="fprequalmnt" value="'+esc(e.prequalMnt)+'"></div></div><div class="g2"><div class="fg"><label>Type b&acirc;timent</label><select id="ftypebat"><option value="">\u2014</option>'+selOpts(TYPE_BAT,e.typeBat)+'</select></div><div class="fg"></div></div><div class="g2"><div class="fg"><label>Prix min. ($)</label><input type="number" id="fpmin" value="'+esc(e.prixMin)+'"></div><div class="fg"><label>Prix max. ($)</label><input type="number" id="fpmax" value="'+esc(e.prixMax)+'"></div></div><div class="g2"><div class="fg"><label>Secteur</label><input id="fsect" value="'+esc(e.secteur)+'"></div><div class="fg"><label>Dernier contact <span style="font-size:10px;color:#94A3B8">(la relance se calcule à partir de cette date)</span></label><input type="date" id="fdate" value="'+esc(String(e.dateContact||"").substring(0,10)||(e.id?'':_todayStr()))+'"></div></div><div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div><div class="g4"><div class="fg"><label>Alerte</label><br>'+ck("falerte",e.alerte)+'</div><div class="fg"></div><div class="fg"></div><div class="fg"></div></div>';
   if(tab==="a"){
-    return'<div class="g2"><div class="fg"><label>Pr\u00e9nom</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom</label><input id="fnom" value="'+esc(e.nom)+'"></div></div><div class="fg"><label>\u00c9tat</label><select id="fetat"><option value="">\u2014</option>'+selOpts(ETAT_ACH,e.etat)+'</select></div><div class="g2"><div class="fg"><label>T\u00e9l\u00e9phone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div><div class="fg"><label>Adresse propri\u00e9t\u00e9</label><input id="faddr" value="'+esc(e.adresse)+'"></div><div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div><div class="fsec">Recherche du client</div><div class="g2"><div class="fg"><label>Pr&eacute;qualification</label><select id="fprequal"><option value="">—</option>'+selOpts(PREQ_STS,e.prequal)+'</select></div><div class="fg"><label>Pr&eacute;qualifi&eacute; jusqu&rsquo;&agrave; ($)</label><input type="number" id="fprequalmnt" value="'+esc(e.prequalMnt)+'"></div></div><div class="g2"><div class="fg"><label>Type bâtiment</label><select id="ftypebat"><option value="">—</option>'+selOpts(TYPE_BAT,e.typeBat)+'</select></div><div class="fg"></div></div><div class="g2"><div class="fg"><label>Prix min. ($)</label><input type="number" id="fpmin" value="'+esc(e.prixMin)+'"></div><div class="fg"><label>Prix max. ($)</label><input type="number" id="fpmax" value="'+esc(e.prixMax)+'"></div></div><div class="fg"><label>Secteur</label><input id="fsect" value="'+esc(e.secteur)+'"></div><div class="fsec">Documents initiaux</div><div class="g4"><div class="fg"><label>CCA</label><br>'+ck("fcca",e.cca)+'</div><div class="fg"><label>Loi 25</label><br>'+ck("floi25",e.loi25)+'</div><div class="fg"><label>Cons. sec.</label><br>'+ck("fconssec",e.consSec)+'</div><div class="fg"><label>CANAFE</label><br>'+ck("fcanafe",e.canafe)+'</div></div><div class="g4"><div class="fg"><label>Alerte</label><br>'+ck("falerte",e.alerte)+'</div><div class="fg"></div><div class="fg"></div><div class="fg"></div></div>';
+    return'<div class="g2"><div class="fg"><label>Pr\u00e9nom</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom</label><input id="fnom" value="'+esc(e.nom)+'"></div></div><div class="fg"><label>\u00c9tat</label><select id="fetat"><option value="">\u2014</option>'+selOpts(ETAT_ACH,e.etat)+'</select></div><div class="g2"><div class="fg"><label>T\u00e9l\u00e9phone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div><div class="fg"><label>Adresse propri\u00e9t\u00e9</label><input id="faddr" value="'+esc(e.adresse)+'"></div><div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div><div class="fsec">Recherche du client</div><div class="g2"><div class="fg"><label>Pr&eacute;qualification</label><select id="fprequal"><option value="">—</option>'+selOpts(PREQ_STS,e.prequal)+'</select></div><div class="fg"><label>Pr&eacute;qualifi&eacute; jusqu&rsquo;&agrave; ($)</label><input type="number" id="fprequalmnt" value="'+esc(e.prequalMnt)+'"></div></div><div class="g2"><div class="fg"><label>Type bâtiment</label><select id="ftypebat"><option value="">—</option>'+selOpts(TYPE_BAT,e.typeBat)+'</select></div><div class="fg"></div></div><div class="g2"><div class="fg"><label>Prix min. ($)</label><input type="number" id="fpmin" value="'+esc(e.prixMin)+'"></div><div class="fg"><label>Prix max. ($)</label><input type="number" id="fpmax" value="'+esc(e.prixMax)+'"></div></div><div class="fg"><label>Secteur</label><input id="fsect" value="'+esc(e.secteur)+'"></div><div class="fsec">Documents initiaux</div><div class="g4"><div class="fg"><label>Loi 25</label><br>'+ck("floi25",e.loi25)+'</div><div class="fg"><label>CCA</label><br>'+ck("fcca",e.cca)+'</div><div class="fg"><label>Cons. sec.</label><br>'+ck("fconssec",e.consSec)+'</div><div class="fg"><label>CANAFE</label><br>'+ck("fcanafe",e.canafe)+'</div></div><div class="g4"><div class="fg"><label>Alerte</label><br>'+ck("falerte",e.alerte)+'</div><div class="fg"></div><div class="fg"></div><div class="fg"></div></div>';
   }
   if(tab==="pa-en-vente"){
     // Étape 19 — form clone de pa, sans Montant/Commission. Adresse = lookup readonly depuis fiche En Vente.
@@ -12292,7 +12305,7 @@ function formForTab(tab,e){
       +'<div class="fg"><label>Adresse (mandat vendeur)</label><div style="padding:9px 12px;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:6px;font-size:13px;color:#475569">🏡 '+_addr+'<div style="font-size:10px;color:#94A3B8;margin-top:3px">Éditable depuis l\'onglet En Vente</div></div></div>'
       +couHtmlPaev
       +'<div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div>'
-      +'<div class="fsec">Documents PA</div><div class="g4"><div class="fg"><label>Fiche MLS</label><br>'+ck("fmls",e.mls)+'</div><div class="fg"><label>Décl. vend.</label><br>'+ck("fdeclvend",e.declVend)+'</div><div class="fg"><label>GED</label><br>'+ck("fged",e.ged)+'</div><div class="fg"></div></div>'
+      +'<div class="fsec">Documents PA</div><div class="g4"><div class="fg"><label>Fiche Centris</label><br>'+ck("fmls",e.mls)+'</div><div class="fg"><label>Décl. vend.</label><br>'+ck("fdeclvend",e.declVend)+'</div><div class="fg"><label>GED</label><br>'+ck("fged",e.ged)+'</div><div class="fg"></div></div>'
       +'<div class="fsec" style="background:linear-gradient(135deg,#1E293B,#475569);color:#fff;padding:8px 12px;border-radius:6px;border-bottom:none;margin-top:18px">Conditions PA</div>'
       // COR-3 — Inspection EN TÊTE, miroir exact de la grille de pa. Elle manquait alors que le
       // champ vit sur db.pa comme les autres : getConditionsDue() lit db.pa SANS filtrer les
@@ -12313,7 +12326,7 @@ function formForTab(tab,e){
     // \u00c9tape 24 \u2014 Courtier inscripteur : s\u00e9lecteur compact (affiche le courtier assign\u00e9 + bouton pour ouvrir le picker)
     var couCur=e.courtierId?_courtierById(e.courtierId):null;
     var couHtml='<div class="fg"><label>Courtier inscripteur</label><div style="display:flex;gap:6px;align-items:center"><input type="hidden" id="fcourtierid" value="'+esc(e.courtierId||'')+'"><div id="fcourtierlabel" style="flex:1;padding:7px 10px;border:1.5px solid #CBD5E1;border-radius:6px;background:#F8FAFC;font-size:13px;color:'+(couCur?'#0F172A':'#94A3B8')+'">'+(couCur?esc(_courtierFullName(couCur))+(couCur.agence?' <span style="color:#94A3B8;font-size:11px">\u00b7 '+esc(couCur.agence)+'</span>':''):'(aucun)')+'</div><button type="button" class="tpl-btn" onclick="_openCourtierPickerFromForm()">'+(couCur?'Changer':'Assigner')+'</button>'+(couCur?'<button type="button" class="tpl-btn muted" onclick="_clearCourtierFromForm()" title="Retirer">\u2715</button>':'')+'</div></div>';
-    return'<div class="g2"><div class="fg"><label>Pr\u00e9nom</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom</label><input id="fnom" value="'+esc(e.nom)+'"></div></div><div class="fg"><label>Statut PA</label><select id="fstatutpa"><option value="">\u2014</option>'+selOpts(STATUT_PA,e.statutPa)+'</select></div><div class="g2"><div class="fg"><label>T\u00e9l\u00e9phone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div><div class="fg"><label>Adresse propri\u00e9t\u00e9</label><input id="faddr" value="'+esc(e.adresse)+'"></div><div class="g2"><div class="fg"><label>No. Centris</label><input id="fnocentris" value="'+esc(e.noCentris||'')+'" placeholder="ex: 21246703"></div>'+couHtml+'</div><div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div><div class="fsec">Dossier acheteur</div><div class="g4"><div class="fg"><label>CCA</label><br>'+ck("fcca",e.cca)+'</div><div class="fg"><label>Loi 25</label><br>'+ck("floi25",e.loi25)+'</div><div class="fg"><label>Cons. sec.</label><br>'+ck("fconssec",e.consSec)+'</div><div class="fg"><label>CANAFE</label><br>'+ck("fcanafe",e.canafe)+'</div></div><div class="g2"><div class="fg"><label>Pr&eacute;qualification</label><select id="fprequal"><option value="">\u2014</option>'+selOpts(PREQ_STS,e.prequal)+'</select></div><div class="fg"><label>Pr&eacute;qualifi&eacute; jusqu&rsquo;&agrave; ($)</label><input type="number" id="fprequalmnt" value="'+esc(e.prequalMnt)+'"></div></div><div class="fsec">Documents PA</div><div class="g4"><div class="fg"><label>Fiche MLS</label><br>'+ck("fmls",e.mls)+'</div><div class="fg"><label>D\u00e9cl. vend.</label><br>'+ck("fdeclvend",e.declVend)+'</div><div class="fg"><label>GED</label><br>'+ck("fged",e.ged)+'</div><div class="fg"></div></div><div class="fsec" style="background:linear-gradient(135deg,#1E293B,#475569);color:#fff;padding:8px 12px;border-radius:6px;border-bottom:none;margin-top:18px">Conditions PA</div><div class="g2">'+condFpa("finsp","Inspection",e.inspection)+condFpa("ffin","Financement",e.financement)+'</div><div class="g2">'+condFpa("fr21","R2.1",e.r21)+condFpa("fr22","R2.2",e.r22)+'</div><div class="g2">'+condFpa("fassur","Assur. immeuble",e.assurImm)+condFpa("ffosse","Fosse septique",e.fosseSept)+'</div><div class="g2">'+condFpa("feau","Test eau",e.testEau)+condFpa("fnot","Notaire",e.notaire)+'</div><div class="fsec">Transaction</div><div class="g2"><div class="fg"><label>Montant promesse ($)</label><input type="number" id="fmontant" value="'+esc(e.montant)+'"></div><div class="fg"><label>Commission (%)</label><input type="number" step="0.01" id="fcomm" value="'+esc(e.commission)+'"></div></div>';
+    return'<div class="g2"><div class="fg"><label>Pr\u00e9nom</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom</label><input id="fnom" value="'+esc(e.nom)+'"></div></div><div class="fg"><label>Statut PA</label><select id="fstatutpa"><option value="">\u2014</option>'+selOpts(STATUT_PA,e.statutPa)+'</select></div><div class="g2"><div class="fg"><label>T\u00e9l\u00e9phone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div><div class="fg"><label>Adresse propri\u00e9t\u00e9</label><input id="faddr" value="'+esc(e.adresse)+'"></div><div class="g2"><div class="fg"><label>No. Centris</label><input id="fnocentris" value="'+esc(e.noCentris||'')+'" placeholder="ex: 21246703"></div>'+couHtml+'</div><div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div><div class="fsec">Dossier acheteur</div><div class="g4"><div class="fg"><label>Loi 25</label><br>'+ck("floi25",e.loi25)+'</div><div class="fg"><label>CCA</label><br>'+ck("fcca",e.cca)+'</div><div class="fg"><label>Cons. sec.</label><br>'+ck("fconssec",e.consSec)+'</div><div class="fg"><label>CANAFE</label><br>'+ck("fcanafe",e.canafe)+'</div></div><div class="g2"><div class="fg"><label>Pr&eacute;qualification</label><select id="fprequal"><option value="">\u2014</option>'+selOpts(PREQ_STS,e.prequal)+'</select></div><div class="fg"><label>Pr&eacute;qualifi&eacute; jusqu&rsquo;&agrave; ($)</label><input type="number" id="fprequalmnt" value="'+esc(e.prequalMnt)+'"></div></div><div class="fsec">Documents PA</div><div class="g4"><div class="fg"><label>Fiche Centris</label><br>'+ck("fmls",e.mls)+'</div><div class="fg"><label>D\u00e9cl. vend.</label><br>'+ck("fdeclvend",e.declVend)+'</div><div class="fg"><label>GED</label><br>'+ck("fged",e.ged)+'</div><div class="fg"></div></div><div class="fsec" style="background:linear-gradient(135deg,#1E293B,#475569);color:#fff;padding:8px 12px;border-radius:6px;border-bottom:none;margin-top:18px">Conditions PA</div><div class="g2">'+condFpa("finsp","Inspection",e.inspection)+condFpa("ffin","Financement",e.financement)+'</div><div class="g2">'+condFpa("fr21","R2.1",e.r21)+condFpa("fr22","R2.2",e.r22)+'</div><div class="g2">'+condFpa("fassur","Assur. immeuble",e.assurImm)+condFpa("ffosse","Fosse septique",e.fosseSept)+'</div><div class="g2">'+condFpa("feau","Test eau",e.testEau)+condFpa("fnot","Notaire",e.notaire)+'</div><div class="fsec">Transaction</div><div class="g2"><div class="fg"><label>Montant promesse ($)</label><input type="number" id="fmontant" value="'+esc(e.montant)+'"></div><div class="fg"><label>Commission (%)</label><input type="number" step="0.01" id="fcomm" value="'+esc(e.commission)+'"></div></div>';
   }
   if(tab==="vp")return'<div class="g2"><div class="fg"><label>Pr\u00e9nom</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom</label><input id="fnom" value="'+esc(e.nom)+'"></div></div><div class="g2"><div class="fg"><label>T\u00e9l\u00e9phone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div><div class="fg"><label>Adresse propri\u00e9t\u00e9</label><input id="faddr" value="'+esc(e.adresse)+'"></div><div class="g2"><div class="fg"><label>Type propri\u00e9t\u00e9</label><select id="ftypeprop"><option value="">\u2014</option>'+selOpts(TYPE_PROP,e.typeProp)+'</select></div><div class="fg"><label>Prix demand\u00e9 ($)</label><input type="number" id="fprix" value="'+esc(e.prix)+'"></div></div><div class="fg"><label>Dernier contact <span style="font-size:10px;color:#94A3B8">(la relance se calcule à partir de cette date)</span></label><input type="date" id="fdate" value="'+esc(String(e.dateContact||"").substring(0,10)||(e.id?'':_todayStr()))+'"></div><div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div>';
   if(tab==="v"){
@@ -12345,7 +12358,7 @@ function formForTab(tab,e){
     // finiraient par diverger. « Documents initiaux » et « Documents & démarches » fusionnent : la
     // distinction n'existe nulle part ailleurs dans l'app (ni colonne, ni survol, ni barre).
     var _vDocs=[['floi25','Loi 25','loi25'],['fconssec','Cons. sec.','consSec'],['fcanafe','CANAFE','canafe'],['fcontrat','Contrat vente','contratVente'],
-      ['fdeclvend','Décl. vend.','declVend'],['fmls','MLS','mls'],['ftaxscol','Taxes scol.','taxesScol'],['ftaxmun','Taxes mun.','taxesMun'],
+      ['fdeclvend','Décl. vend.','declVend'],['fmls','Fiche Centris','mls'],['ftaxscol','Taxes scol.','taxesScol'],['ftaxmun','Taxes mun.','taxesMun'],
       ['fzonage','Zonage','zonage'],['frole','Rôle éval.','roleEval'],['fcertif','Certif. loc.','certifLoc'],['fhydro','Hydro','hydro'],
       ['fged','GED','ged']];  // [PQ-1] Préqualif. n'est plus une case : statut + montant, section Conditions
     var _vDocN=0,_vDocH='';
@@ -13889,6 +13902,24 @@ try{if(!localStorage.getItem("crmpro-cols-cp-al1b")){
   var _vcp=localStorage.getItem("crmproviscp");
   if(_vcp){var _h=JSON.parse(_vcp);if(_h&&_h.length)localStorage.setItem("crmproviscp",JSON.stringify(_h.map(function(i){return i>=4?i+1:i;})));}
   localStorage.setItem("crmpro-cols-cp-al1b","1");
+}}catch(e){}
+// [L25-1] — Loi 25 passe devant : a échange les index 9↔10 (CCA/Loi 25), v les index 8↔9 (Éval VM/
+// Loi 25). Même piège que [AL-1b] : largeurs (crmprocw*), colonnes masquées (crmprovis*) et filtres
+// (crmproflt, clés = index) désignent une colonne par POSITION. On échange les deux positions dans
+// chacun, UNE fois, sous drapeau — un courtier qui avait masqué ou élargi l'une des deux la retrouve
+// telle quelle. Le tri (ST) n'est pas mémorisé : rien à faire. Les largeurs ne sont échangées que si
+// la liste a la longueur actuelle (sinon getCW l'ignore de toute façon).
+try{if(!localStorage.getItem("crmpro-cols-l25-1")){
+  [['a',9,10],['v',8,9]].forEach(function(m){
+    var t=m[0],p=m[1],q=m[2],sw=function(i){return i===p?q:(i===q?p:i);};
+    var w=localStorage.getItem("crmprocw"+t);
+    if(w){var ws=JSON.parse(w);if(ws&&ws.length===COLS[t].length){var x=ws[p];ws[p]=ws[q];ws[q]=x;localStorage.setItem("crmprocw"+t,JSON.stringify(ws));}}
+    var h=localStorage.getItem("crmprovis"+t);
+    if(h){var hs=JSON.parse(h);if(hs&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sw)));}
+    if(FLT[t]){var fp=FLT[t][p],fq=FLT[t][q];delete FLT[t][p];delete FLT[t][q];if(fq!==undefined)FLT[t][p]=fq;if(fp!==undefined)FLT[t][q]=fp;}
+  });
+  saveFltState();
+  localStorage.setItem("crmpro-cols-l25-1","1");
 }}catch(e){}
 TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=x?JSON.parse(x):[];}catch(e){COL_VIS[tab]=[];}});
 applyColVisCSS();
