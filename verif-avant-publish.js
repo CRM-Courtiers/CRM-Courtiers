@@ -127,6 +127,19 @@ const html = fs.readFileSync(HTML, 'utf8');
   if (!bad) ok('Bandeau conditions : groupe contigu sur ' + n + ' onglet(s)');
 })();
 
+// ── 3c. Bandeau de mise à jour : _updModalOpen ne compte que les fenêtres OUVERTES ([MAJ-1]) ──
+// Les .tpl-modal-ov restent dans le DOM, cachées ; seul .on les affiche. Le sélecteur nu
+// '.tpl-modal-ov' est toujours vrai → faux « formulaire ouvert » à chaque mise à jour obligatoire,
+// compte à rebours jamais lancé (vu en 0.3.55).
+(() => {
+  const m = /function _updModalOpen\s*\(\)\s*\{[\s\S]*?\n\}/.exec(html);
+  if (!m) { fail('Bandeau MAJ : fonction _updModalOpen introuvable'); return; }
+  const body = m[0];
+  if (!body.includes(".tpl-modal-ov.on")) { fail('Bandeau MAJ : _updModalOpen ne teste pas \'.tpl-modal-ov.on\''); return; }
+  if (/['"]\.tpl-modal-ov['"]/.test(body)) { fail('Bandeau MAJ : _updModalOpen contient encore le sélecteur nu \'.tpl-modal-ov\' (toujours vrai : fenêtres cachées présentes dans le DOM)'); return; }
+  ok('Bandeau MAJ : _updModalOpen ne compte que les fenêtres ouvertes (.tpl-modal-ov.on)');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

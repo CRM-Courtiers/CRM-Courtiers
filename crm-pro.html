@@ -14141,12 +14141,12 @@ if(window.electronAPI&&window.electronAPI.onUpdateStatus){
 }
 // Mise à jour OBLIGATOIRE (Windows) : écran bloquant + compte à rebours, le main process
 // redémarre l'app automatiquement à la fin du délai. Aucun moyen de reporter.
-// Un formulaire/modal est-il ouvert ? (le modal principal #ov, ou tout modal tpl-modal-ov)
+// Un formulaire/modal est-il ouvert ? (le modal principal #ov, ou un modal tpl-modal-ov OUVERT : classe .on — [MAJ-1] les 21 fenêtres cachées restent dans le DOM)
 function _updModalOpen(){
   try{
     var ov=document.getElementById('ov');
     if(ov&&ov.style.display==='block')return true;
-    if(document.querySelector('.tpl-modal-ov'))return true;
+    if(document.querySelector('.tpl-modal-ov.on'))return true;
   }catch(e){}
   return false;
 }
