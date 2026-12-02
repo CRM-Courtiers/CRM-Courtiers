@@ -5554,10 +5554,12 @@ var TUTORIELS=[
     +'<li><strong>Courtier collaborateur</strong> (son nom en bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ta banque de courtiers.</li>'
     +'</ul>'
     +'<h2>Le suivi</h2>'
-    +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues.</p>'
+    +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues. Le rendez-vous et le nom du notaire saisis sur la promesse suivent la vente.</p>'
     +'<p>Si l\u2019<strong>\u00e9ch\u00e9ance</strong> d\u2019une de ces promesses passe sans \u00eatre r\u00e9gl\u00e9e, elle est signal\u00e9e exactement comme les autres \u2014 et le choix \u00ab Tomb\u00e9e \u00bb renvoie l\u2019acheteur dans tes <strong>Demandes re\u00e7ues</strong> (en suivi), pas dans tes acheteurs : c\u2019est de l\u00e0 qu\u2019il venait.</p>'
     +'<h2>Que devient la promesse re\u00e7ue \u00e0 la conclusion ?</h2>'
     +'<p>Quand tu conclus la vente, la promesse re\u00e7ue de l\u2019acheteur ne dispara\u00eet pas dans le vide : elle descend automatiquement dans la section repliable <strong>Archiv\u00e9es</strong>, au bas de la page Promesses re\u00e7ues. Tu y retrouves le contact de l\u2019acheteur, le statut, et surtout la <strong>Vente li\u00e9e</strong> (le vendeur \u00e0 qui la transaction est rattach\u00e9e) \u2014 tout reste tra\u00e7able.</p>'
+    +'<p>S\u2019il y a <strong>plusieurs promesses</strong> sur la m\u00eame inscription, la vente garde l\u2019acheteur de la promesse <strong>Accept\u00e9e</strong>. Si aucune ou plusieurs sont \u00ab Accept\u00e9e \u00bb, une fen\u00eatre te demande laquelle a \u00e9t\u00e9 accept\u00e9e. Les autres descendent aussi dans Archiv\u00e9es, avec le statut <strong>Non retenue</strong> : elles ne comptent dans aucun montant.</p>'
+    +'<p>Le <strong>notaire</strong> (rendez-vous et nom) est pris sur la promesse retenue ; si elle n\u2019en a pas, sur l\u2019inscription. Si les deux diff\u00e8rent, celui de la promesse l\u2019emporte et l\u2019autre est \u00e9crit dans les notes de la vente. Un seul rendez-vous de notaire reste dans ton agenda.</p>'
     +'<p>Et dans <strong>Ventes conclues</strong> (sections Conclus et Notari\u00e9es), une colonne <strong>Acheteur</strong> affiche un badge \ud83d\udc64 : clique-le pour sauter directement \u00e0 la promesse archiv\u00e9e correspondante (elle se surligne en jaune).</p>'
     +'<h2>Une promesse rest\u00e9e en haut alors que la vente est conclue ?</h2>'
     +'<p>\u00c7a arrive si la promesse a \u00e9t\u00e9 saisie apr\u00e8s la conclusion (ou conclue avec une ancienne version). Utilise <strong>\u2630 Actions &rarr; \ud83d\uddc4 Vendu</strong> sur la promesse : choisis la vente conclue correspondante, et la promesse descend dans Archiv\u00e9es, li\u00e9e \u00e0 la vente, avec le badge \ud83d\udc64 pos\u00e9 sur la vente.</p>'
@@ -6950,11 +6952,102 @@ function _tplAttachCount(tplId){var t=_tplFind(tplId);return (t&&t.attachments)?
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){var o=document.getElementById('pj-modal-ov');if(o&&o.classList.contains('on'))closePJModal();}});
 })();
 
-function transferToConclus(fromTab,id){
+// ── [COND-2] La promesse RETENUE à la conclusion d'une vente ─────────────────────────────
+// Une inscription peut porter plusieurs promesses reçues. La vente conclue ne garde qu'UNE
+// promesse : son acheteur, son notaire. Les autres sont archivées « Non retenue ».
+// Promesses reçues rattachées à la vente (les fiches liées à l'inscription comprises).
+function _promessesDeLaVente(v){
+  if(!v)return [];
+  var ids=[v.id];
+  if(v.linkId)(db.v||[]).forEach(function(x){if(x.linkId===v.linkId&&ids.indexOf(x.id)===-1)ids.push(x.id);});
+  return (db.pa||[]).filter(function(p){return p.propertyId&&ids.indexOf(p.propertyId)!==-1;});
+}
+// La règle. Rend {retenue, demander, presel}.
+//  • une seule promesse → elle, quel que soit son statut ;
+//  • plusieurs, exactement une « Acceptée » → elle ;
+//  • plusieurs, aucune ou plusieurs « Acceptée » → on demande ;
+//  • conclusion lancée depuis la ligne d'une promesse (cliqueeId) → elle, sauf si une AUTRE est
+//    « Acceptée » : on demande, la promesse cliquée présélectionnée.
+function _promesseRetenue(list,cliqueeId){
+  if(!list||!list.length)return {retenue:null,demander:false,presel:''};
+  var acc=list.filter(function(p){return p.statutPa==='Acceptée';});
+  if(cliqueeId){
+    var cl=list.filter(function(p){return p.id===cliqueeId;})[0];
+    if(cl){
+      var autres=acc.filter(function(p){return p.id!==cliqueeId;});
+      return autres.length?{retenue:null,demander:true,presel:cliqueeId}:{retenue:cl,demander:false,presel:''};
+    }
+  }
+  if(list.length===1)return {retenue:list[0],demander:false,presel:''};
+  if(acc.length===1)return {retenue:acc[0],demander:false,presel:''};
+  return {retenue:null,demander:true,presel:''};
+}
+// Valeur d'un rendez-vous de notaire, en clair, pour la ligne de notes.
+function _c2RdvTxt(val){
+  if(val==='done')return 'fait';
+  var s=String(val||'');
+  if(/^\d{4}-\d{2}-\d{2}/.test(s))return fd(s)+(s.length>=16&&s[10]==='T'?' à '+s.slice(11,16):'');
+  return s;
+}
+function _c2SupprEvt(evtId){
+  if(evtId&&window.electronAPI){try{_calDeleteEvent({eventId:evtId}).catch(function(){});}catch(e){}}
+}
+// Fenêtre « Quelle promesse a été acceptée ? ». « Annuler », Échap ou un clic à côté : rien
+// n'est conclu, rien n'est modifié (aucune écriture avant onPick).
+function _pickPromesseRetenue(v,list,presel,onPick){
+  var ov=document.createElement('div');ov.id='c2-pick-ov';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)';
+  var box=document.createElement('div');box.style.cssText='background:#fff;border-radius:16px;padding:22px;width:min(560px,92vw);max-height:78vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)';
+  var choisi=presel||'';
+  var h='<div style="font-size:15px;font-weight:700;color:#0F172A;margin-bottom:4px">Quelle promesse a été acceptée ?</div>'
+    +'<div style="font-size:12px;color:#64748B;margin-bottom:14px">La vente de <strong>'+esc(v.adresse||'(sans adresse)')+'</strong> a '+list.length+' promesses. Choisis celle qui a été acceptée : la vente portera son acheteur et son notaire. Les autres seront archivées « Non retenue ».</div>';
+  list.forEach(function(p){
+    var c=_courtierById(p.courtierId);
+    h+='<button data-id="'+esc(p.id)+'" class="c2-pick" style="display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border:1.5px solid #E2E8F0;border-radius:8px;background:#F8FAFC;cursor:pointer;font-family:inherit">'
+      +'<div style="font-weight:700;font-size:13px;color:#0F172A">'+esc(((p.prenom||'')+' '+(p.nom||'')).trim()||'(sans nom)')+' <span class="badge bbl" style="font-weight:600;margin-left:6px">'+esc(p.statutPa||'—')+'</span></div>'
+      +'<div style="font-size:12px;color:#475569">'+(c?'Courtier : '+esc(_courtierFullName(c)):'Non représenté')+'</div>'
+      +'</button>';
+  });
+  h+='<div style="text-align:right;margin-top:8px;display:flex;gap:8px;justify-content:flex-end">'
+    +'<button id="c2-pick-cancel" style="padding:8px 20px;background:none;border:1.5px solid #CBD5E1;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:#6B7280">Annuler</button>'
+    +'<button id="c2-pick-ok" style="padding:8px 20px;background:#0FBFAB;border:1.5px solid #0FBFAB;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;color:#fff">Conclure la vente</button></div>';
+  box.innerHTML=h;ov.appendChild(box);document.body.appendChild(ov);
+  var okBtn=box.querySelector('#c2-pick-ok');
+  function peindre(){
+    box.querySelectorAll('.c2-pick').forEach(function(b){
+      var on=(b.getAttribute('data-id')===choisi);
+      b.style.borderColor=on?'#0FBFAB':'#E2E8F0';b.style.background=on?'#ECFDF5':'#F8FAFC';
+      b.setAttribute('aria-pressed',on?'true':'false');
+    });
+    okBtn.disabled=!choisi;okBtn.style.opacity=choisi?'1':'.45';okBtn.style.cursor=choisi?'pointer':'not-allowed';
+  }
+  function fermer(){document.removeEventListener('keydown',surTouche,true);if(ov.parentNode)document.body.removeChild(ov);}
+  function surTouche(e){if(e.key==='Escape'){e.stopPropagation();fermer();}}
+  document.addEventListener('keydown',surTouche,true);
+  ov.onclick=function(e){if(e.target===ov)fermer();};
+  box.querySelector('#c2-pick-cancel').onclick=fermer;
+  box.querySelectorAll('.c2-pick').forEach(function(b){b.onclick=function(){choisi=b.getAttribute('data-id');peindre();};});
+  okBtn.onclick=function(){if(!choisi)return;var id=choisi;fermer();onPick(id);};
+  peindre();
+}
+
+function transferToConclus(fromTab,id,opts){
   var rec=null;for(var i=0;i<db[fromTab].length;i++){if(db[fromTab][i].id===id){rec=db[fromTab][i];break;}}if(!rec)return;
   // Étape 33 — un dossier REÇU d'un collègue se conclut chez son PROPRIÉTAIRE :
   // la conclusion voyagera automatiquement (ta ligne passera dans tes Conclus avec ta part).
   if(rec._ownerDev&&rec._ownerDev!==_syncDeviceId()){toast('⚠ Ce dossier appartient à ton/ta collègue — c\'est lui/elle qui le conclut. Ta part arrivera automatiquement dans tes Conclus.');return;}
+  // [COND-2] Vente : quelle promesse est retenue ? Décidé AVANT toute écriture — si la fenêtre
+  // de choix s'ouvre, on sort ; le choix rappelle cette fonction avec retenueId.
+  var _paRetenue=null,_paVente=[];
+  if(fromTab==='v'){
+    _paVente=_promessesDeLaVente(rec);
+    var _c2Choix=(opts&&opts.retenueId)?_paVente.filter(function(p){return p.id===opts.retenueId;})[0]:null;
+    if(_c2Choix)_paRetenue=_c2Choix;
+    else{
+      var _c2R=_promesseRetenue(_paVente,opts&&opts.cliqueeId);
+      if(_c2R.demander){_pickPromesseRetenue(rec,_paVente,_c2R.presel,function(paId){transferToConclus(fromTab,id,{retenueId:paId});});return;}
+      _paRetenue=_c2R.retenue;
+    }
+  }
   var targetTab=(fromTab==="a"||fromTab==="pa")?"ac":"vc";
   // C3/J2 — le delta annoncé est MESURÉ, pas recalculé à la main : on relève « en attente notaire »
   // avant et après la bascule, et on annonce la différence. Impossible de diverger du Dashboard, et
@@ -6983,13 +7076,32 @@ function transferToConclus(fromTab,id){
     baseEntry.notaire=r.notaire||"";        // date/heure du RDV notaire (peut déjà être remplie)
     baseEntry.notaireId=r.notaireId||"";    // notaire choisi dans la banque
     baseEntry.dateNotaire="";               // date d'archivage (posée seulement à l'action "Notarié")
-    // Double représentation : capturer le nom de l'acheteur si présent
-    if(fromTab==="v"||fromTab==="pa-en-vente"){
-      var acheteurPA=(db.pa||[]).find(function(p){return p.propertyId===r.id;});
-      if(acheteurPA){
-        baseEntry.acheteurNom=(acheteurPA.prenom||"")+" "+(acheteurPA.nom||"");
-        baseEntry.acheteurId=acheteurPA.id;
+    // [COND-2] La promesse RETENUE donne l'acheteur et, quand elle en a un, le notaire.
+    // Notaire : promesse d'abord, inscription sinon. S'ils diffèrent, la promesse l'emporte et
+    // l'autre valeur est écrite dans les notes de la vente (rien n'est perdu).
+    // Agenda : UN SEUL événement suit la vente — celui du côté qui l'emporte ; l'autre est supprimé.
+    // Si le côté qui l'emporte n'a pas d'événement, celui de l'autre côté suit et il est remis à
+    // la bonne date. L'événement repris d'une promesse est remis au nom de la vente.
+    var _evtNot=r._evt_notaire||"",_evtMaj=false;
+    if(_paRetenue&&_paRetenue.propertyId===r.id){
+      var _P=_paRetenue,_c2L=[];
+      baseEntry.acheteurNom=(_P.prenom||"")+" "+(_P.nom||"");
+      baseEntry.acheteurId=_P.id;
+      var _dP=_P.notaire||"",_dV=r.notaire||"",_eP=_P._evt_notaire||"",_eV=r._evt_notaire||"";
+      if(_dP){
+        baseEntry.notaire=_dP;
+        if(_dV&&_dV!==_dP)_c2L.push('rendez-vous '+_c2RdvTxt(_dV));
+        if(_eP){_evtNot=_eP;if(_eV&&_eV!==_eP)_c2SupprEvt(_eV);_evtMaj=true;}
+        else{_evtNot=_eV;_evtMaj=!!_eV&&_dV!==_dP;}
+      }else if(_eP){
+        _c2SupprEvt(_eP); // événement sans date sur la promesse : sans objet
       }
+      var _nP=_notaireById(_P.notaireId),_nV=_notaireById(r.notaireId);
+      if(_nP){
+        baseEntry.notaireId=_P.notaireId;
+        if(_nV&&r.notaireId!==_P.notaireId)_c2L.push('notaire '+_notaireFullName(_nV));
+      }
+      if(_c2L.length)baseEntry.notes=(baseEntry.notes?baseEntry.notes+'\n':'')+'[Conclusion] Saisi sur l\'inscription, non retenu : '+_c2L.join(' ; ')+'. Le notaire de la promesse a été gardé.';
     }
     if(fromTab==="a"||fromTab==="pa"){
       baseEntry.montant=r.montant||"";
@@ -7020,8 +7132,10 @@ function transferToConclus(fromTab,id){
     });
     // Notaire — TOUJOURS transférer (RDV de signature à venir) : une future modif de la date notaire
     // sur la fiche conclue met à jour le MÊME événement (plus de doublon).
-    if(r._evt_notaire)baseEntry._evt_notaire=r._evt_notaire;
+    if(_evtNot)baseEntry._evt_notaire=_evtNot;
     db[targetTab].push(baseEntry);
+    // [COND-2] événement repris de l'autre côté ou d'une promesse : remis, sans toast, à la date et au nom de la vente
+    if(_evtMaj&&_evtNot&&window.electronAPI){try{var _c2D=_gcalDates(baseEntry.notaire,'notaire');if(_c2D)_calUpdateEvent({eventId:_evtNot,title:_gcalTitle(baseEntry,'notaire'),description:_gcalDescription(baseEntry),startISO:_c2D.startISO,endISO:_c2D.endISO,color:_gcalColor('vc'),location:_gcalLocation(baseEntry,'notaire')}).then(function(u){if(u&&u.ok&&u.eventId&&u.eventId!==baseEntry._evt_notaire){baseEntry._evt_notaire=u.eventId;sdb();}}).catch(function(){});}catch(e){}}
     noms.push(r.prenom+" "+r.nom);
   });
   var idsToRemove=toTransfer.map(function(r){return r.id;});
@@ -7034,7 +7148,10 @@ function transferToConclus(fromTab,id){
     toTransfer.forEach(function(vendeur){
       var paCorrespondantes=(db.pa||[]).filter(function(p){return p.propertyId===vendeur.id;});
       paCorrespondantes.forEach(function(pa){
-        var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:"Acceptée",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",viFait:!!pa.viFait,cvanRemis:!!pa.cvanRemis,dateConclusion:dateConc,linkedToActeNom:((vendeur.prenom||"")+" "+(vendeur.nom||"")).trim()||"(sans nom)"};
+        // [COND-2] une seule promesse est retenue ; les autres sont archivées « Non retenue »
+        // (valeur d'archive seulement : elle n'entre pas dans STATUT_PA).
+        var _c2Ret=(!_paRetenue||pa.id===_paRetenue.id);
+        var archEntry={id:pa.id,prenom:pa.prenom,nom:pa.nom,statutPa:_c2Ret?"Acceptée":"Non retenue",telephone:pa.telephone,courriel:pa.courriel,adresse:pa.adresse||"",noCentris:pa.noCentris||pa.centris||"",montant:pa.montant||"",commission:pa.commission||"",notes:pa.notes||"",viFait:!!pa.viFait,cvanRemis:!!pa.cvanRemis,dateConclusion:dateConc,linkedToActeNom:((vendeur.prenom||"")+" "+(vendeur.nom||"")).trim()||"(sans nom)"};
         // COR-1/§F5-A — c'était LE SEUL chemin de disparition de fiche qui ne nettoyait aucun
         // événement : archEntry est énumérée champ par champ, donc sans les _evt_*, et rien
         // n'appelait _calDeleteEvent. Les rappels de la promesse restaient dans l'agenda du courtier
@@ -7044,7 +7161,7 @@ function transferToConclus(fromTab,id){
         // → on garde son id sur l'archive plutôt que de réécrire le passé. Le notaire suit toujours :
         // la signature, elle, aura bien lieu.
         (GCAL_FIELDS_BY_TAB['pa']||[]).forEach(function(champ){
-          if(champ==='notaire')return;
+          if(champ==='notaire'&&_c2Ret)return; // [COND-2] la retenue : son rendez-vous a suivi la vente
           var k='_evt_'+champ;
           if(!pa[k])return;
           var dOnly=String(pa[champ]||"").slice(0,10);
@@ -7055,7 +7172,7 @@ function transferToConclus(fromTab,id){
             archEntry[k]=pa[k];
           }
         });
-        if(pa._evt_notaire)archEntry._evt_notaire=pa._evt_notaire;
+        // [COND-2] plus de _evt_notaire recopié ici : la vente porte le seul événement de notaire.
         db.archpa.push(archEntry);
         db.pa=(db.pa||[]).filter(function(x){return x.id!==pa.id;});
       });
@@ -7066,6 +7183,7 @@ function transferToConclus(fromTab,id){
   // d'utile. La 2e est le seul endroit de la s\u00e9quence o\u00f9 nommer le pipeline est exact \u2014 et elle
   // enseigne au passage le workflow notaire de la 0.3.35 : conclu \u2260 encaiss\u00e9.
   var _dest="\u2713 "+noms.join(" + ")+" \u2192 "+(targetTab==="ac"?"Acheteurs conclus":"Vendeurs conclus");
+  if(_paRetenue&&_paVente.length>1){var _c2N=_paVente.length-1;_dest+='\nPromesse retenue : '+((_paRetenue.prenom||'')+' '+(_paRetenue.nom||'')).trim()+' \u2014 '+_c2N+(_c2N>1?' autres archivées':' autre archivée')+' « Non retenue »';}
   var _delta=_dashEnAttenteNotaire(_anJ2).comm-_attAvant;
   var _recRef=toTransfer[0];
   if(_heroCommMasque()||_delta>0){
@@ -7094,8 +7212,11 @@ function _paevConclure(paId){
   if(pa.propertyId){
     var v=_vById(pa.propertyId);
     if(v){
+      // [COND-2] la promesse cliquée est la retenue, sauf si une AUTRE est « Acceptée » : la fenêtre
+      // de choix s'ouvre alors (promesse cliquée présélectionnée) et tient lieu de confirmation.
+      if(_promesseRetenue(_promessesDeLaVente(v),paId).demander){transferToConclus('v',v.id,{cliqueeId:paId});return;}
       if(confirm('Conclure la VENTE de « '+(v.adresse||'(sans adresse)')+' » ?\n\nLa fiche passera dans Ventes conclues, et cette promesse sera archivée et liée automatiquement (badge 👤).'))
-        transferToConclus('v',v.id);
+        transferToConclus('v',v.id,{retenueId:paId});
       return;
     }
     // Propriété absente de En vente = déjà vendue → association manuelle

@@ -172,6 +172,22 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Statuts PA : liste à jour, _migrerStatutPa suit les ' + appels + ' appel(s) de _migrerPrequal ; restauration : 3 migrations rejouées avant sdb()');
 })();
 
+// ── 3e. Conclusion d'une vente : l'acheteur vient de la promesse RETENUE ([COND-2]) ──
+// Une inscription peut porter plusieurs promesses reçues. Reprendre « la première promesse trouvée »
+// pour la propriété donnait à la vente le mauvais acheteur et archivait toutes les promesses « Acceptée ».
+(() => {
+  const m = /function transferToConclus\s*\([^)]*\)\s*\{[\s\S]*?\n\}/.exec(html);
+  if (!m) { fail('Conclusion : fonction transferToConclus introuvable'); return; }
+  const corps = m[0];
+  if (/\.find\(\s*function\s*\(\s*p\s*\)\s*\{\s*return\s+p\.propertyId\s*===\s*r\.id/.test(corps) || /acheteurPA/.test(corps)) { fail('Conclusion : transferToConclus reprend l\'acheteur par la « première promesse trouvée » (db.pa.find sur propertyId)'); return; }
+  if (!/_promesseRetenue\s*\(/.test(corps) || !/function _promesseRetenue\s*\(/.test(html)) { fail('Conclusion : transferToConclus n\'applique plus la règle de la promesse retenue (_promesseRetenue)'); return; }
+  if (!/baseEntry\.acheteurId\s*=\s*_P\.id/.test(corps)) { fail('Conclusion : l\'acheteur de la vente ne vient plus de la promesse retenue'); return; }
+  if (!/"Non retenue"/.test(corps)) { fail('Conclusion : les promesses non retenues ne sont plus archivées « Non retenue »'); return; }
+  const st = /var STATUT_PA\s*=\s*\[([^\]]*)\]/.exec(html);
+  if (st && /Non retenue/.test(st[1])) { fail('Conclusion : « Non retenue » ne doit pas entrer dans STATUT_PA (statut d\'archive seulement)'); return; }
+  ok('Conclusion : acheteur et notaire pris sur la promesse retenue ; autres promesses archivées « Non retenue »');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
