@@ -2711,7 +2711,7 @@ var COLS = {
     {lbl:"Courriel",f:"courriel",t:"text",w:160,cls:"mu"},
     {lbl:"Date réf.",f:"dateReference",t:"date",w:100},
     {lbl:"Relance prévue",f:"dateRelance",t:"date",w:110},
-    {lbl:"Rétrib. coll. ($)",f:"commissionCollegue",t:"number",w:110},
+    {lbl:"Rétrib. collègue ($)",f:"commissionCollegue",t:"number",w:145},
     {lbl:"% réf.",f:"pctReference",t:"number",w:70,u:"%"},
     {lbl:"Ma rétrib. ($)",f:"commissionSophie",t:"number",w:120},
     {lbl:"Notes",f:"notes",t:"text",w:140,cls:"nc"},
@@ -2723,7 +2723,7 @@ var COLS = {
     {lbl:"Collègue",f:"courtierId",t:"courtier",w:160,cls:"mu"},
     {lbl:"Adresse propriété",f:"adresse",t:"text",w:180,cls:"mu"},
     {lbl:"Date conclusion",f:"dateConclusion",t:"date",w:120},
-    {lbl:"Rétrib. coll. ($)",f:"commissionCollegue",t:"number",w:110},
+    {lbl:"Rétrib. collègue ($)",f:"commissionCollegue",t:"number",w:145},
     {lbl:"% réf.",f:"pctReference",t:"number",w:70,u:"%"},
     {lbl:"Ma rétrib. ($)",f:"commissionSophie",t:"number",w:120},
     {lbl:"Notes",f:"notes",t:"text",w:140,cls:"nc"},
@@ -2987,7 +2987,7 @@ ST['pa-en-vente'] = {c1:3, d1:1, c2:2, d2:-1};
 // Sans infobulle faute de forme longue existante : Taxes scol., Taxes mun., Rôle éval.
 var COL_TIPS = {
   mls:"Fiche descriptive Centris",
-  declVend:"Déclaration du vendeur",
+  declVend:"Déclarations du vendeur",
   cca:"Contrat de courtage achat",
   evalVM:"Analyse comparative de marché",
   consSec:"Consentement aux fins secondaires",
@@ -3001,7 +3001,7 @@ var COL_TIPS = {
   certifLoc:"Certificat de localisation",    // tuto des inscriptions
   statutPa:"Statut de la promesse — CP : contre-proposition", // [TERM-2b]
   // [TERM-2a] Rétribution (terme de la LCI et des formulaires OACIQ) sur les en-têtes abrégés
-  commission:"Rétribution",
+  commission:"Ta rétribution (%)", // [TERM-2c] = libellé du micro-éditeur du même champ
   commissionCollegue:"Rétribution du collègue",
   commissionSophie:"Ma rétribution",
   commTot:"Rétribution totale",
@@ -4313,6 +4313,7 @@ function sdb(){
   _dbDirty=true;scheduleAutoSave();
 }
 function sthr(){try{localStorage.setItem("crmprothr",JSON.stringify(THR));}catch(e){}}
+var CW_MIN_DEFAUT={fosseSept:1,assurImm:1,commTot:1,commAutre:1,commissionCollegue:1}; // [TERM-2c]
 function getCW(tab){try{var x=localStorage.getItem("crmprocw"+tab);if(x){var ws=JSON.parse(x);if(ws.length===COLS[tab].length){
   // Force la largeur de certaines colonnes \u00e0 la valeur d\u00e9finie dans COLS (\u00e9vite que les anciens caches \u00e9crasent les ajustements UI)
   // - action : boutons multiples, doit refl\u00e9ter ajouts r\u00e9cents
@@ -4322,6 +4323,10 @@ function getCW(tab){try{var x=localStorage.getItem("crmprocw"+tab);if(x){var ws=
   // - mls : [L25-1] « MLS » devenu « Fiche » passe de 44 à 56 px — les 44 px enregistrés par les postes
   //   tronqueraient l’en-tête ; même remède que prequal (PQ-1), ré-entrant par construction
   for(var i=0;i<COLS[tab].length;i++){if(COLS[tab][i].t==="action"||COLS[tab][i].t==="pills"||COLS[tab][i].f==="prequal"||COLS[tab][i].f==="alerte"||COLS[tab][i].f==="mls")ws[i]=COLS[tab][i].w;}
+  // [TERM-2c] En-têtes allongés en 0.3.56 : la largeur rendue n'est jamais INFÉRIEURE à la largeur par
+  // défaut (minimum, pas valeur forcée : le client peut toujours élargir). Les préférences enregistrées
+  // ne sont pas réécrites — seul le rendu est relevé.
+  for(var j=0;j<COLS[tab].length;j++){if(CW_MIN_DEFAUT[COLS[tab][j].f]&&!(ws[j]>=COLS[tab][j].w))ws[j]=COLS[tab][j].w;}
   return ws;
 }}}catch(e){}return COLS[tab].map(function(c){return c.w;});}
 function saveCW(tab,ws){try{localStorage.setItem("crmprocw"+tab,JSON.stringify(ws));}catch(e){}}
@@ -5083,7 +5088,7 @@ function renderTab(tab){
   var cols=COLS[tab];
   // [PR-1] Le texte nomme le geste qui existe SUR CET ONGLET : paev a son propre bouton, pas
   // le « + Ajouter » global (masqué par paev-mode). Ailleurs, inchangé au caractère près.
-  if(!data.length){var _vide=(tab==='pa-en-vente')?'Aucune promesse re&ccedil;ue &mdash; clique sur + Promesse re&ccedil;ue':'Aucun enregistrement &mdash; cliquez sur + Ajouter';
+  if(!data.length){var _vide=(tab==='pa-en-vente')?'Aucune promesse re&ccedil;ue &mdash; clique sur + Promesse re&ccedil;ue':'Aucun enregistrement &mdash; clique sur + Ajouter';
     tbEl.innerHTML='<tr><td colspan="'+cols.length+'" style="padding:24px;color:#9CA3AF;font-style:italic;text-align:center">'+_vide+'</td></tr>';return;}
   var h="";
   for(var i=0;i<data.length;i++){
@@ -5496,7 +5501,7 @@ var TUTORIELS=[
     +'<p>Les trois gestes sont annulables avec <span class="aide-kbd">Ctrl</span> + <span class="aide-kbd">Z</span>, la trace des notes comprise. Tu retrouves aussi \u00ab Tomb\u00e9e \u00bb dans le menu de la case <strong>\u00c9ch\u00e9ance PA</strong>, dans Mes inscriptions.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Surveille la carte \u00ab Promesses \u00e0 suivre \u00bb et les conditions \u00e0 \u00e9ch\u00e9ance sur l\u2019Accueil : ce sont tes dates critiques \u00e0 ne pas manquer.</div></div>'},
   {sec:'En vente', num:12, titre:'Cr\u00e9er et g\u00e9rer une inscription', html:
-    '<p>Une <strong>inscription</strong>, c\u2019est une propri\u00e9t\u00e9 que tu as sous contrat de courtage vente. La section <strong>Mes inscriptions</strong> centralise tout le suivi de l\u2019inscription.</p>'
+    '<p>Une <strong>inscription</strong>, c\u2019est une propri\u00e9t\u00e9 que tu as sous CCVE (contrat de courtage exclusif \u2013 vente). La section <strong>Mes inscriptions</strong> centralise tout le suivi de l\u2019inscription.</p>'
     +'<h2>Cr\u00e9er l\u2019inscription</h2>'
     +'<p>Clique <strong>+ Ajouter</strong> et saisis le vendeur, l\u2019adresse, le n\u00b0 Centris et les d\u00e9tails. Dans <strong>No. Centris</strong> tu peux <strong>coller le lien Centris complet</strong> : le num\u00e9ro en est extrait automatiquement, dans le formulaire comme dans la colonne. Tu peux promouvoir un prospect vendeur en inscription via son menu Actions.</p>'
     +'<h2>La check-list de l\u2019inscription</h2>'
@@ -5525,12 +5530,12 @@ var TUTORIELS=[
   {sec:'En vente', num:14, titre:'Les promesses re\u00e7ues / acheteur non repr\u00e9sent\u00e9', html:
     '<p>Les <strong>Promesses re\u00e7ues</strong> sont les promesses d\u2019achat pr\u00e9sent\u00e9es sur tes inscriptions. C\u2019est le pendant \u00ab c\u00f4t\u00e9 vente \u00bb des promesses en cours.</p>'
     +'<p>Une promesse arrive sans que tu aies eu de demande avant ? Le bouton <strong>+ Promesse re\u00e7ue</strong>, en haut de la page, la cr\u00e9e directement : il te demande d\u2019abord <strong>sur quelle de tes propri\u00e9t\u00e9s</strong> elle porte, puis les coordonn\u00e9es de l\u2019acheteur. Tu n\u2019as plus \u00e0 inventer une demande pour y arriver.</p>'
-    +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il pr\u00e9sente une promesse sur une de TES inscriptions, il devient un <strong>acheteur non repr\u00e9sent\u00e9</strong> : depuis sa fiche, <strong>\u2630 Actions &rarr; \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
+    +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il pr\u00e9sente une promesse sur une de TES inscriptions, il devient un <strong>acheteur non repr\u00e9sent\u00e9</strong> : depuis sa fiche, <strong>\u2630 Actions \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
     +'<p>Si jamais la transaction ne fonctionne pas, <strong>\u2630 Actions &rarr; \u21a9 Ramener dans Mes acheteurs</strong> lui rend sa place exactement comme elle \u00e9tait \u2014 pr\u00e9qualification, budget, int\u00e9r\u00eats, tout. Rien de ce que tu avais saisi sur lui n\u2019est perdu en chemin.</p>'
     +'<h2>Qui repr\u00e9sente l\u2019acheteur ?</h2>'
     +'<p>La colonne <strong>Repr\u00e9sentation</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
-    +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge mauve) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN).</li>'
+    +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge \u00ab Non repr\u00e9sent\u00e9 \u00bb) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN).</li>'
     +'<li><strong>Courtier collaborateur</strong> (badge bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ta banque de courtiers.</li>'
     +'</ul>'
     +'<h2>Le suivi</h2>'
@@ -5581,7 +5586,7 @@ var TUTORIELS=[
     +'<p>Dans <strong>Courtiers</strong>, clique <strong>+ Nouveau courtier</strong> et saisis nom, agence, t\u00e9l\u00e9phone, courriel.</p>'
     +'<h2>O\u00f9 il sert</h2>'
     +'<ul>'
-    +'<li>Colonne <strong>Courtier inscripteur</strong> des promesses en cours.</li>'
+    +'<li>Colonne <strong>Courtier</strong> des promesses en cours.</li>'
     +'<li>Colonne <strong>Repr\u00e9sentation</strong> des promesses re\u00e7ues (collaborateur).</li>'
     +'<li>Sur les <strong>demandes re\u00e7ues</strong> et les <strong>int\u00e9r\u00eats acheteurs</strong>.</li>'
     +'</ul>'
@@ -5744,8 +5749,8 @@ var TUTORIELS=[
     +'<p>Le <strong>n\u00b0 Centris</strong> de la propri\u00e9t\u00e9 est conserv\u00e9 : tu le retrouves (cliquable) dans les onglets <strong>Achats conclus</strong> et <strong>Ventes conclues</strong>.</p>'
     +'<h2>Suivre l\u2019argent re\u00e7u</h2>'
     +'<p>La case <strong>Pay\u00e9</strong> (dans Conclus et Notari\u00e9s) te permet de cocher quand la r\u00e9tribution est <strong>r\u00e9ellement encaiss\u00e9e</strong>. Le tableau de bord, lui, continue de compter selon la date notari\u00e9e.</p>'
-    +'<h2>Acheteur non repr\u00e9sent\u00e9 : qui \u00e9tait l\u2019acheteur ?</h2>'
-    +'<p>Si une promesse re\u00e7ue \u00e9tait sur la propri\u00e9t\u00e9 (acheteur non repr\u00e9sent\u00e9), elle est <strong>archiv\u00e9e automatiquement</strong> \u00e0 la conclusion : elle descend dans la section <strong>Archiv\u00e9es</strong> au bas de Promesses re\u00e7ues. Dans <strong>Ventes conclues</strong>, la colonne <strong>Acheteur</strong> montre un badge \ud83d\udc64 \u2014 clique-le pour retrouver instantan\u00e9ment la promesse de l\u2019acheteur (elle se surligne en jaune).</p>'
+    +'<h2>Vente conclue : retrouver l\u2019acheteur</h2>'
+    +'<p>Si une promesse re\u00e7ue \u00e9tait sur la propri\u00e9t\u00e9, elle est <strong>archiv\u00e9e automatiquement</strong> \u00e0 la conclusion : elle descend dans la section <strong>Archiv\u00e9es</strong> au bas de Promesses re\u00e7ues. Dans <strong>Ventes conclues</strong>, la colonne <strong>Acheteur</strong> montre un badge \ud83d\udc64 \u2014 clique-le pour retrouver instantan\u00e9ment la promesse de l\u2019acheteur (elle se surligne en jaune).</p>'
     +'<h2>Et le notaire ?</h2>'
     +'<p>Tant que le notaire n\u2019a pas sign\u00e9, le dossier reste dans <strong>Conclus</strong> et sa r\u00e9tribution appara\u00eet dans le bloc \u00ab \u23f3 En attente notaire \u00bb du tableau de bord. Quand c\u2019est notari\u00e9, <strong>\u2630 Actions \u2192 \u2705 Notari\u00e9</strong> le descend dans la section <strong>Notari\u00e9s</strong> et l\u2019ajoute \u00e0 ton \u00ab Encaiss\u00e9 \u00bb.</p>'
     +'<p>Clic par erreur ? Dans la section <strong>Notari\u00e9s</strong>, <strong>\u2630 Actions \u2192 \u21a9 Renvoyer dans Conclus</strong> annule le geste : le dossier revient en attente notaire et sa r\u00e9tribution quitte l\u2019\u00ab Encaiss\u00e9 \u00bb. Rien d\u2019autre ne bouge \u2014 notaire, case Pay\u00e9 et pancartes suivent la fiche, et le prochain \u00ab Notari\u00e9 \u00bb reprendra la bonne date.</p>'
@@ -5788,8 +5793,8 @@ var TUTORIELS=[
     +'<p>En haut de l\u2019\u00e9cran : <strong>\u00c0 jour</strong> (vert), <strong>Synchronisation\u2026</strong> (bleu), ou <strong>Hors ligne</strong> (orange \u2014 tes changements sont en s\u00e9curit\u00e9 sur ton poste et repartiront d\u00e8s le retour de la connexion).</p>'
     +'<h2>Le profil du poste</h2>'
     +'<p>Au m\u00eame endroit, choisis le <strong>profil de ce poste</strong> : <strong>Courtier</strong> (acc\u00e8s complet) ou <strong>Adjointe</strong> \u2014 ce dernier masque l\u2019onglet <strong>Tableau de bord</strong> (r\u00e9tributions). Le passage au profil Adjointe se verrouille avec un <strong>code courtier</strong> (4 \u00e0 8 chiffres) : sans ce code, impossible de r\u00e9afficher le tableau de bord sur ce poste. Ne perds pas ton code \u2014 il est propre \u00e0 chaque poste.</p>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Le d\u00e9lai de propagation d\u00e9pend de OneDrive/Dropbox (quelques secondes \u00e0 quelques minutes). \u00c9vitez de modifier exactement la <em>m\u00eame fiche</em> au <em>m\u00eame moment</em> : sur un champ identique, la version la plus r\u00e9cente l\u2019emporte.</div></div>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Vos donn\u00e9es ne quittent jamais votre nuage personnel : aucun serveur TRI-ANGLE, fonctionne hors ligne, et chaque poste garde toujours sa copie compl\u00e8te.</div></div>'},
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Le d\u00e9lai de propagation d\u00e9pend de OneDrive/Dropbox (quelques secondes \u00e0 quelques minutes). \u00c9vite de modifier exactement la <em>m\u00eame fiche</em> au <em>m\u00eame moment</em> : sur un champ identique, la version la plus r\u00e9cente l\u2019emporte.</div></div>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Tes donn\u00e9es ne quittent jamais ton nuage personnel : aucun serveur TRI-ANGLE, fonctionne hors ligne, et chaque poste garde toujours sa copie compl\u00e8te.</div></div>'},
   {sec:'Syst\u00e8me', num:35, titre:'Collaboration : partager un dossier avec un coll\u00e8gue \u2014 b\u00eata', html:
     '<p>La <strong>Collaboration</strong> permet de confier un <strong>dossier pr\u00e9cis</strong> (une fiche de Mes acheteurs, Promesses en cours ou Mes inscriptions) \u00e0 un courtier ou une courti\u00e8re de ton \u00e9quipe \u2014 sans jamais exposer tes r\u00e9tributions.</p>'
     +'<h2>Mise en place (une fois par \u00e9quipe)</h2>'
@@ -6358,6 +6363,9 @@ function renderAccueil(){
     }
     var p=item.rec;
     var isDouble=item.type==='double';
+    // [TERM-2c] Promesse reçue : « Non représenté » SEULEMENT si la représentation est vide (courtierId) ;
+    // avec un courtier collaborateur assigné, libellé neutre. Promesse en cours : « Acheteur ».
+    var _lblPa=isDouble?(p.courtierId?'Promesse reçue':'Non représenté'):'Acheteur';
     var who=((p.prenom||'')+' '+(p.nom||'')).trim()||'(sans nom)';
     var addr2='';
     if(isDouble){var vp=_vById(p.propertyId);addr2=vp?(vp.adresse||'(adresse à compléter)'):'(propriété supprimée)';}
@@ -6370,7 +6378,7 @@ function renderAccueil(){
       return '<div class="acc-row urgent has-choix" onclick="doEdit(\''+(isDouble?'pa-en-vente':'pa')+'\',\''+p.id+'\')">'
         +'<div class="acc-row-icon">&#10071;</div>'
         +'<div class="acc-row-main">'+esc(who+' — '+addr2)
-          +'<div class="acc-row-sub">'+esc((isDouble?'Non représenté':'Acheteur')+' — échéance du '+fd(p.paEcheance))+'</div>'
+          +'<div class="acc-row-sub">'+esc(_lblPa+' — échéance du '+fd(p.paEcheance))+'</div>'
         +'</div>'
         +'<div class="acc-row-badge acc-badge-late">'+_jp+'j retard</div>'
         +'<div class="acc-choix" onclick="event.stopPropagation()">'
@@ -6389,8 +6397,8 @@ function renderAccueil(){
       tab:isDouble?'pa-en-vente':'pa',id:p.id,
       icon:'&#128196;',
       main:who+' — '+addr2,
-      sub:_ech?((isDouble?'Non représenté':'Acheteur')+' — échéance du '+fd(_ech)):'',
-      badge:_jj===0?"Aujourd'hui":(isDouble?'Non représenté':'Acheteur'),
+      sub:_ech?(_lblPa+' — échéance du '+fd(_ech)):'',
+      badge:_jj===0?"Aujourd'hui":_lblPa,
       badgeCls:_jj===0?'acc-badge-urgent':(isDouble?'acc-badge-warn':'acc-badge-urgent')
     });
   };
@@ -12523,7 +12531,7 @@ function formForTab(tab,e){
       +'<div class="fsec">Calcul de la rétribution</div>'
       +'<div class="g2"><div class="fg"><label>R\u00e9tribution coll\u00e8gue ($) <span style="font-size:10px;color:#94A3B8">(optionnel)</span></label><input type="number" id="fcommcol" value="'+esc(e.commissionCollegue||"")+'" oninput="_refCalcSophie()"></div>'
       +'<div class="fg"><label>% r\u00e9f\u00e9rence (d\u00e9faut 25%)</label><input type="number" step="0.01" id="fpctref" value="'+esc(e.pctReference||"25")+'" oninput="_refCalcSophie()"></div></div>'
-      +'<div class="fg"><label>Ma rétribution ($) *</label><input type="number" id="fcommsoph" value="'+esc(e.commissionSophie||"")+'"><div style="font-size:10px;color:#94A3B8;margin-top:3px">Si tu remplis R\u00e9tribution coll\u00e8gue + % r\u00e9f, ce champ se calcule auto. Sinon saisi le montant direct.</div></div>'
+      +'<div class="fg"><label>Ma rétribution ($) *</label><input type="number" id="fcommsoph" value="'+esc(e.commissionSophie||"")+'"><div style="font-size:10px;color:#94A3B8;margin-top:3px">Si tu remplis R\u00e9tribution coll\u00e8gue + % r\u00e9f, ce champ se calcule auto. Sinon, saisis le montant directement.</div></div>'
       +'<div class="fg"><label>Notes</label><textarea id="fnotes">'+esc(e.notes)+'</textarea></div>';
   }
   // \u00c9tape 31 \u2014 Form R\u00e9f\u00e9rence hypoth\u00e9caire (reh) \u2014 courtier hypoth\u00e9caire en liste d\u00e9roulante (pas de picker : conflit de superposition de modals)
