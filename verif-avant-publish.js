@@ -159,7 +159,17 @@ const html = fs.readFileSync(HTML, 'utf8');
   });
   if (!appels) { fail('Statuts PA : aucun appel de _migrerPrequal() trouvé'); return; }
   if (orphelins.length) { fail('Statuts PA : _migrerStatutPa() absent après _migrerPrequal() ligne(s) ' + orphelins.join(', ')); return; }
-  ok('Statuts PA : liste à jour, _migrerStatutPa suit les ' + appels + ' appel(s) de _migrerPrequal');
+  // [TERM-2c] La restauration d'une sauvegarde remplace db : elle doit rejouer les trois migrations
+  // AVANT sdb() (sinon une sauvegarde ancienne garde ses anciennes valeurs jusqu'au lancement suivant).
+  const rp = /async function _applyRestorePayload\s*\([^)]*\)\s*\{[\s\S]*?\n\}/.exec(html);
+  if (!rp) { fail('Statuts PA : fonction _applyRestorePayload introuvable'); return; }
+  const corps = rp[0], iSdb = corps.search(/\bsdb\(\);/);
+  const manque = ['_migrerPrequal', '_migrerStatutPa', '_migrerCentrisV'].filter((f) => {
+    const i = corps.search(new RegExp('^\\s*' + f + '\\(\\);', 'm'));
+    return i < 0 || iSdb < 0 || i > iSdb;
+  });
+  if (manque.length) { fail('Statuts PA : _applyRestorePayload ne rejoue pas ' + manque.join(', ') + '() avant sdb()'); return; }
+  ok('Statuts PA : liste à jour, _migrerStatutPa suit les ' + appels + ' appel(s) de _migrerPrequal ; restauration : 3 migrations rejouées avant sdb()');
 })();
 
 // ── 4. package.json ─────────────────────────────────────────────────
