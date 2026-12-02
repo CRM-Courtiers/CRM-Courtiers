@@ -2829,7 +2829,7 @@ var COLS = {
     // lue partout de la m\u00eame fa\u00e7on. M\u00eame position (largeurs, masquage et filtres sont m\u00e9moris\u00e9s par
     // index). Les 68 px qu'un poste a pu enregistrer ici ne tronquent rien : getCW force la largeur de
     // COLS pour toute colonne f:"prequal", \u00e0 chaque lecture \u2014 r\u00e9-entrant par construction.
-    {lbl:"Pr\u00e9qual.",f:"prequal",t:"select",o:"PREQ_STS",w:110,grp:"cond"},
+    {lbl:"Pr\u00e9qualif.",f:"prequal",t:"select",o:"PREQ_STS",w:110,grp:"cond"}, // [PQ-1b] m\u00eame libell\u00e9 que cp, a et la barre
     {lbl:"Inspection",f:"inspection",t:"cond",w:90,grp:"cond"},
     {lbl:"Financ.",f:"financement",t:"cond",w:80,grp:"cond"},
     {lbl:"R2.1",f:"r21",t:"cond",w:70,grp:"cond"},
@@ -5436,7 +5436,7 @@ var TUTORIELS=[
     +'<h2>La check-list du mandat</h2>'
     +'<p>\u00c0 la cr\u00e9ation, le formulaire ne te montre que l\u2019essentiel \u2014 vendeur, adresse, n\u00b0 Centris, coordonn\u00e9es, pancarte, notes \u2014 pour que le bouton <strong>Enregistrer</strong> soit sous tes yeux sans avoir \u00e0 d\u00e9filer. Le reste attend dans trois sections repliables, les m\u00eames \u25be que dans Conclus, R\u00e9f\u00e9rences ou Pancartes : <strong>Documents du mandat</strong>, <strong>Conditions et \u00e9ch\u00e9ances</strong> et <strong>Transaction</strong>. Clique un titre pour l\u2019ouvrir \u2014 tu peux en ouvrir plusieurs \u00e0 la fois, rien ne se referme tout seul.</p>'
     +'<p>C\u2019est l\u00e0 que vit la check-list du mandat : Loi 25, \u00e9valuation, CANAFE, contrat de vente, d\u00e9claration du vendeur, fiche Centris, taxes, zonage, certificat de localisation, photos, mesures, etc. Chaque titre te dit o\u00f9 tu en es (\u00ab <em>Documents du mandat (6/13)</em> \u00bb). Coche au fur et \u00e0 mesure.</p>'
-    +'<p>La <strong>pr\u00e9qualification de l\u2019acheteur</strong> se suit dans <strong>Conditions et \u00e9ch\u00e9ances</strong> (et dans la colonne <strong>Pr\u00e9qual.</strong>) exactement comme chez tes acheteurs : <strong>Oui</strong>, <strong>Non</strong> ou <strong>En attente</strong>, avec le montant accord\u00e9. Quand tu passes \u00e0 Oui dans le tableau, l\u2019app te demande le montant tout de suite.</p>'
+    +'<p>La <strong>pr\u00e9qualification de l\u2019acheteur</strong> se suit dans <strong>Conditions et \u00e9ch\u00e9ances</strong> (et dans la colonne <strong>Pr\u00e9qualif.</strong>) exactement comme chez tes acheteurs : <strong>Oui</strong>, <strong>Non</strong> ou <strong>En attente</strong>, avec le montant accord\u00e9. Quand tu passes \u00e0 Oui dans le tableau, l\u2019app te demande le montant tout de suite.</p>'
     +'<p>Quand tu <strong>rouvres</strong> une inscription d\u00e9j\u00e0 travaill\u00e9e, chaque section o\u00f9 tu as d\u00e9j\u00e0 quelque chose est d\u00e9j\u00e0 d\u00e9pli\u00e9e : rien de ce que tu as rempli n\u2019est jamais cach\u00e9. Et pour un simple changement de case ou de date, le <strong>tableau reste le chemin le plus rapide</strong> \u2014 chaque colonne s\u2019\u00e9dite \u00e0 un clic, sans ouvrir la fiche.</p>'
     +'<h2>Les pastilles d\u2019activit\u00e9</h2>'
     +'<p>Sur chaque inscription, des pastilles signalent les <strong>demandes re\u00e7ues</strong> (\ud83d\udce9) et les <strong>promesses</strong> (\ud83d\udcc4) li\u00e9es \u00e0 cette propri\u00e9t\u00e9 \u2014 cliquables pour y acc\u00e9der directement.</p>'
@@ -12184,12 +12184,20 @@ function ie(td){
     return;
   }
   var el;
-  if(type==="select"){el=document.createElement("select");el.className="iinp";getOpts(ok).forEach(function(o){var opt=document.createElement("option");opt.value=o;opt.textContent=o;if(o===val)opt.selected=true;el.appendChild(opt);});}
+  // [PQ-1b] Choix vide « — » : sans lui, une cellule vide présélectionnait la 1re valeur et un simple
+  // clic-ailleurs l'enregistrait (faux « Oui » + fenêtre du montant). Ajouté en tête et sélectionné
+  // quand la valeur est vide ou hors liste ; TOUJOURS offert pour la préqualification (revenir à vide).
+  if(type==="select"){el=document.createElement("select");el.className="iinp";var _opts=getOpts(ok),_cur=(val==null?"":String(val));
+    if(!_cur||_opts.indexOf(_cur)===-1||field==="prequal"){var o0=document.createElement("option");o0.value="";o0.textContent="\u2014";if(_opts.indexOf(_cur)===-1)o0.selected=true;el.appendChild(o0);}
+    _opts.forEach(function(o){var opt=document.createElement("option");opt.value=o;opt.textContent=o;if(o===_cur)opt.selected=true;el.appendChild(opt);});}
   else{el=document.createElement("input");el.className="iinp";el.type=type==="date"?"date":type==="number"?"number":"text";el.value=type==="date"?String(val||"").substring(0,10):(val||"");}
   td.innerHTML="";td.appendChild(el);td.classList.add("ei");
   el.focus();if(el.type!=="datetime-local"&&el.select)el.select();
   var done=false;
-  function save(){if(done)return;done=true;var nv=el.value,ov=rec[field];if(field==='noCentris'||field==='centris')nv=_extractCentris(nv);if(nv!==String(ov||"")){pushUndo("\u00c9dition "+field);}rec[field]=nv;_touchAch();sdb();setTimeout(rall,15);if(type==="date"){try{syncCalendarField(rec,tab,field,ov,nv);}catch(e){}} if(tab==='a'&&field==='etat'&&nv==='PA Actif'&&ov!=='PA Actif'){setTimeout(function(){transferAToPa(rec.id);},150);}
+  function save(){if(done)return;done=true;var nv=el.value,ov=rec[field];
+    // [PQ-1b] Liste quittée sans changement : aucune écriture, aucune entrée d'annulation, aucune synchro.
+    if(type==="select"&&nv===(ov==null?"":String(ov))){setTimeout(rall,15);return;}
+    if(field==='noCentris'||field==='centris')nv=_extractCentris(nv);if(nv!==String(ov||"")){pushUndo("\u00c9dition "+field);}rec[field]=nv;_touchAch();sdb();setTimeout(rall,15);if(type==="date"){try{syncCalendarField(rec,tab,field,ov,nv);}catch(e){}} if(tab==='a'&&field==='etat'&&nv==='PA Actif'&&ov!=='PA Actif'){setTimeout(function(){transferAToPa(rec.id);},150);}
     // C3/J1 — troisième accroche : le statut se pose aussi en 1 clic dans le tableau. Même jalon.
     // Après le rall() différé, sinon le toast naîtrait avant le re-rendu qu'il commente.
     if(tab==='pa'&&field==='statutPa'&&nv==='Acceptée'&&ov!=='Acceptée'){setTimeout(function(){_jalonPaAcceptee(rec);},150);}
@@ -12203,6 +12211,15 @@ function ie(td){
       setTimeout(function(){_openPrequalMntPop(tab,rec.id,_r);},170);
     }}
   el.addEventListener("blur",save);
+  // [PQ-1b] Liste : un choix à la SOURIS enregistre tout de suite. Les flèches d'une liste fermée
+  // déclenchent aussi « change » : toute touche arme _kb, tout appui souris le désarme — au clavier,
+  // rien ne change (flèches = parcourir, Entrée = enregistrer, Échap = annuler). save() est gardé
+  // par done : un seul enregistrement, une seule entrée d'annulation. td reste dans le DOM jusqu'au
+  // rall différé, donc la fenêtre du montant s'ancre toujours sur la cellule.
+  if(type==="select"){var _kb=false;
+    el.addEventListener("keydown",function(){_kb=true;});
+    el.addEventListener("mousedown",function(){_kb=false;});
+    el.addEventListener("change",function(){if(!_kb)save();});}
   el.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();el.blur();}if(e.key==="Escape"){done=true;el.removeEventListener("blur",save);setTimeout(rall,15);}});
 }
 
@@ -13909,18 +13926,23 @@ try{if(!localStorage.getItem("crmpro-cols-cp-al1b")){
 // chacun, UNE fois, sous drapeau — un courtier qui avait masqué ou élargi l'une des deux la retrouve
 // telle quelle. Le tri (ST) n'est pas mémorisé : rien à faire. Les largeurs ne sont échangées que si
 // la liste a la longueur actuelle (sinon getCW l'ignore de toute façon).
-try{if(!localStorage.getItem("crmpro-cols-l25-1")){
+// [PQ-1b] Un try PAR onglet et PAR préférence : une valeur illisible n'empêche plus le reste ni le
+// drapeau — sinon l'onglet déjà échangé l'était de nouveau à chaque lancement. Le drapeau est posé
+// dans tous les cas ; une préférence illisible est laissée telle quelle (getCW / COL_VIS la
+// rejettent déjà et retombent sur les valeurs par défaut).
+var _l25Flag=null;try{_l25Flag=localStorage.getItem("crmpro-cols-l25-1");}catch(e){_l25Flag="?";}
+if(!_l25Flag){
   [['a',9,10],['v',8,9]].forEach(function(m){
     var t=m[0],p=m[1],q=m[2],sw=function(i){return i===p?q:(i===q?p:i);};
-    var w=localStorage.getItem("crmprocw"+t);
-    if(w){var ws=JSON.parse(w);if(ws&&ws.length===COLS[t].length){var x=ws[p];ws[p]=ws[q];ws[q]=x;localStorage.setItem("crmprocw"+t,JSON.stringify(ws));}}
-    var h=localStorage.getItem("crmprovis"+t);
-    if(h){var hs=JSON.parse(h);if(hs&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sw)));}
-    if(FLT[t]){var fp=FLT[t][p],fq=FLT[t][q];delete FLT[t][p];delete FLT[t][q];if(fq!==undefined)FLT[t][p]=fq;if(fp!==undefined)FLT[t][q]=fp;}
+    try{var w=localStorage.getItem("crmprocw"+t);
+      if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length){var x=ws[p];ws[p]=ws[q];ws[q]=x;localStorage.setItem("crmprocw"+t,JSON.stringify(ws));}}}catch(e){}
+    try{var h=localStorage.getItem("crmprovis"+t);
+      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sw)));}}catch(e){}
+    try{if(FLT[t]){var fp=FLT[t][p],fq=FLT[t][q];delete FLT[t][p];delete FLT[t][q];if(fq!==undefined)FLT[t][p]=fq;if(fp!==undefined)FLT[t][q]=fp;}}catch(e){}
   });
-  saveFltState();
-  localStorage.setItem("crmpro-cols-l25-1","1");
-}}catch(e){}
+  try{saveFltState();}catch(e){}
+  try{localStorage.setItem("crmpro-cols-l25-1","1");}catch(e){}
+}
 TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=x?JSON.parse(x):[];}catch(e){COL_VIS[tab]=[];}});
 applyColVisCSS();
 if(thrCp)thrCp.value=THR.cp;
