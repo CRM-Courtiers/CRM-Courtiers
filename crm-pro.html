@@ -536,6 +536,8 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .acc-c4-txt{font-size:14px;font-weight:700;color:#0F172A;letter-spacing:-.01em}
 .acc-c4-sub{font-size:12px;color:#64748B;margin-top:2px}
 .acc-c4-btns{display:flex;gap:8px;flex-wrap:wrap}
+.acc-c4-pq{align-self:center;font-size:11px;color:#92400E;text-decoration:underline;opacity:.75;margin-left:2px} /* [COND-6] I — lien discret */
+.acc-c4-pq:hover{opacity:1}
 .vpill.c4v{background:#F59E0B}
 .c4v-intro{font-size:13px;color:#475569;margin:0 0 14px;line-height:1.5}
 .c4v-pa{border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;margin-bottom:12px}
@@ -820,12 +822,12 @@ td.emc:hover .cpb{opacity:1}
    Le .c-0 est en position:sticky, ce qui suffit à ancrer l'absolu — aucun position:relative à ajouter. */
 .rprog{position:absolute;left:0;right:0;bottom:0;height:12px;display:block} /* 12 px = la zone de survol : 3 px seuls sont insurvolables */
 .rprog-rail{position:absolute;left:0;right:0;bottom:0;height:3px;background:#E2E8F0}
-/* Paliers : gris au début · jaune en route (33 %) · jaune soutenu dans la dernière ligne droite
+/* Paliers : gris au début · jaune fluo #FFE600 en route (33 %, [COND-6]) · ambre dans la dernière ligne droite
    (66 %) · vert UNIQUEMENT à 100 %. Réserver le vert au dossier complet est ce qui lui garde sa
    valeur : un vert à 80 % dirait « fini » à un dossier qui ne l'est pas. Jamais de rouge — les
    retards ont déjà leurs propres surfaces, cette barre-ci ne juge pas, elle situe. */
 .rprog-fill{position:absolute;left:0;bottom:0;height:3px;background:#64748B}
-.rprog-fill.mid{background:#FBBF24}
+.rprog-fill.mid{background:#FFE600} /* [COND-6] L — jaune fluo (était #FBBF24) */
 .rprog-fill.warm{background:#F59E0B}
 .rprog-fill.full{background:#059669} /* la teinte du ✓ de .cond-done : la barre pleine et les crochets racontent la même chose */
 
@@ -4233,7 +4235,7 @@ function _migrerStatutPa(){
 var COND4_CHAMPS=['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','notaireId','prequal','prequalMnt','paExterneEcheance'];
 var COND4_ID='pc4_';
 var COND4_PRENOM='Acheteur',COND4_NOM='à préciser';
-var COND4_NOTE_CREEE="[Mise à jour] Promesse créée à partir des dates saisies sur l'inscription. Précise l'acheteur et son courtier.";
+var COND4_NOTE_CREEE="[Mise à jour] Promesse créée à partir des dates saisies sur l'inscription."; // [COND-6] raccourcie
 var COND4_NOTE_CIBLE="[Mise à jour] Des dates saisies sur l'inscription ont été placées sur cette promesse.";
 // Travail à deux actif : au lancement, la migration attend le premier passage de _syncPull, pour
 // comparer avec ce que l'autre poste a écrit entre-temps (sinon une copie faite sur des données
@@ -4356,7 +4358,7 @@ function _migrerConditions(opts){
       }else cible=_cond4Cible(pas);
       var copie=false,vuPasse={};
       todo.forEach(function(t){
-        var fp=_cond4ChampPa(t.f);
+        var fp=_cond4ChampPa(t.f),memo=true;
         if(!pas.some(function(p){return _cond4Meme(p[fp],t.val);})){
           if(_cond4Val(cible[fp])===''){cible[fp]=t.val;chgPa=true;copie=true;_cond4Bilan.copies++;}
           else{
@@ -4365,13 +4367,19 @@ function _migrerConditions(opts){
             if(vuPasse[fp]&&_cond4Val(cf[fp])!==''&&!_cond4Meme(cf[fp],t.val)){
               // deux fiches liées, deux valeurs : la seconde est écrite en clair, rien n'est perdu
               if(ajouteNote(cible,'[Mise à jour] Autre valeur saisie sur une fiche liée de l\'inscription — '+(COND4_LIBELLES[fp]||fp)+' : '+_cond4Txt(fp,t.val)+'.'))chgPa=true;
-            }else if(!_cond4Meme(cf[fp],t.val)){
-              cible._condConflits=_cond4Objet(cf,fp,t.val,CH_PA);chgPa=true;_cond4Bilan.conflits++;
+            }else{
+              // [COND-6] Conflit NON réglé : PAS de mémo. Il est recalculé à chaque passage, donc il revient si un
+              // poste resté en 0.3.55 enregistre la promesse et efface _condConflits. Aucune écriture si le conflit
+              // est déjà porté (par la cible ou par une autre promesse de la vente : la cible peut changer) — mille
+              // passages, zéro écriture. Seul « Garder celle de la promesse » inscrit la valeur au mémo.
+              memo=false;
+              var dejaPorte=pas.some(function(p){return p._condConflits&&typeof p._condConflits==='object'&&_cond4Meme(p._condConflits[fp],t.val);});
+              if(!dejaPorte){cible._condConflits=_cond4Objet(cf,fp,t.val,CH_PA);chgPa=true;_cond4Bilan.conflits++;}
             }
             vuPasse[fp]=true;
           }
         }
-        memoSet(t.v,t.f,t.val);
+        if(memo)memoSet(t.v,t.f,t.val);
       });
       if(plusieurs&&copie&&ajouteNote(cible,COND4_NOTE_CIBLE))chgPa=true;
     }catch(e){try{console.warn('[cond4]',e&&e.message);}catch(e2){}}
@@ -4392,7 +4400,7 @@ function _migrerConditions(opts){
     if(chgPa){try{localStorage.setItem('crmpro-pa',JSON.stringify(db.pa));}catch(e){okPa=false;}}
     if(okPa&&chgV){try{localStorage.setItem('crmpro-v',JSON.stringify(db.v));}catch(e){}}
   }
-  if(chgPa||chgV){try{_cond4AnnonceBientot();}catch(e){}} // message unique, seulement si quelque chose a changé ici
+  try{_cond4AnnonceBientot();}catch(e){} // [COND-6] réarmé à CHAQUE passage (lancement, 1er _syncPull…) tant que le drapeau manque
   return chgPa||chgV;
 }
 // ── [COND-4] Ménage de l'agenda — étape SÉPARÉE de la migration, rejouable sans effet ──
@@ -4525,13 +4533,23 @@ function _cond4OteConflit(p,champ){
 // Après un choix : la ligne réglée disparaît. Plus rien à choisir → la fenêtre se ferme, un seul message.
 function _cond4ApresChoix(){
   if(_cond4VerifRender())return;
-  closeCond4Verif();toast('✓ Dates vérifiées');
+  var depuisLigne=!!_cond4VerifId;
+  closeCond4Verif();
+  var reste=_cond4Compte().dates; // [COND-6] I
+  toast(depuisLigne&&reste?('✓ Dates vérifiées pour cette promesse — il en reste '+reste+' ailleurs'):'✓ Dates vérifiées');
 }
-// « Garder celle de la promesse » : la promesse ne change pas, le conflit est retiré. Le mémo de
-// l'inscription dit déjà que cette valeur a été traitée : il ne revient pas au lancement suivant.
+// « Garder celle de la promesse » : la promesse ne change pas, le conflit est retiré. [COND-6] C'est le SEUL
+// geste qui inscrit la valeur de l'inscription au mémo (_condMig) de la ou des fiches d'inscription qui la
+// portent (fiches liées comprises) : elle ne revient plus. Les 12 champs de l'inscription ne sont pas touchés.
 function _cond4Garder(paId,champ){
   var p=_paRecById(paId);if(!p||!p._condConflits)return;
+  var ins=_cond4Val(p._condConflits[champ]);
   pushUndo('Date à vérifier — promesse gardée');
+  if(ins!==''){
+    var fv=champ==='paEcheance'?'paExterneEcheance':champ,v0=_vById(p.propertyId);
+    var grp=v0?(v0.linkId?(db.v||[]).filter(function(x){return x&&x.linkId===v0.linkId;}):[v0]):[];
+    grp.forEach(function(x){if(_cond4Meme(_cond4Val(x[fv]),ins)){var n=_cond4Objet(x._condMig,fv,x[fv],COND4_CHAMPS);if(n)x._condMig=n;}});
+  }
   _cond4OteConflit(p,champ);
   sdb();rall();
   _cond4ApresChoix();
@@ -4555,18 +4573,34 @@ function _renderCond4Accueil(){
   var h='<div class="acc-c4-ico">&#128203;</div><div class="acc-c4-main"><div class="acc-c4-txt">&Agrave; compl&eacute;ter dans tes promesses re&ccedil;ues</div><div class="acc-c4-sub">'+esc(parts.join(' · '))+'</div></div><div class="acc-c4-btns">';
   if(n.dates)h+='<button class="tpl-btn primary" onclick="openCond4Verif()">V&eacute;rifier les dates</button>';
   if(n.fiches)h+='<button class="tpl-btn'+(n.dates?'':' primary')+'" onclick="_cond4AllerPreciser()">Pr&eacute;ciser l&rsquo;acheteur</button>';
+  h+='<a href="#" class="acc-c4-pq" title="Revoir le message de la mise à jour" onclick="event.preventDefault();_cond4AnnonceOuvre()">Pourquoi ?</a>'; // [COND-6] I
   el.innerHTML=h+'</div>';
   el.classList.add('on');
 }
-// Mène à la promesse « Acheteur à préciser » : sa fiche s'il n'y en a qu'une, sinon sa ligne dans l'onglet.
+// [COND-6] Mène TOUJOURS à la fiche de la première promesse « Acheteur à préciser » (une ou plusieurs).
 function _cond4AllerPreciser(){
   var n=_cond4Compte();if(!n.fiches)return;
-  var p=_paRecById(n.premiere);
-  if(n.fiches===1){var btn=document.querySelector('.tbtn[data-tab="pa-en-vente"]');if(btn)btn.click();setTimeout(function(){doEdit('pa-en-vente',n.premiere);},250);}
-  else if(p)jumpToPaEnVente(p.propertyId);
+  var btn=document.querySelector('.tbtn[data-tab="pa-en-vente"]');if(btn)btn.click();
+  setTimeout(function(){doEdit('pa-en-vente',n.premiere);},250);
+}
+// [COND-6] Fiche d'une promesse à préciser : focus sur le prénom ; le texte est SÉLECTIONNÉ au focus du prénom et
+// du nom (taper le remplace), sans vider les champs.
+function _cond4FocusPreciser(tab,rec){
+  if(_storeTab(tab)!=='pa'||!_cond4APreciser(rec))return;
+  setTimeout(function(){
+    ['fprenom','fnom'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('focus',function(){try{this.select();}catch(e){}});});
+    var a=document.getElementById('fprenom');if(a){a.focus();try{a.select();}catch(e){}}
+  },60);
 }
 // ── Message montré UNE fois par poste, seulement si la migration a changé quelque chose ici
-var _cond4AnnonceTimer=null,_cond4AnnonceEssais=0;
+var _cond4AnnonceTimer=null;
+// [COND-6] Le message se décide sur une TRACE DURABLE, pas sur le bilan de la session : une inscription (non reçue
+// d'un collègue) porte le mémo _condMig, ou il reste une date à vérifier / une promesse « Acheteur à préciser ».
+// Le second poste, qui reçoit des données déjà migrées, l'affiche donc aussi. Installation neuve : aucune trace.
+function _cond4Trace(){
+  if((db.v||[]).some(function(v){return v&&v._condMig&&!_cond4Recue(v);}))return true;
+  var n=_cond4Compte();return !!(n.dates||n.fiches);
+}
 function _cond4EcranOccupe(){
   if(_updModalOpen())return true;
   return ['lockOverlay','gcalPreOverlay','renewOverlay','onboardingWizard'].some(function(id){
@@ -4577,27 +4611,34 @@ function _cond4EcranOccupe(){
 function _cond4AnnonceBientot(){
   var deja='1';try{deja=localStorage.getItem('crmpro-cond4-annonce');}catch(e){}
   if(deja)return;
-  if(!(_cond4Bilan.creees||_cond4Bilan.copies||_cond4Bilan.conflits))return;
-  clearTimeout(_cond4AnnonceTimer);
+  if(!_cond4Trace())return;
+  // un minuteur déjà armé n'est PAS relancé : la migration repasse souvent (synchro), le message ne partirait jamais
+  if(_cond4AnnonceTimer)return;
   _cond4AnnonceTimer=setTimeout(function(){
-    // une autre fenêtre est ouverte : on attend qu'elle se ferme (l'entrée de l'Accueil reste là de toute façon)
-    if(_cond4EcranOccupe()){if(++_cond4AnnonceEssais<60)_cond4AnnonceBientot();return;}
-    _cond4AnnonceOuvre();
+    _cond4AnnonceTimer=null;
+    // une autre fenêtre est ouverte : on attend qu'elle se ferme, sans plafond (l'entrée de l'Accueil reste là)
+    if(_cond4EcranOccupe()){_cond4AnnonceBientot();return;}
+    var d2='1';try{d2=localStorage.getItem('crmpro-cond4-annonce');}catch(e){}
+    if(!d2)_cond4AnnonceOuvre();
   },2500);
 }
 function _cond4AnnonceOuvre(){
   var ov=document.getElementById('c4AnnonceOv'),body=document.getElementById('c4AnnonceBody'),foot=document.getElementById('c4AnnonceFoot');
   if(!ov||!body||!foot)return;
-  var n=_cond4Compte(),b=_cond4Bilan,li=[];
-  if(b.creees)li.push((b.creees>1?(b.creees+' promesses ont été créées'):'1 promesse a été créée')+' sous le nom « Acheteur à préciser », pour les inscriptions qui avaient des dates mais pas de promesse. Ouvre-les pour indiquer l’acheteur et son courtier.');
+  var n=_cond4Compte(),li=[];
+  // [COND-6] fiches à préciser RÉELLEMENT présentes (pas celles créées pendant la session)
+  if(n.fiches)li.push(n.fiches>1
+    ?(n.fiches+' promesses portent le nom « Acheteur à préciser » : créées pour des inscriptions qui avaient des dates mais pas de promesse. Ouvre-les pour indiquer l’acheteur, et son courtier s’il en a un. Si l’une n’a plus lieu d’être, supprime-la : elle ne reviendra pas.')
+    :'1 promesse porte le nom « Acheteur à préciser » : créée pour une inscription qui avait des dates mais pas de promesse. Ouvre-la pour indiquer l’acheteur, et son courtier s’il en a un. Si elle n’a plus lieu d’être, supprime-la : elle ne reviendra pas.');
   if(n.dates)li.push((n.dates>1?(n.dates+' dates sont'):'1 date est')+' à vérifier : l’inscription et la promesse ne disaient pas la même chose. Rien n’a été changé, c’est toi qui choisis.');
-  var h='<p>Les conditions et les &eacute;ch&eacute;ances que tu avais saisies sur tes inscriptions sont maintenant sur tes <strong>promesses re&ccedil;ues</strong>. C&rsquo;est l&agrave; qu&rsquo;elles se suivent, avec l&rsquo;acheteur. Rien n&rsquo;a &eacute;t&eacute; effac&eacute;.</p>';
+  var h='<p>Les conditions et les &eacute;ch&eacute;ances que tu avais saisies sur tes inscriptions sont maintenant sur tes <strong>promesses re&ccedil;ues</strong>. C&rsquo;est l&agrave; qu&rsquo;elles se suivent, avec l&rsquo;acheteur. Elles n&rsquo;apparaissent plus dans Mes inscriptions : la pastille de promesse sur la ligne de l&rsquo;inscription t&rsquo;y am&egrave;ne. Rien n&rsquo;a &eacute;t&eacute; effac&eacute;.</p>';
   if(li.length)h+='<ul>'+li.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p>L&rsquo;Accueil te le rappelle tant qu&rsquo;il reste quelque chose &agrave; compl&eacute;ter.</p>';
   else h+='<p>Tu n&rsquo;as rien d&rsquo;autre &agrave; faire.</p>';
   body.innerHTML=h;
   var f='';
   if(n.dates)f+='<button class="tpl-btn primary" onclick="closeCond4Annonce();openCond4Verif()">V&eacute;rifier les dates</button>';
-  f+='<button class="tpl-btn'+(n.dates?'':' primary')+'" onclick="closeCond4Annonce();var b=document.querySelector(\'.tbtn[data-tab=&quot;pa-en-vente&quot;]\');if(b)b.click();">Voir mes promesses re&ccedil;ues</button>';
+  if(n.fiches)f+='<button class="tpl-btn'+(n.dates?'':' primary')+'" onclick="closeCond4Annonce();_cond4AllerPreciser()">Pr&eacute;ciser l&rsquo;acheteur</button>'; // [COND-6] F
+  f+='<button class="tpl-btn'+(n.dates||n.fiches?'':' primary')+'" onclick="closeCond4Annonce();var b=document.querySelector(\'.tbtn[data-tab=&quot;pa-en-vente&quot;]\');if(b)b.click();">Voir mes promesses re&ccedil;ues</button>';
   f+='<button class="tpl-btn muted" onclick="closeCond4Annonce()">Fermer</button>';
   foot.innerHTML=f;
   try{localStorage.setItem('crmpro-cond4-annonce','1');}catch(e){}
@@ -4867,6 +4908,10 @@ function fmCourtier(id){var c=_courtierById(id);if(!c)return'<span style="color:
 // [TERM-2d] « Non représenté » décidé EXACTEMENT comme la cellule « Courtier » (ex-« Représentation », [TERM-2f]) (fmCourtierColl) : aucun
 // courtier trouvé dans la banque — vide, OU assigné puis supprimé de la banque.
 function _paNonRepresente(rec){return !_courtierById(rec&&rec.courtierId);}
+// [COND-6] C — promesse créée par la mise à jour, acheteur pas encore indiqué, sans courtier : on ne sait PAS s'il est
+// représenté. Badge neutre « À préciser », pas de cases VI / CVAN. _paNonRepresente ne change pas pour les autres.
+function _paCourtierAPreciser(rec){return _cond4APreciser(rec)&&!rec.courtierId;}
+var BADGE_COURTIER_APRECISER='<span class="badge bbg" style="background:#F1F5F9;color:#64748B;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">À préciser</span>';
 var CASES_NR={viFait:1,cvanRemis:1}; // [TERM-2d] cases de l'acheteur non représenté (promesses reçues)
 function fmCourtierColl(id){var c=_courtierById(id);if(!c)return'<span class="badge bbg" style="background:#F3E8FF;color:#7E22CE;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Non représenté</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#94A3B8">'+esc(c.agence)+'</span>':'');}
 
@@ -4978,14 +5023,15 @@ function _barreTitre(tab,rec,p){
 }
 // Paliers de couleur (demande LP) : la barre ne dit plus seulement « combien », elle dit « où j'en
 // suis ». Le vert est RÉSERVÉ au dossier complet — c'est ce qui lui garde sa valeur de récompense ;
-// un vert à 80 % dirait « fini » à un dossier qui ne l'est pas. Le jaune s'assombrit à 66 % pour que
-// la dernière ligne droite se distingue sans emprunter au vert.
+// un vert à 80 % dirait « fini » à un dossier qui ne l'est pas. Le jaune fluo (#FFE600, [COND-6], demande
+// LP « plus fluo, plus moderne ») passe à l'ambre à 66 % pour que la dernière ligne droite se distingue
+// sans emprunter au vert.
 function _barreClasse(p){
   if(!p.total)return'';
   var pct=p.done/p.total*100;
   if(p.done===p.total)return' full';   // #059669, la teinte du ✓
   if(pct>=66)return' warm';            // #F59E0B — presque
-  if(pct>=33)return' mid';             // #FBBF24 — en route
+  if(pct>=33)return' mid';             // #FFE600 — en route (jaune fluo, [COND-6] ; était #FBBF24)
   return'';                            // #64748B — début
 }
 // La barre court sur TOUTE la bande figée de la rangée (les colonnes sticky, jusqu'à l'adresse) et
@@ -5657,7 +5703,7 @@ function renderTab(tab){
         }
       } else if(col.t==="bool"){
         // [TERM-2d] acheteur représenté : cellule VIDE et INERTE (pas de onclick, rien à cliquer) ; la valeur est gardée
-        if(tab==="pa-en-vente"&&CASES_NR[col.f]&&!_paNonRepresente(rec))h+=ctd('',col.cls||'',COLS[tab].indexOf(col));
+        if(tab==="pa-en-vente"&&CASES_NR[col.f]&&(!_paNonRepresente(rec)||_paCourtierAPreciser(rec)))h+=ctd('',col.cls||'',COLS[tab].indexOf(col));
         else h+=etd(col,tab,rec.id,chk(rec[col.f]));
       } else if(col.t==="cond"){
         // Étape 26 — colonne Notaire : affiche la date/heure ET le nom du notaire choisi en dessous
@@ -5690,7 +5736,7 @@ function renderTab(tab){
       } else if(col.t==="courtier"){
         h+=etd(col,tab,rec.id,fmCourtier(rec[col.f]));
       } else if(col.t==="courtier-coll"){
-        h+=etd(col,tab,rec.id,fmCourtierColl(rec[col.f]));
+        h+=etd(col,tab,rec.id,_paCourtierAPreciser(rec)?BADGE_COURTIER_APRECISER:fmCourtierColl(rec[col.f])); // [COND-6] C
       } else if(col.t==="financier"){
         h+=etd(col,tab,rec.id,fmFinancier(rec[col.f],rec.id));
       } else if(col.t==="number"){
@@ -5814,6 +5860,7 @@ var TUTORIELS=[
     +'<p>Dans <strong>\u00c0 relancer</strong>, pas besoin d\u2019ouvrir la fiche : clique le <strong>\ud83d\udcde</strong> au bout de la ligne d\u00e8s que tu as parl\u00e9 \u00e0 la personne. La date du jour est inscrite, la ligne dispara\u00eet de ta liste du matin, et <span class="aide-kbd">Ctrl</span> + <span class="aide-kbd">Z</span> annule si tu t\u2019es tromp\u00e9 de ligne.</p>'
     +'<h2>&laquo;&nbsp;Rien en retard aujourd&rsquo;hui&nbsp;&raquo;</h2>'
     +'<p>Quand tes <strong>relances</strong>, tes <strong>conditions en retard</strong>, tes <strong>nouvelles demandes</strong> et tes <strong>t\u00e2ches \u00e9chues</strong> sont toutes \u00e0 z\u00e9ro en m\u00eame temps, une bande calme appara\u00eet en haut de l\u2019Accueil : <strong>Rien en retard aujourd\u2019hui</strong>. C\u2019est le signal que ta journ\u00e9e est boucl\u00e9e.</p>'
+    +'<p>Elle attend aussi que tes <strong>dates &agrave; v&eacute;rifier</strong> soient r&eacute;gl&eacute;es (apr&egrave;s la mise &agrave; jour) : ce ne sont pas des retards, mais un choix qui t&rsquo;attend.</p>'
     +'<p>Elle dispara\u00eet d\u2019elle-m\u00eame d\u00e8s qu\u2019un \u00e9l\u00e9ment revient. Et tant qu\u2019il reste du travail, elle ne s\u2019affiche tout simplement pas : ce sont les cartes qui te montrent quoi faire, jamais un reproche. Deux pr\u00e9cisions : avoir des rendez-vous aujourd\u2019hui n\u2019emp\u00eache pas d\u2019\u00eatre \u00e0 jour (un rendez-vous c\u00e9dul\u00e9 n\u2019est pas un retard), et une t\u00e2che <strong>sans \u00e9ch\u00e9ance</strong> ne bloque jamais la bande \u2014 tu as choisi de ne pas lui en donner, ce n\u2019est donc jamais du retard.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Prends l\u2019habitude d\u2019ouvrir l\u2019Accueil en d\u00e9but de journ\u00e9e. Quand la bande s\u2019affiche, tu n\u2019as rien en retard : ce qui reste \u00e0 l\u2019\u00e9cran est du travail en cours, pas du rattrapage.</div></div>'},
   {sec:'D\u00e9marrage', num:4, titre:'Importer tes contacts depuis un autre logiciel', html:
@@ -6013,7 +6060,7 @@ var TUTORIELS=[
     +'<h2>Le suivi</h2>'
     +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues. Le rendez-vous et le nom du notaire saisis sur la promesse suivent la vente.</p>'
     +'<p>La colonne <strong>Pr\u00e9qualif.</strong>, en t\u00eate des conditions, suit la pr\u00e9qualification hypoth\u00e9caire de l\u2019acheteur : choisis le statut dans la liste ; sur \u00ab Oui \u00bb, une bulle te demande le montant accord\u00e9. Si la promesse vient d\u2019un de tes acheteurs, sa pr\u00e9qualification arrive avec lui, et elle repart avec lui si tu le ram\u00e8nes.</p>'
-     +'<p>Depuis la mise \u00e0 jour, les conditions que tu avais saisies sur une inscription sont ici, sur la promesse. Elles n’apparaissent plus dans Mes inscriptions. Si une inscription avait des dates mais aucune promesse, une promesse <strong>\u00ab Acheteur \u00e0 pr\u00e9ciser \u00bb</strong> a \u00e9t\u00e9 cr\u00e9\u00e9e pour toi : ouvre-la et indique l\u2019acheteur et son courtier. Si une date n\u2019\u00e9tait pas la m\u00eame sur l\u2019inscription et sur la promesse, la ligne affiche <strong>\u26a0 dates \u00e0 v\u00e9rifier</strong> : clique dessus, compare les deux et garde la bonne. Rien n\u2019a \u00e9t\u00e9 effac\u00e9, et l\u2019Accueil te le rappelle tant qu\u2019il en reste.</p>'
+     +'<p>Depuis la mise \u00e0 jour, les conditions que tu avais saisies sur une inscription sont ici, sur la promesse. Elles n’apparaissent plus dans Mes inscriptions. Si une inscription avait des dates mais aucune promesse, une promesse <strong>\u00ab Acheteur \u00e0 pr\u00e9ciser \u00bb</strong> a \u00e9t\u00e9 cr\u00e9\u00e9e pour toi : ouvre-la et indique l\u2019acheteur, et son courtier s\u2019il en a un. Si elle n\u2019a plus lieu d\u2019\u00eatre, supprime-la : elle ne reviendra pas. Tant que l\u2019acheteur n\u2019est pas indiqu\u00e9, sa colonne Courtier affiche \u00ab \u00c0 pr\u00e9ciser \u00bb, sans les cases VI et CVAN. Si une date n\u2019\u00e9tait pas la m\u00eame sur l\u2019inscription et sur la promesse, la ligne affiche <strong>\u26a0 dates \u00e0 v\u00e9rifier</strong> : clique dessus, compare les deux et garde la bonne. Rien n\u2019a \u00e9t\u00e9 effac\u00e9, et l\u2019Accueil te le rappelle tant qu\u2019il en reste.</p>'
     +'<p>Si l\u2019<strong>\u00e9ch\u00e9ance</strong> d\u2019une de ces promesses passe sans \u00eatre r\u00e9gl\u00e9e, elle est signal\u00e9e exactement comme les autres \u2014 et le choix \u00ab Tomb\u00e9e \u00bb renvoie l\u2019acheteur dans tes <strong>Demandes re\u00e7ues</strong> (en suivi), pas dans tes acheteurs : c\u2019est de l\u00e0 qu\u2019il venait.</p>'
     +'<h2>Que devient la promesse re\u00e7ue \u00e0 la conclusion ?</h2>'
     +'<p>Quand tu conclus la vente, la promesse re\u00e7ue de l\u2019acheteur ne dispara\u00eet pas dans le vide : elle descend automatiquement dans la section repliable <strong>Archiv\u00e9es</strong>, au bas de la page Promesses re\u00e7ues. Tu y retrouves le contact de l\u2019acheteur, le statut, et surtout la <strong>Vente li\u00e9e</strong> (le vendeur \u00e0 qui la transaction est rattach\u00e9e) \u2014 tout reste tra\u00e7able.</p>'
@@ -6610,7 +6657,10 @@ function _accEtatDuJour(){
     demandes:dem.ach+dem.inscNew, // 'new' seulement : un 'qualified' est un lead qu'on cultive, pas un retard
     taches:(db.taches||[]).filter(function(t){return !t.done&&t.echeance&&t.echeance<today;}).length
   };
-  r.tout=(r.relances+r.conditions+r.demandes+r.taches)===0;
+  // [COND-6] H — une date à vérifier n'est pas un retard (rien n'est compté), mais la bande ne s'affiche pas
+  // tant qu'il en reste une : ce serait annoncer « rien à faire » avec un choix en attente.
+  r.datesAVerifier=_cond4Compte().dates;
+  r.tout=(r.relances+r.conditions+r.demandes+r.taches)===0&&!r.datesAVerifier;
   return r;
 }
 // La bande n'a que deux états : présente, ou absente. Jamais de version « il te reste X » — quand
@@ -6745,7 +6795,7 @@ function renderAccueil(){
     var isDouble=item.type==='double';
     // [TERM-2c][TERM-2d] Promesse reçue : « Non représenté » décidé par le MÊME test que la grille
     // (_paNonRepresente : aucun courtier connu, y compris un courtier supprimé de la banque). Promesse en cours : « Mon acheteur ».
-    var _lblPa=isDouble?(_paNonRepresente(p)?'Non représenté':'Promesse reçue'):'Mon acheteur';
+    var _lblPa=isDouble?((_paNonRepresente(p)&&!_paCourtierAPreciser(p))?'Non représenté':'Promesse reçue'):'Mon acheteur'; // [COND-6] C
     var who=((p.prenom||'')+' '+(p.nom||'')).trim()||'(sans nom)';
     var addr2='';
     if(isDouble){var vp=_vById(p.propertyId);addr2=vp?(vp.adresse||'(adresse à compléter)'):'(propriété supprimée)';}
@@ -6781,7 +6831,7 @@ function renderAccueil(){
       // le jour J le badge dit « Aujourd'hui » et la sous-ligne dit le libellé SEUL ([TERM-2f] : plus rien de tronqué). Rouge réservé à l'urgence.
       sub:_ech?(_jj===0?_lblPa:'Échéance du '+fd(_ech)):'',
       badge:_jj===0?"Aujourd'hui":_lblPa,
-      badgeCls:_jj===0?'acc-badge-urgent':(isDouble?(_paNonRepresente(p)?'acc-badge-purple':'acc-badge-warn'):'acc-badge-info')
+      badgeCls:_jj===0?'acc-badge-urgent':(isDouble?((_paNonRepresente(p)&&!_paCourtierAPreciser(p))?'acc-badge-purple':'acc-badge-warn'):'acc-badge-info')
     });
   };
   // Widget "Promesses à suivre" (en négo)
@@ -7366,7 +7416,7 @@ function _pickPromesseRetenue(v,list,presel,onPick){
     var c=_courtierById(p.courtierId);
     h+='<button data-id="'+esc(p.id)+'" class="c2-pick" style="display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border:1.5px solid #E2E8F0;border-radius:8px;background:#F8FAFC;cursor:pointer;font-family:inherit">'
       +'<div style="font-weight:700;font-size:13px;color:#0F172A">'+esc(((p.prenom||'')+' '+(p.nom||'')).trim()||'(sans nom)')+' <span class="badge bbl" style="font-weight:600;margin-left:6px">'+esc(p.statutPa||'—')+'</span></div>'
-      +'<div style="font-size:12px;color:#475569">'+(c?'Courtier : '+esc(_courtierFullName(c)):'Non représenté')+'</div>'
+      +'<div style="font-size:12px;color:#475569">'+(c?'Courtier : '+esc(_courtierFullName(c)):(_paCourtierAPreciser(p)?'Courtier à préciser':'Non représenté'))+'</div>' // [COND-6] C
       +'</button>';
   });
   h+='<div style="text-align:right;margin-top:8px;display:flex;gap:8px;justify-content:flex-end">'
@@ -7447,7 +7497,7 @@ function transferToConclus(fromTab,id,opts){
     var _evtNot=r._evt_notaire||"",_evtMaj=false;
     if(_paRetenue&&_paRetenue.propertyId===r.id){
       var _P=_paRetenue,_c2L=[];
-      baseEntry.acheteurNom=(_P.prenom||"")+" "+(_P.nom||"");
+      baseEntry.acheteurNom=_cond4APreciser(_P)?"":(_P.prenom||"")+" "+(_P.nom||""); // [COND-6] D — pas de nom inventé
       baseEntry.acheteurId=_P.id;
       var _dP=_P.notaire||"",_dV=r.notaire||"",_eP=_P._evt_notaire||"",_eV=r._evt_notaire||"";
       if(_dP){
@@ -7546,7 +7596,8 @@ function transferToConclus(fromTab,id,opts){
   // d'utile. La 2e est le seul endroit de la s\u00e9quence o\u00f9 nommer le pipeline est exact \u2014 et elle
   // enseigne au passage le workflow notaire de la 0.3.35 : conclu \u2260 encaiss\u00e9.
   var _dest="\u2713 "+noms.join(" + ")+" \u2192 "+(targetTab==="ac"?"Achats conclus":"Ventes conclues");
-  if(_paRetenue&&_paVente.length>1){var _c2N=_paVente.length-1;_dest+='\nPromesse retenue : '+((_paRetenue.prenom||'')+' '+(_paRetenue.nom||'')).trim()+' \u2014 '+_c2N+(_c2N>1?' autres archivées':' autre archivée')+' « Non retenue »';}
+  if(_paRetenue&&_cond4APreciser(_paRetenue)){_dest+='\nPromesse retenue : acheteur non indiqué'+(_paVente.length>1?(' \u2014 '+(_paVente.length-1)+(_paVente.length>2?' autres archivées':' autre archivée')+' « Non retenue »'):'');} // [COND-6] D
+  else if(_paRetenue&&_paVente.length>1){var _c2N=_paVente.length-1;_dest+='\nPromesse retenue : '+((_paRetenue.prenom||'')+' '+(_paRetenue.nom||'')).trim()+' \u2014 '+_c2N+(_c2N>1?' autres archivées':' autre archivée')+' « Non retenue »';}
   var _delta=_dashEnAttenteNotaire(_anJ2).comm-_attAvant;
   var _recRef=toTransfer[0];
   if(_heroCommMasque()||_delta>0){
@@ -9393,7 +9444,10 @@ function _openCourtierPickerFromForm(isColl){
   setTimeout(function(){var s=document.getElementById('cou-pick-search');if(s)s.focus();},50);
 }
 // [TERM-2d] Cases VI / CVAN du formulaire de promesse reçue : visibles seulement si aucun courtier (même test que la grille).
-function _majCasesNR(){var b=document.getElementById('fcasesnr');if(!b)return;var h=document.getElementById('fcourtierid');b.style.display=_courtierById(h?h.value:'')?'none':'';}
+function _majCasesNR(){var b=document.getElementById('fcasesnr');if(!b)return;var h=document.getElementById('fcourtierid');
+  // [COND-6] C — promesse « Acheteur à préciser » encore au nom de remplacement : cases cachées tant que l'acheteur n'est pas indiqué
+  var rec=eid?_paRecById(eid):null,aPrec=!!(rec&&_cond4APreciser(rec));
+  b.style.display=(_courtierById(h?h.value:'')||aPrec)?'none':'';}
 function _clearCourtierFromForm(){
   var hid=document.getElementById('fcourtierid');if(hid)hid.value='';
   var lbl=document.getElementById('fcourtierlabel');if(!lbl)return;
@@ -12598,7 +12652,7 @@ function ie(td){
   var val=rec[field];
   // Track activity on Acheteurs (relance par inactivité)
   var _touchAch=function(){if(tab==="a")rec.lastModified=_todayStr();};
-  if(type==="bool"&&_uiTab==="pa-en-vente"&&CASES_NR[field]&&!_paNonRepresente(rec))return; // [TERM-2d]
+  if(type==="bool"&&_uiTab==="pa-en-vente"&&CASES_NR[field]&&(!_paNonRepresente(rec)||_paCourtierAPreciser(rec)))return; // [TERM-2d] [COND-6] C
   if(type==="bool"){pushUndo("Case "+_colLbl(_uiTab,field));rec[field]=!val;_touchAch();sdb();setTimeout(rall,10);return;}
   // Étape 24 — courtier : si vide → picker ; sinon → fiche info (avec boutons Changer/Modifier/Retirer)
   if(type==="courtier"||type==="courtier-coll"){
@@ -12846,7 +12900,7 @@ function formForTab(tab,e){
       +'<div style="display:flex;gap:6px;align-items:center">'
       +'<input type="hidden" id="fcourtierid" value="'+esc(e.courtierId||'')+'">'
       +'<div id="fcourtierlabel" style="flex:1;padding:7px 10px;border:1.5px solid #CBD5E1;border-radius:6px;background:#F8FAFC;font-size:13px;color:'+(couCurPaev?'#0F172A':'#7E22CE')+';font-weight:'+(couCurPaev?'400':'600')+'">'
-      +(couCurPaev?esc(_courtierFullName(couCurPaev))+(couCurPaev.agence?' <span style="color:#94A3B8;font-size:11px">· '+esc(couCurPaev.agence)+'</span>':''):'👤 Acheteur non représenté')
+      +(couCurPaev?esc(_courtierFullName(couCurPaev))+(couCurPaev.agence?' <span style="color:#94A3B8;font-size:11px">· '+esc(couCurPaev.agence)+'</span>':''):(_paCourtierAPreciser(e)?'Courtier à préciser':'👤 Acheteur non représenté'))
       +'</div>'
       +'<button type="button" class="tpl-btn" onclick="_openCourtierPickerFromForm(true)">'+(couCurPaev?'Changer':'Assigner courtier')+'</button>'
       +(couCurPaev?'<button type="button" class="tpl-btn muted" onclick="_clearCourtierFromForm()" title="Repasser en acheteur non représenté">✕</button>':'')
@@ -12854,7 +12908,7 @@ function formForTab(tab,e){
       +'<div style="font-size:10px;color:#94A3B8;margin-top:3px">Si l\'acheteur est représenté par un autre courtier (collaborateur), assigne-le ici. Sinon, laisse « acheteur non représenté ».</div>'
       +'</div>'
       // [TERM-2d] VI / CVAN — visibles seulement sans courtier (_majCasesNR les montre/cache à l'assignation)
-      +'<div class="g2" id="fcasesnr" style="display:'+(_paNonRepresente(e)?'':'none')+'"><div class="fg"><label>VI — Vérification d\'identité faite</label><br>'+ck("fvifait",e.viFait)+'</div><div class="fg"><label>CVAN — Avis remis à l\'acheteur non représenté</label><br>'+ck("fcvanremis",e.cvanRemis)+'</div></div>';
+      +'<div class="g2" id="fcasesnr" style="display:'+((_paNonRepresente(e)&&!_paCourtierAPreciser(e))?'':'none')+'"><div class="fg"><label>VI — Vérification d\'identité faite</label><br>'+ck("fvifait",e.viFait)+'</div><div class="fg"><label>CVAN — Avis remis à l\'acheteur non représenté</label><br>'+ck("fcvanremis",e.cvanRemis)+'</div></div>';
     return'<div class="g2"><div class="fg"><label>Prénom (acheteur)</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom (acheteur)</label><input id="fnom" value="'+esc(e.nom)+'"></div></div>'
       +'<div class="fg"><label>Statut PA</label><select id="fstatutpa"><option value="">—</option>'+selOptsHors(STATUT_PA,e.statutPa)+'</select></div>'
       +'<div class="g2"><div class="fg"><label>Téléphone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div>'
@@ -13021,7 +13075,7 @@ function _refCalcSophie(){
 
 var TAB_LABELS={cp:"Prospect acheteur",a:"Acheteur",pa:"Promesse en cours",vp:"Prospect vendeur",v:"Inscription",ac:"Achat conclu",vc:"Vente conclue",ca:"Autre contact","pa-en-vente":"Promesse reçue",rea:"Référence courtier",rec:"Référence conclue",reh:"Référence hypothécaire"};
 function openAdd(){eid=null;document.getElementById("mt").textContent="Nouveau "+TAB_LABELS[ctab];document.getElementById("mb").innerHTML=formForTab(ctab,null);document.getElementById("ov").style.display="block";_ovSnap=_ovEmpreinte();setTimeout(function(){var fi=document.getElementById("fprenom");if(fi)fi.focus();},50);}
-function doEdit(tab,id){var _st=_storeTab(tab);var entry=null;for(var i=0;i<db[_st].length;i++){if(db[_st][i].id===id){entry=db[_st][i];break;}}if(!entry)return;eid=id;ctab=tab;document.querySelectorAll(".tbtn").forEach(function(b){b.classList.remove("on");});document.querySelectorAll(".pane").forEach(function(p){p.classList.remove("on");});var btn=document.querySelector('[data-tab="'+tab+'"]');if(btn)btn.classList.add("on");var pn=document.getElementById("pane-"+tab);if(pn)pn.classList.add("on");setCardTitle(tab);document.querySelector(".card").classList.remove("settings-mode","accueil-mode","pancartes-mode");document.getElementById("mt").textContent="Modifier "+(TAB_LABELS[tab]||TAB_LABELS[_st]||"fiche");document.getElementById("mb").innerHTML=formForTab(tab,entry);document.getElementById("ov").style.display="block";_ovSnap=_ovEmpreinte();}
+function doEdit(tab,id){var _st=_storeTab(tab);var entry=null;for(var i=0;i<db[_st].length;i++){if(db[_st][i].id===id){entry=db[_st][i];break;}}if(!entry)return;eid=id;ctab=tab;document.querySelectorAll(".tbtn").forEach(function(b){b.classList.remove("on");});document.querySelectorAll(".pane").forEach(function(p){p.classList.remove("on");});var btn=document.querySelector('[data-tab="'+tab+'"]');if(btn)btn.classList.add("on");var pn=document.getElementById("pane-"+tab);if(pn)pn.classList.add("on");setCardTitle(tab);document.querySelector(".card").classList.remove("settings-mode","accueil-mode","pancartes-mode");document.getElementById("mt").textContent="Modifier "+(TAB_LABELS[tab]||TAB_LABELS[_st]||"fiche");document.getElementById("mb").innerHTML=formForTab(tab,entry);document.getElementById("ov").style.display="block";_ovSnap=_ovEmpreinte();_cond4FocusPreciser(tab,entry);}
 function closeModal(){document.getElementById("ov").style.display="none";eid=null;_ovSnap=null;var btnSave=document.getElementById("btns");if(btnSave)btnSave.style.display="";}
 function gv(id){var el=document.getElementById(id);return el?el.value.trim():"";}
 function gc(id){var el=document.getElementById(id);return el?el.checked:false;}
@@ -13348,7 +13402,14 @@ function saveEntry(){
   // disait, et davantage).
   var _j1=(ctab==='pa'&&entry.statutPa==='Acceptée'&&(!oldRec||oldRec.statutPa!=='Acceptée'));
   // Engagement (E1) — pas de toast si le modal de transfert PA prend le relais (deux signaux = bruit)
-  if(!_toPa&&!_j1)_toastSave(ctab,entry,!_isNew,oldRec);
+  // [COND-6] G — une promesse « Acheteur à préciser » qui ne l'est plus : accusé dédié (il remplace l'accusé de
+  // sauvegarde, un geste = un toast), et s'il en reste, une action « Suivante » vers la prochaine.
+  var _c6Prec=(_stc==='pa'&&oldRec&&_cond4APreciser(oldRec)&&!(entry.prenom===COND4_PRENOM&&entry.nom===COND4_NOM));
+  if(_c6Prec&&!_j1){
+    var _c6n=_cond4Compte(),_c6Nom=((entry.prenom||'')+' '+(entry.nom||'')).trim();
+    toast('✓ Acheteur précisé : '+_c6Nom+(_c6n.fiches?(' — encore '+_c6n.fiches+' à préciser'):''),_c6n.fiches?{action:{label:'Suivante',fn:function(){_cond4AllerPreciser();}}}:undefined);
+  }
+  else if(!_toPa&&!_j1)_toastSave(ctab,entry,!_isNew,oldRec);
   if(_j1)_jalonPaAcceptee(entry);
 }
 
@@ -14833,6 +14894,7 @@ function _updModalOpen(){
     var ov=document.getElementById('ov');
     if(ov&&ov.style.display==='block')return true;
     if(document.querySelector('.tpl-modal-ov.on'))return true;
+    if(document.getElementById('c2-pick-ov'))return true; // [COND-6] J — fenêtre de choix de la promesse retenue (créée à l'ouverture, retirée à la fermeture)
   }catch(e){}
   return false;
 }

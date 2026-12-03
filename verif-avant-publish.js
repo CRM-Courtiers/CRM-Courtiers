@@ -139,7 +139,8 @@ const html = fs.readFileSync(HTML, 'utf8');
   const body = m[0];
   if (!body.includes(".tpl-modal-ov.on")) { fail('Bandeau MAJ : _updModalOpen ne teste pas \'.tpl-modal-ov.on\''); return; }
   if (/['"]\.tpl-modal-ov['"]/.test(body)) { fail('Bandeau MAJ : _updModalOpen contient encore le sélecteur nu \'.tpl-modal-ov\' (toujours vrai : fenêtres cachées présentes dans le DOM)'); return; }
-  ok('Bandeau MAJ : _updModalOpen ne compte que les fenêtres ouvertes (.tpl-modal-ov.on)');
+  if (!body.includes("getElementById('c2-pick-ov')")) { fail('Bandeau MAJ : _updModalOpen ne compte pas la fenêtre de choix de la promesse retenue (#c2-pick-ov) — [COND-6] J'); return; }
+  ok('Bandeau MAJ : _updModalOpen ne compte que les fenêtres ouvertes (.tpl-modal-ov.on, + #c2-pick-ov)');
 })();
 
 // ── 3d. Statuts de promesse renommés ([TERM-2b]) ──
@@ -245,7 +246,17 @@ const html = fs.readFileSync(HTML, 'utf8');
   if (html.indexOf('if(_cond4Meme(val,m))return;') < 0) { fail(L + 'la comparaison au mémo ne passe plus par _cond4Meme (un conflit réglé reviendrait après un « Enregistrer »)'); return; }
   // Les deux fenêtres doivent être des .tpl-modal-ov (comptées par _updModalOpen : le bandeau de mise à jour attend).
   if (!/<div class="tpl-modal-ov" id="c4VerifOv"/.test(html) || !/<div class="tpl-modal-ov" id="c4AnnonceOv"/.test(html)) { fail(L + 'fenêtre « Dates à vérifier » ou message de mise à jour hors .tpl-modal-ov'); return; }
-  ok('Migration des conditions : rejouée après _migrerStatutPa (' + n + ' appels), avant sdb() à la restauration, après _syncPull ; lecteurs débranchés');
+  // [COND-6] A — un conflit NON réglé n'est jamais inscrit au mémo (il revient si un poste 0.3.55 efface _condConflits) ;
+  // seul « Garder celle de la promesse » inscrit la valeur au mémo des fiches d'inscription.
+  const mc = (html.match(/function _migrerConditions\(opts\)\{[\s\S]*?\n\}/) || [''])[0];
+  if (mc.indexOf('memo=false;') < 0 || mc.indexOf('if(memo)memoSet(t.v,t.f,t.val);') < 0 || mc.indexOf('dejaPorte') < 0) { fail(L + 'un conflit non réglé est de nouveau inscrit au mémo (_condMig) — [COND-6] A'); return; }
+  const gd = (html.match(/function _cond4Garder\(paId,champ\)\{[\s\S]*?\n\}/) || [''])[0];
+  if (gd.indexOf('x._condMig=n') < 0) { fail(L + '« Garder celle de la promesse » n\'inscrit plus la valeur au mémo de l\'inscription — [COND-6] A'); return; }
+  // [COND-6] B — message décidé sur une trace durable, sans plafond d'essais
+  const ab = (html.match(/function _cond4AnnonceBientot\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  if (ab.indexOf('_cond4Trace()') < 0 || /Essais|<60/.test(ab)) { fail(L + 'le message unique ne se décide plus sur une trace durable, ou a retrouvé un plafond — [COND-6] B'); return; }
+  if (!/function _paCourtierAPreciser\(rec\)/.test(html)) { fail(L + '_paCourtierAPreciser introuvable (badge « À préciser ») — [COND-6] C'); return; }
+  ok('Migration des conditions : rejouée après _migrerStatutPa (' + n + ' appels), avant sdb() à la restauration, après _syncPull ; lecteurs débranchés ; conflit non réglé hors mémo, « Garder » seul l\'inscrit ; message sur trace durable');
 })();
 
 // ── 3h. Les conditions quittent Mes inscriptions ([COND-5]) ──
