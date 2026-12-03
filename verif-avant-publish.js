@@ -321,6 +321,38 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Promesse reçue partagée avec son inscription : marque automatique (0 %) normalisée avant sdb(), à la connexion et au tirage ; _srcAcheteur et _condConflits ne partent pas');
 })();
 
+// ── 3j. Le retour du collègue ([COND-9]) ──
+// Chaque courtier crée SON canal (newId) : la fiche reçue porte l'identifiant du canal du propriétaire. Elle doit être
+// rattachée au canal LOCAL par lequel elle est arrivée (table apprise du dossier), sinon ce que le collègue modifie ne
+// revient jamais. Contrôle du code ET petit essai : les fonctions de la table sont extraites du fichier et exécutées.
+(() => {
+  const L = 'Retour du collègue : ';
+  const iV = html.indexOf('function _collabView(chId){');
+  const vue = iV < 0 ? '' : html.slice(iV, html.indexOf('\n}', iV));
+  if (vue.indexOf('_collabChLocal(r,_loc)===chId') < 0 || /r\._collabCh===chId/.test(vue)) { fail(L + '_collabView ne rattache plus une fiche reçue à mon canal par la table (seul le même identifiant marcherait) — [COND-9]'); return; }
+  const iP = html.indexOf('async function _collabPull(){');
+  const pull = iP < 0 ? '' : html.slice(iP, html.indexOf('\n}', iP));
+  if (pull.indexOf('_collabAliasApprendre(ch.id,allOps)') < 0 || pull.indexOf('collabRead(p,sf.name,0)') < 0) { fail(L + '_collabPull n\'apprend plus le canal d\'origine (tirage courant ou lecture complète unique pour les fiches déjà reçues) — [COND-9]'); return; }
+  const a = html.indexOf('var _collabAliasCache=null;');
+  const b0 = html.indexOf('function _collabChLocal(r,loc){');
+  const b = b0 < 0 ? -1 : html.indexOf('\n}', b0);
+  if (a < 0 || b < 0 || b < a) { fail(L + 'table de correspondance des canaux introuvable — [COND-9]'); return; }
+  let res;
+  try {
+    const store = {};
+    const ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+    const code = html.slice(a, b + 2) + '\nreturn {apprendre:_collabAliasApprendre,local:_collabChLocal};';
+    const t = new Function('localStorage', '_collabConfigured', code)(ls, () => [{ id: 'chB1' }, { id: 'chB2' }]);
+    t.apprendre('chB1', [{ op: 'up', d: { _collabCh: 'chA' } }]);
+    t.apprendre('chB1', [{ op: 'up', d: { _collabCh: 'chX' } }]);
+    t.apprendre('chB2', [{ op: 'up', d: { _collabCh: 'chX' } }]);
+    res = { a: t.local({ _collabCh: 'chA' }), meme: t.local({ _collabCh: 'chB2' }), ambigu: t.local({ _collabCh: 'chX' }), inconnu: t.local({ _collabCh: 'chZ' }) };
+  } catch (e) { fail(L + 'essai de la table impossible : ' + e.message + ' — [COND-9]'); return; }
+  if (res.a !== 'chB1') { fail(L + 'une fiche reçue d\'un canal d\'identifiant différent n\'est plus reconnue pour le retour (' + res.a + ') — [COND-9]'); return; }
+  if (res.meme !== 'chB2' || res.ambigu !== null || res.inconnu !== null) { fail(L + 'la table devine (même id, ambigu ou inconnu) : ' + JSON.stringify(res) + ' — [COND-9]'); return; }
+  ok('Retour du collègue : fiche reçue d\'un autre identifiant de canal rattachée à mon canal (essai exécuté) ; ambigu et inconnu non devinés ; apprentissage au tirage et lecture complète unique');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

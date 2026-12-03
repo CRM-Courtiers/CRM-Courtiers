@@ -3592,12 +3592,13 @@ function _collabBase(rec,coll){
 // Vue aseptisée d'un canal : MES dossiers marqués (_collab) + les dossiers REÇUS de ce canal
 function _collabView(chId){
   var view={};var myDev=_syncDeviceId();
+  var _loc=_collabConfigured().map(function(x){return x.id;}); // [COND-9]
   COLLAB_COLLS.forEach(function(c){
     view[c]=[];
     (db[c]||[]).forEach(function(r){
       if(!r||!r.id)return;
       var mine=!!(r._collab&&r._collab.ch===chId);
-      var theirs=(!r._collab)&&r._collabCh===chId;
+      var theirs=(!r._collab)&&_collabChLocal(r,_loc)===chId; // [COND-9] canal du propriétaire → mon canal (même dossier)
       if(!mine&&!theirs)return;
       var pct,mont,owner;
       if(mine){pct=parseFloat(r._collab.pct)||0;var base=_collabBase(r,c);mont=base>0?base*pct/100:null;owner=r._ownerDev||myDev;}
@@ -3620,6 +3621,71 @@ function _collabView(chId){
 }
 // [COND-8] Dossier REÇU d'un collègue (il n'est pas à moi : pas de _collab, mais un canal d'origine).
 function _collabRecu(r){return !!(r&&!r._collab&&r._collabCh);}
+// [COND-9] Le DOSSIER est le canal. Chaque courtier crée son canal (newId) : la fiche reçue porte l'identifiant de
+// canal du PROPRIÉTAIRE (_collabCh), inconnu ici, et _collabView ne la republiait jamais — ce que le collègue modifiait
+// ne revenait pas. Une table propre à ce poste (localStorage crmpro-collab-alias, hors des fiches, hors du canal)
+// associe l'identifiant vu dans les journaux d'un dossier au canal local de ce dossier : map[idVu] = monCanal.
+// Apprise à chaque tirage, et une fois en entier par dossier (vus[monCanal] = chemin lu) pour les fiches reçues
+// avant la mise à jour. Un identifiant vu dans DEUX de mes dossiers n'est pas deviné : '?' (la fiche reste en sens
+// unique, comme avant). Rien d'autre ne change : la protection du propriétaire (_collabFilterIncoming) décide seule.
+var _collabAliasCache=null;
+function _collabAliasLire(){
+  if(_collabAliasCache)return _collabAliasCache;
+  var a=null;try{a=JSON.parse(localStorage.getItem('crmpro-collab-alias')||'null');}catch(e){}
+  if(!a||typeof a!=='object')a={};if(!a.map||typeof a.map!=='object')a.map={};if(!a.vus||typeof a.vus!=='object')a.vus={};
+  _collabAliasCache=a;return a;
+}
+function _collabAliasEcrire(){try{localStorage.setItem('crmpro-collab-alias',JSON.stringify(_collabAliasLire()));}catch(e){}}
+function _collabAliasApprendre(chId,ops){
+  var a=_collabAliasLire(),loc={},n=false;_collabConfigured().forEach(function(c){loc[c.id]=1;});
+  (ops||[]).forEach(function(o){
+    var x=o&&o.d&&o.d._collabCh;if(typeof x!=='string'||!x||loc[x])return;
+    var cur=a.map[x];if(cur!==undefined&&cur!=='?'&&!loc[cur])cur=undefined; // canal retiré depuis : réapprendre
+    if(cur===undefined){a.map[x]=chId;n=true;}
+    else if(cur!==chId&&cur!=='?'){a.map[x]='?';n=true;}
+  });
+  if(n)_collabAliasEcrire();
+  return n;
+}
+function _collabChLocal(r,loc){
+  var c=r&&r._collabCh;if(!c)return null;
+  loc=loc||_collabConfigured().map(function(x){return x.id;});
+  if(loc.indexOf(c)>=0)return c;
+  var m=_collabAliasLire().map[c];
+  return (m&&m!=='?'&&loc.indexOf(m)>=0)?m:null;
+}
+// [COND-9] Ce qu'un collègue renvoie d'une fiche dont il n'est PAS le propriétaire, lu par un autre poste qui
+// ne l'est pas non plus (trois courtiers dans le même dossier). L'auteur d'une ligne = le poste du journal
+// (journal-<poste>.jsonl). Seul le propriétaire décide de la part et de l'existence de la fiche : venant d'un
+// autre, on retire _collabPct, _collabMontant, _ownerDev et _collabCh, et on ignore la suppression (sa copie
+// supprimée ne fait pas disparaître la mienne ; et sa copie ne recrée pas celle que j'ai supprimée). Une mise à jour partielle d'une fiche absente
+// d'ici est ignorée (elle créerait une fiche fantôme). Propriétaire inconnu : rien n'est retiré (comme avant). Mes
+// propres fiches ne passent pas ici : _collabFilterIncoming en décide seul.
+var COLLAB_PROPRIO_SEUL=['_collabPct','_collabMontant','_ownerDev','_collabCh'];
+function _collabRelaisFiltre(ops,auteurs){
+  var myDev=_syncDeviceId(),proprio={},plein={},out=[];
+  ops.forEach(function(o,i){if(o.op!=='up'||!o.d)return;if(o.d._ownerDev&&o.d._ownerDev===auteurs[i])proprio[o.c+'|'+o.id]=auteurs[i];if(o.d.id)plein[o.c+'|'+o.id]=1;});
+  ops.forEach(function(o,i){
+    var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
+    // une mise à jour de quelques champs ne crée jamais une fiche que je n'ai pas (fiche fantôme sans nom)
+    if(!r&&o.op==='up'&&o.d&&!o.d.id&&!plein[o.c+'|'+o.id])return;
+    if(r&&(r._ownerDev===myDev||(!r._ownerDev&&r._collab))){out.push(o);return;}
+    // fiche absente ici, relayée par un collègue sans ligne du propriétaire dans ce tirage : c'est une copie que
+    // j'ai supprimée (ou déjà réglée) — le relais ne la recrée pas
+    if(!r&&!proprio[o.c+'|'+o.id]&&o.op==='up'&&o.d&&o.d._ownerDev&&o.d._ownerDev!==auteurs[i]&&o.d._ownerDev!==myDev)return;
+    var own=(r&&!r._collab&&r._ownerDev)||proprio[o.c+'|'+o.id];
+    if(!own||own===auteurs[i]){out.push(o);return;}
+    if(o.op==='del')return;
+    if(o.op==='up'&&o.d){
+      var d={},n=0;for(var k in o.d){if(COLLAB_PROPRIO_SEUL.indexOf(k)>=0)continue;d[k]=o.d[k];n++;}
+      if(!n)return;
+      var c={};for(var kk in o)c[kk]=o[kk];c.d=d;
+      out.push(c);return;
+    }
+    out.push(o);
+  });
+  return out;
+}
 // [COND-8] La promesse reçue suit son inscription partagée. Une promesse reçue (db.pa avec propertyId) dont
 // l'inscription est à moi et partagée dans un canal porte la marque {ch, pct:0, auto:true} : elle part dans le même
 // canal, sans geste, et sans part pour le collègue (0 % → _collabMontant nul → aucun tableau de bord ne bouge).
@@ -3679,13 +3745,13 @@ async function _collabPull(){
   if(!(window.electronAPI&&window.electronAPI.collabList))return;
   _collabBusy=true;
   try{
-    var mine=_syncJournalName();var anyTouched=false;
+    var mine=_syncJournalName();var anyTouched=false;var aliasNeuf=false; // [COND-9]
     for(var ci=0;ci<chans.length;ci++){
       var ch=chans[ci];var p=_collabPaths()[ch.id];if(!p)continue;
       var st=_collabStateFor(ch.id);
       var lst=await window.electronAPI.collabList(p);
       if(!lst||!lst.ok)continue;
-      var allOps=[];
+      var allOps=[];var allAut=[]; // [COND-9] auteur de chaque ligne
       for(var i=0;i<lst.files.length;i++){
         var f=lst.files[i];if(f.name===mine)continue;
         var cursor=st.cursors[f.name]||0;
@@ -3695,9 +3761,11 @@ async function _collabPull(){
         var data=rd.data||'';var lastNl=data.lastIndexOf('\n');
         if(lastNl===-1)continue;
         var complete=data.substring(0,lastNl+1);
-        complete.split('\n').forEach(function(line){line=line.trim();if(!line)return;try{var o=JSON.parse(line);if(o&&o.op&&o.c&&o.id&&o.ts)allOps.push(o);}catch(e){}});
+        var aut=f.name.replace(/^journal-/,'').replace(/\.jsonl$/,'');
+        complete.split('\n').forEach(function(line){line=line.trim();if(!line)return;try{var o=JSON.parse(line);if(o&&o.op&&o.c&&o.id&&o.ts){allOps.push(o);allAut.push(aut);}}catch(e){}});
         st.cursors[f.name]=cursor+_syncUtf8Len(complete);
       }
+      if(allOps.length)allOps=_collabRelaisFiltre(allOps,allAut); // [COND-9] trois courtiers : le relais d'un collègue
       if(allOps.length){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
         if(filtered.length){
@@ -3713,9 +3781,23 @@ async function _collabPull(){
           if(touched)anyTouched=true;
         }
       }
+      // [COND-9] apprendre le canal d'origine des fiches de ce dossier — après l'ombre, pour que la fiche qui entre
+      // dans ma vue parte une fois en entier (ce que j'y avais modifié avant la mise à jour revient au propriétaire)
+      if(_collabAliasApprendre(ch.id,allOps))aliasNeuf=true;
+      var _al=_collabAliasLire();
+      if(_al.vus[ch.id]!==p){
+        for(var si=0;si<lst.files.length;si++){
+          var sf=lst.files[si];if(sf.name===mine)continue;
+          var srd=await window.electronAPI.collabRead(p,sf.name,0);if(!srd||!srd.ok)continue;
+          var sops=[];String(srd.data||'').split('\n').forEach(function(line){line=line.trim();if(!line)return;try{var so=JSON.parse(line);if(so&&so.d)sops.push(so);}catch(e){}});
+          if(_collabAliasApprendre(ch.id,sops))aliasNeuf=true;
+        }
+        _al.vus[ch.id]=p;_collabAliasEcrire();
+      }
       _collabSaveState(ch.id);
     }
     if(anyTouched){sdb();rall();}
+    else if(aliasNeuf)_collabOnChange(); // [COND-9] des fiches reçues entrent dans ma vue : elles repartent
     // [COND-4] un dossier reçu n'est pas migré ici (c'est le poste de son propriétaire qui le fait) ; mes dossiers, oui
     if(anyTouched&&!_cond4Attente){if(_migrerConditions()){sdb();rall();}_cond4MenageBientot();}
   }catch(e){console.warn('[collab]',e&&e.message);}
@@ -6419,6 +6501,7 @@ var TUTORIELS=[
     +'<p>Ne partent pas : tes r\u00e9tributions et ta fiche d\u2019acheteur d\u2019origine (celle que <strong>Ramener</strong> remet en place). Retirer le partage de l\u2019inscription retire aussi ses promesses chez le/la coll\u00e8gue. S\u2019il/elle supprime sa copie, la tienne reste.</p>'
     +'<h2>Travailler \u00e0 deux sur le dossier</h2>'
     +'<p>Les deux c\u00f4t\u00e9s peuvent modifier la fiche (notes, dates, conditions\u2026) : les changements se fusionnent automatiquement, champ par champ. Le menu \u2630 Actions de la fiche rappelle l\u2019\u00e9tat du partage des deux c\u00f4t\u00e9s.</p>'
+    +'<p><strong>Ce que ton coll\u00e8gue modifie te revient</strong> : coordonn\u00e9es, notes, statut, dates des conditions, notaire, m\u00eame si vous avez chacun cr\u00e9\u00e9 votre canal sur le m\u00eame dossier. <strong>Restent \u00e0 toi</strong> : le canal, le % et le montant de sa part, tes r\u00e9tributions, et la fiche elle-m\u00eame : s\u2019il supprime sa copie, la tienne reste. Si vous modifiez le m\u00eame champ, la modification la plus r\u00e9cente l\u2019emporte.</p>'
     +'<h2>Quand la transaction se conclut</h2>'
     +'<p>C\u2019est le <strong>propri\u00e9taire</strong> du dossier qui clique Marquer conclu (l\u2019app le rappelle au collaborateur). La conclusion voyage automatiquement : chez le/la coll\u00e8gue, la ligne <strong>se transf\u00e8re dans ses Conclus</strong> avec sa part en $, qui s\u2019ajoute \u00e0 son <strong>Encaiss\u00e9</strong> au tableau de bord. Chez le propri\u00e9taire, le tableau de bord affiche sa r\u00e9tribution <strong>nette</strong> \u2014 la part attribu\u00e9e au collaborateur est d\u00e9duite. La somme des deux = la r\u00e9tribution compl\u00e8te, chacun voit la sienne.</p>'
     +'<h2>Retirer le partage</h2>'
@@ -11829,7 +11912,11 @@ function _pipelineParts(){
   // pour les pa). La garde !hasPaInterne exclut TOUTE inscription à pa interne, plus forte que le
   // seul cas double-rep (_syncDoubleRepPaToV recopie paEcheance→paExterneEcheance) : ces v-là sont
   // déjà comptées via vWithPa — disjonction par construction, aucune ne compte deux fois.
-  function hasPaInterne(v){return paUniq.some(function(p){return p.propertyId===v.id;});}
+  // [COND-9] Chez le collègue : l'inscription REÇUE qui a au moins une promesse reçue compte UNE fois, comme
+  // inscription (sa part = _collabMontant, par _dashCommVend) — jamais comme promesse (exclue de paUniq ci-dessus),
+  // quel que soit le nombre de promesses. C'est le compte de la 0.3.55 (vExtPa). Le propriétaire : inchangé.
+  function hasPaInterne(v){return paUniq.some(function(p){return p.propertyId===v.id;})
+    ||(_collabRecu(v)&&(db.pa||[]).some(function(p){return p.propertyId===v.id&&_collabRecu(p);}));}
   var vWithPa=vUniq.filter(hasPaInterne);
   // [COND-5] vExtPa retiré : l'inscription qui avait une « Échéance PA » sans promesse a reçu sa promesse
   // « Acheteur à préciser » ([COND-4]) et compte maintenant dans vWithPa. Mêmes totaux.
