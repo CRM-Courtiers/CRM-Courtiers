@@ -4224,6 +4224,13 @@ function _migrerStatutPa(){
 //     « Acheteur à préciser » est créée. Identifiant DÉTERMINISTE (COND4_ID + id de l'inscription, le plus
 //     petit id du groupe de fiches liées) : deux postes créent la même fiche. Supprimée par l'utilisateur,
 //     elle n'est pas recréée : le mémo dit que ces valeurs sont déjà traitées.
+//  R5b [COND-7] Une valeur mise en CONFLIT laisse une trace sur l'inscription (`_condVus` : champ → valeur vue
+//     en conflit ; une écriture, puis plus rien). Tant qu'une promesse existe, rien ne change : le conflit se
+//     recalcule (il n'est pas au mémo). Quand il n'y a PLUS de promesse (« Tombée », suppression, « Ramener »,
+//     « Retour Demandes » avant le choix), une valeur déjà vue en conflit est tenue pour traitée : elle passe
+//     au mémo et ne crée pas de promesse « Acheteur à préciser » fantôme. Une valeur NOUVELLE (jamais vue,
+//     tapée par un poste resté en 0.3.55) crée toujours sa promesse (R5). Un formulaire 0.3.55 qui enregistre
+//     l'inscription efface cette trace : la fiche fantôme peut alors revenir — visible, sans perte.
 //  R6 Aucune promesse et seulement une préqualification → pas de fiche : une ligne dans les notes de l'inscription.
 //  R7 Promesse née d'une fiche acheteur avant [COND-3] (préqualification absente) : la valeur de la
 //     fiche mise de côté est posée d'abord.
@@ -4302,6 +4309,14 @@ function _migrerConditions(opts){
     if(n)v._condMig=n;else if(v._condMig!==undefined)delete v._condMig;
     chgV=true;
   };
+  // [COND-7] R5b — trace « valeur vue en conflit » ; n'écrit que si elle change (mille passages, zéro écriture)
+  var vuSet=function(v,f,val){
+    var o=(v._condVus&&typeof v._condVus==='object')?v._condVus:{};
+    if(val===''?_cond4Val(o[f])==='':_cond4Meme(o[f],val))return;
+    var n=_cond4Objet(v._condVus,f,val,COND4_CHAMPS);
+    if(n)v._condVus=n;else if(v._condVus!==undefined)delete v._condVus;
+    chgV=true;
+  };
   // R7 — préqualification restée dans la fiche acheteur mise de côté
   try{(db.pa||[]).forEach(function(p){
     if(!p||!p.propertyId||_cond4Recue(p))return;
@@ -4323,7 +4338,7 @@ function _migrerConditions(opts){
         var memo=(v._condMig&&typeof v._condMig==='object')?v._condMig:{};
         COND4_CHAMPS.forEach(function(f){
           var val=_cond4Val(v[f]),m=_cond4Val(memo[f]);
-          if(val===''){if(m!=='')memoSet(v,f,'');return;}
+          if(val===''){if(m!=='')memoSet(v,f,'');vuSet(v,f,'');return;}
           if(_cond4Meme(val,m))return;
           todo.push({v:v,f:f,val:val});
         });
@@ -4331,6 +4346,15 @@ function _migrerConditions(opts){
       if(!todo.length)return;
       var pas=_promessesDeLaVente(grp[0]).filter(function(p){return !_cond4Recue(p);});
       var plusieurs=pas.length>1,cible=null;
+      if(!pas.length){
+        // [COND-7] R5b — la promesse qui portait le conflit est partie avant le choix : pas de fiche fantôme
+        todo=todo.filter(function(t){
+          var vu=(t.v._condVus&&typeof t.v._condVus==='object')?_cond4Val(t.v._condVus[t.f]):'';
+          if(vu!==''&&_cond4Meme(vu,t.val)){memoSet(t.v,t.f,t.val);return false;}
+          return true;
+        });
+        if(!todo.length)return;
+      }
       if(!pas.length){
         if(!todo.some(function(t){return t.f!=='prequal'&&t.f!=='prequalMnt';})){
           // R6 — une préqualification seule ne crée pas de fiche
@@ -4372,7 +4396,7 @@ function _migrerConditions(opts){
               // poste resté en 0.3.55 enregistre la promesse et efface _condConflits. Aucune écriture si le conflit
               // est déjà porté (par la cible ou par une autre promesse de la vente : la cible peut changer) — mille
               // passages, zéro écriture. Seul « Garder celle de la promesse » inscrit la valeur au mémo.
-              memo=false;
+              memo=false;vuSet(t.v,t.f,t.val); // [COND-7] R5b
               var dejaPorte=pas.some(function(p){return p._condConflits&&typeof p._condConflits==='object'&&_cond4Meme(p._condConflits[fp],t.val);});
               if(!dejaPorte){cible._condConflits=_cond4Objet(cf,fp,t.val,CH_PA);chgPa=true;_cond4Bilan.conflits++;}
             }
@@ -4488,7 +4512,9 @@ function _cond4Pluriel(n,s,p){return n+' '+(n>1?p:s);}
 // Repère sur la ligne (cellule de l'adresse, colonne figée) : pas de nouvelle colonne.
 function _cond4RepereHtml(rec){
   var n=_cond4Conflits(rec).length;if(!n)return '';
-  return '<button class="vpill c4v" title="Une date saisie sur l\'inscription n\'est pas la même que sur la promesse — clique pour choisir" onclick="event.stopPropagation();openCond4Verif(\''+rec.id+'\')">&#9888; '+_cond4Pluriel(n,'date à vérifier','dates à vérifier')+'</button> ';
+  // [COND-7] repère court (« ⚠ 2 ») : à la largeur par défaut, le texte complet ne laissait lire que le début de
+  // l'adresse. Le texte complet ouvre l'infobulle ; le clic et la couleur ne changent pas.
+  return '<button class="vpill c4v" title="'+_cond4Pluriel(n,'date à vérifier','dates à vérifier')+' — une date saisie sur l\'inscription n\'est pas la même que sur la promesse — clique pour choisir" aria-label="'+_cond4Pluriel(n,'date à vérifier','dates à vérifier')+'" onclick="event.stopPropagation();openCond4Verif(\''+rec.id+'\')">&#9888; '+n+'</button> ';
 }
 // ── Fenêtre « Dates à vérifier » (une .tpl-modal-ov : comptée par _updModalOpen)
 var _cond4VerifId=null;
@@ -6060,7 +6086,7 @@ var TUTORIELS=[
     +'<h2>Le suivi</h2>'
     +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues. Le rendez-vous et le nom du notaire saisis sur la promesse suivent la vente.</p>'
     +'<p>La colonne <strong>Pr\u00e9qualif.</strong>, en t\u00eate des conditions, suit la pr\u00e9qualification hypoth\u00e9caire de l\u2019acheteur : choisis le statut dans la liste ; sur \u00ab Oui \u00bb, une bulle te demande le montant accord\u00e9. Si la promesse vient d\u2019un de tes acheteurs, sa pr\u00e9qualification arrive avec lui, et elle repart avec lui si tu le ram\u00e8nes.</p>'
-     +'<p>Depuis la mise \u00e0 jour, les conditions que tu avais saisies sur une inscription sont ici, sur la promesse. Elles n’apparaissent plus dans Mes inscriptions. Si une inscription avait des dates mais aucune promesse, une promesse <strong>\u00ab Acheteur \u00e0 pr\u00e9ciser \u00bb</strong> a \u00e9t\u00e9 cr\u00e9\u00e9e pour toi : ouvre-la et indique l\u2019acheteur, et son courtier s\u2019il en a un. Si elle n\u2019a plus lieu d\u2019\u00eatre, supprime-la : elle ne reviendra pas. Tant que l\u2019acheteur n\u2019est pas indiqu\u00e9, sa colonne Courtier affiche \u00ab \u00c0 pr\u00e9ciser \u00bb, sans les cases VI et CVAN. Si une date n\u2019\u00e9tait pas la m\u00eame sur l\u2019inscription et sur la promesse, la ligne affiche <strong>\u26a0 dates \u00e0 v\u00e9rifier</strong> : clique dessus, compare les deux et garde la bonne. Rien n\u2019a \u00e9t\u00e9 effac\u00e9, et l\u2019Accueil te le rappelle tant qu\u2019il en reste.</p>'
+     +'<p>Depuis la mise \u00e0 jour, les conditions que tu avais saisies sur une inscription sont ici, sur la promesse. Elles n’apparaissent plus dans Mes inscriptions. Si une inscription avait des dates mais aucune promesse, une promesse <strong>\u00ab Acheteur \u00e0 pr\u00e9ciser \u00bb</strong> a \u00e9t\u00e9 cr\u00e9\u00e9e pour toi : ouvre-la et indique l\u2019acheteur, et son courtier s\u2019il en a un. Si elle n\u2019a plus lieu d\u2019\u00eatre, supprime-la : elle ne reviendra pas. Tant que l\u2019acheteur n\u2019est pas indiqu\u00e9, sa colonne Courtier affiche \u00ab \u00c0 pr\u00e9ciser \u00bb, sans les cases VI et CVAN. Si une date n\u2019\u00e9tait pas la m\u00eame sur l\u2019inscription et sur la promesse, la ligne affiche un rep\u00e8re <strong>\u26a0 2</strong> devant l\u2019adresse (le nombre de dates \u00e0 v\u00e9rifier, en entier au survol) : clique dessus, compare les deux et garde la bonne. Rien n\u2019a \u00e9t\u00e9 effac\u00e9, et l\u2019Accueil te le rappelle tant qu\u2019il en reste.</p>'
     +'<p>Si l\u2019<strong>\u00e9ch\u00e9ance</strong> d\u2019une de ces promesses passe sans \u00eatre r\u00e9gl\u00e9e, elle est signal\u00e9e exactement comme les autres \u2014 et le choix \u00ab Tomb\u00e9e \u00bb renvoie l\u2019acheteur dans tes <strong>Demandes re\u00e7ues</strong> (en suivi), pas dans tes acheteurs : c\u2019est de l\u00e0 qu\u2019il venait.</p>'
     +'<h2>Que devient la promesse re\u00e7ue \u00e0 la conclusion ?</h2>'
     +'<p>Quand tu conclus la vente, la promesse re\u00e7ue de l\u2019acheteur ne dispara\u00eet pas dans le vide : elle descend automatiquement dans la section repliable <strong>Archiv\u00e9es</strong>, au bas de la page Promesses re\u00e7ues. Tu y retrouves le contact de l\u2019acheteur, le statut, et surtout la <strong>Vente li\u00e9e</strong> (le vendeur \u00e0 qui la transaction est rattach\u00e9e) \u2014 tout reste tra\u00e7able.</p>'
@@ -12606,6 +12632,18 @@ function _paAcceptee(id){
 // dialogue bloquant. On leur passe la trace, qu'ils déposent dans la fiche recréée.
 function _paTombee(id){
   var rec=_paRecById(id);if(!rec)return;
+  // [COND-7] Promesse encore « Acheteur à préciser » : il n'y a personne à renvoyer dans les Demandes — une
+  // demande sans nom serait une fiche vide. La promesse est retirée ; Ctrl+Z la ramène.
+  if(rec.propertyId&&_cond4APreciser(rec)){
+    pushUndo('Promesse retirée');
+    ['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','paEcheance'].forEach(function(f){
+      var k='_evt_'+f;if(rec[k]&&window.electronAPI){_calDeleteEvent({eventId:rec[k]}).catch(function(){});}
+    });
+    db.pa=db.pa.filter(function(x){return x.id!==id;});
+    sdb();rall();
+    toast('Promesse retirée — aucun acheteur n\u2019y était indiqué');
+    return;
+  }
   // La trace doit porter ce que l'opération DÉTRUIT : une fiche acheteur peut accumuler plusieurs
   // offres tombées sur plusieurs propriétés — sans l'adresse ni le montant, les lignes deviennent
   // indistinguables au bout de six mois.
@@ -13212,7 +13250,8 @@ function saveEntry(){
       // [COND-4] _condMig (mémo de la migration, sur l'inscription) et _condConflits (dates à vérifier, sur la
       // promesse) sont hors formulaire. Sans cette ligne, un « Enregistrer » effacerait le mémo : la migration
       // retraiterait tout, un conflit déjà réglé reviendrait, une promesse supprimée serait recréée.
-      ['_condMig','_condConflits'].forEach(function(_c4k){if(oldRec[_c4k]!==undefined&&entry[_c4k]===undefined)entry[_c4k]=JSON.parse(JSON.stringify(oldRec[_c4k]));});
+      // [COND-7] _condVus (valeurs vues en conflit, sur l'inscription) : même raison — sans elle, une promesse fantôme reviendrait.
+      ['_condMig','_condConflits','_condVus'].forEach(function(_c4k){if(oldRec[_c4k]!==undefined&&entry[_c4k]===undefined)entry[_c4k]=JSON.parse(JSON.stringify(oldRec[_c4k]));});
       // COR-6 — le bagage venu des prospects survit au formulaire : le save REMPLACE l'objet entier,
       // donc tout champ absent du formulaire serait effacé au premier « Enregistrer », même pour
       // corriger une note. Même mécanisme que le pancarteRet ressuscité, fermé en COR-1.

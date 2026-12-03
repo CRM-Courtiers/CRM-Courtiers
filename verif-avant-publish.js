@@ -240,7 +240,7 @@ const html = fs.readFileSync(HTML, 'utf8');
       + (html.match(/var GCAL_FIELDS_BY_TAB=\{[\s\S]*?\n\};/) || [''])[0])) {
     fail(L + 'un lecteur (COND_FIELDS_BY_TAB, RDV_FIELDS_BY_TAB ou GCAL_FIELDS_BY_TAB) lit encore une condition sur l\'inscription'); return;
   }
-  if (!/\['_condMig','_condConflits'\]\.forEach/.test(html)) { fail(L + 'saveEntry ne préserve plus _condMig / _condConflits (le formulaire les effacerait)'); return; }
+  if (!/\['_condMig','_condConflits','_condVus'\]\.forEach/.test(html)) { fail(L + 'saveEntry ne préserve plus _condMig / _condConflits / _condVus (le formulaire les effacerait)'); return; }
   // Le formulaire réécrit une date seule avec midi : la comparaison au mémo doit le tolérer, sinon un
   // conflit réglé revient au premier « Enregistrer » de l'inscription.
   if (html.indexOf('if(_cond4Meme(val,m))return;') < 0) { fail(L + 'la comparaison au mémo ne passe plus par _cond4Meme (un conflit réglé reviendrait après un « Enregistrer »)'); return; }
@@ -255,8 +255,11 @@ const html = fs.readFileSync(HTML, 'utf8');
   // [COND-6] B — message décidé sur une trace durable, sans plafond d'essais
   const ab = (html.match(/function _cond4AnnonceBientot\(\)\{[\s\S]*?\n\}/) || [''])[0];
   if (ab.indexOf('_cond4Trace()') < 0 || /Essais|<60/.test(ab)) { fail(L + 'le message unique ne se décide plus sur une trace durable, ou a retrouvé un plafond — [COND-6] B'); return; }
+  // [COND-7] R5b — un conflit non réglé laisse sa trace (_condVus) ; sans promesse, une valeur déjà vue en conflit
+  // passe au mémo et ne crée pas de promesse « Acheteur à préciser » fantôme.
+  if (mc.indexOf('memo=false;vuSet(t.v,t.f,t.val);') < 0 || !/if\(!pas\.length\)\{[\s\S]{0,200}_condVus[\s\S]{0,200}memoSet\(t\.v,t\.f,t\.val\);return false;/.test(mc)) { fail(L + 'la trace des valeurs vues en conflit (_condVus) n\'empêche plus la promesse fantôme — [COND-7]'); return; }
   if (!/function _paCourtierAPreciser\(rec\)/.test(html)) { fail(L + '_paCourtierAPreciser introuvable (badge « À préciser ») — [COND-6] C'); return; }
-  ok('Migration des conditions : rejouée après _migrerStatutPa (' + n + ' appels), avant sdb() à la restauration, après _syncPull ; lecteurs débranchés ; conflit non réglé hors mémo, « Garder » seul l\'inscrit ; message sur trace durable');
+  ok('Migration des conditions : rejouée après _migrerStatutPa (' + n + ' appels), avant sdb() à la restauration, après _syncPull ; lecteurs débranchés ; conflit non réglé hors mémo, « Garder » seul l\'inscrit ; pas de promesse fantôme (_condVus) ; message sur trace durable');
 })();
 
 // ── 3h. Les conditions quittent Mes inscriptions ([COND-5]) ──
