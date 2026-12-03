@@ -3379,6 +3379,10 @@ async function _syncPull(){
     _syncSetStatus('warn');
   }
   _syncBusy=false;
+  // [COND-4] Données reçues d'un autre poste (il peut être resté à l'ancienne version et écrire encore sur
+  // l'inscription) : la migration rejoue. Hors de _syncApplyingRemote, pour que ce qu'elle écrit parte au
+  // journal. Premier passage après le lancement : elle tourne même si le dossier partagé n'a pas répondu.
+  try{if(_cond4Attente||touched){_cond4Attente=false;if(_migrerConditions()){sdb();rall();}_cond4MenageBientot();}}catch(e){console.warn('[cond4]',e&&e.message);}
 }
 function _syncStartLoop(){
   if(_syncTimer)clearInterval(_syncTimer);
@@ -3625,6 +3629,8 @@ async function _collabPull(){
       _collabSaveState(ch.id);
     }
     if(anyTouched){sdb();rall();}
+    // [COND-4] un dossier reçu n'est pas migré ici (c'est le poste de son propriétaire qui le fait) ; mes dossiers, oui
+    if(anyTouched&&!_cond4Attente){if(_migrerConditions()){sdb();rall();}_cond4MenageBientot();}
   }catch(e){console.warn('[collab]',e&&e.message);}
   _collabBusy=false;
 }
@@ -4029,8 +4035,11 @@ async function autoImportFromFile(){
     // donc la pr\u00e9qualification ici, comme le lastModified juste au-dessus le fait d\u00e9j\u00e0.
     _migrerPrequal();
     _migrerStatutPa(); // [TERM-2b] même famille : un fichier partagé à l'ancienne réinjecte « Déposée »/« Contre-offre »
+    var _cm4=_migrerConditions(); // [COND-4] même famille : le fichier partagé peut rapporter des dates saisies sur une inscription
     _migrerCentrisV(); // COR-7 — même famille : la migration centris de COR-1 n'était pas rejouée
     if(added>0||updated>0){sdb();fullRender();var msg=[];if(added>0)msg.push(added+" ajout\u00e9(s)");if(updated>0)msg.push(updated+" mis \u00e0 jour");toast("\u2713 "+msg.join(", "));}
+    else if(_cm4){sdb();rall();} // [COND-4] la migration seule a changé quelque chose : on enregistre, sans message
+    _cond4MenageBientot();
   }catch(e){console.error("Sync fichier erreur:",e);}
 }
 
@@ -4090,6 +4099,7 @@ function ldb(){
   // l'ACHETEUR de la propriété (décision LP) — même notion, même statut, même reprise.
   _migrerPrequal();
   _migrerStatutPa(); // [TERM-2b] statuts de promesse renommés
+  _migrerConditions({lancement:true}); // [COND-4] conditions de l'inscription → promesse reçue (attend le 1er _syncPull si le travail à deux est actif)
 }
 
 // COR-8 — La préqualification passe de la case `prequal2` au statut `prequal` (+ son montant).
@@ -4155,6 +4165,246 @@ function _migrerStatutPa(){
     }catch(e){}
   });
   return mig;
+}
+// ── [COND-4] Les conditions quittent l'inscription : la promesse reçue devient la seule source ──
+// Décision LP : les 8 conditions, le notaire choisi, la préqualification et l'échéance de promesse
+// ne se suivent plus sur l'inscription. Cette migration DÉPLACE ce qui s'y trouve vers la promesse
+// reçue. Règle : rien de perdu, rien de choisi en silence, rien en double.
+//  R0 RIEN n'est effacé ni modifié dans ces champs de l'inscription. L'inscription garde un MÉMO
+//     (`_condMig` : champ → valeur déjà traitée). Un champ n'est traité que s'il est non vide ET
+//     différent du mémo ; ensuite le mémo prend la valeur. Champ vidé : le mémo est vidé, la promesse
+//     n'est pas touchée. C'est ce qui rend la migration RÉ-ENTRANTE : un poste resté à l'ancienne
+//     version peut encore écrire sur l'inscription, la valeur sera traitée au passage suivant, une fois.
+//  R1 Une vente = une inscription et ses fiches liées (linkId), traitées ensemble, une seule fois.
+//  R2 Promesse CIBLE (_cond4Cible) : la seule ; sinon l'unique « Acceptée » ; sinon la plus récemment
+//     modifiée (départage par id). À plusieurs, une ligne de note dit d'où viennent les dates.
+//  R3 Une promesse de la vente porte déjà la même valeur → rien. Cible vide → copie.
+//  R4 Cible avec une AUTRE valeur → CONFLIT : la promesse garde la sienne, celle de l'inscription est
+//     gardée à côté dans `_condConflits` (champ de la promesse → valeur de l'inscription). Rien n'est tranché ici.
+//  R5 Aucune promesse et une condition, un notaire ou une échéance à traiter → une promesse
+//     « Acheteur à préciser » est créée. Identifiant DÉTERMINISTE (COND4_ID + id de l'inscription, le plus
+//     petit id du groupe de fiches liées) : deux postes créent la même fiche. Supprimée par l'utilisateur,
+//     elle n'est pas recréée : le mémo dit que ces valeurs sont déjà traitées.
+//  R6 Aucune promesse et seulement une préqualification → pas de fiche : une ligne dans les notes de l'inscription.
+//  R7 Promesse née d'une fiche acheteur avant [COND-3] (préqualification absente) : la valeur de la
+//     fiche mise de côté est posée d'abord.
+//  R8 Aucun texte écrit ici ne porte de date ni d'heure : deux postes écrivent exactement la même chose.
+//     Pas de pushUndo, pas de lastModified : ce n'est pas un geste de l'utilisateur.
+// Les dossiers REÇUS d'un collègue (collaboration) ne sont pas traités : c'est son poste qui le fait.
+// Ordre des écritures : la promesse d'abord, le mémo ensuite. Une migration interrompue se termine
+// au passage suivant sans rien doubler (R3).
+var COND4_CHAMPS=['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','notaireId','prequal','prequalMnt','paExterneEcheance'];
+var COND4_ID='pc4_';
+var COND4_PRENOM='Acheteur',COND4_NOM='à préciser';
+var COND4_NOTE_CREEE="[Mise à jour] Promesse créée à partir des dates saisies sur l'inscription. Précise l'acheteur et son courtier.";
+var COND4_NOTE_CIBLE="[Mise à jour] Des dates saisies sur l'inscription ont été placées sur cette promesse.";
+// Travail à deux actif : au lancement, la migration attend le premier passage de _syncPull, pour
+// comparer avec ce que l'autre poste a écrit entre-temps (sinon une copie faite sur des données
+// périmées pourrait recouvrir sa saisie).
+var _cond4Attente=false;
+var _cond4Bloque=false; // tables illisibles au lancement : rien ne migre
+function _cond4Val(x){return (x===undefined||x===null||x===false)?'':x;}
+function _cond4ChampPa(f){return f==='paExterneEcheance'?'paEcheance':f;}
+function _cond4Recue(r){return !!(r&&!r._collab&&r._collabCh);}
+function _cond4Cible(pas){
+  if(!pas||!pas.length)return null;
+  if(pas.length===1)return pas[0];
+  var acc=pas.filter(function(p){return p.statutPa==='Acceptée';});
+  if(acc.length===1)return acc[0];
+  return pas.slice().sort(function(a,b){
+    var la=String(a.lastModified||''),lb=String(b.lastModified||'');
+    if(la!==lb)return la<lb?1:-1;
+    return String(a.id)<String(b.id)?-1:1;
+  })[0];
+}
+// Objet à clés rangées dans un ordre FIXE (deux postes produisent le même texte JSON). null si vide.
+function _cond4Objet(old,f,val,ordre){
+  var n={},vide=true;if(!old||typeof old!=='object')old={};
+  ordre.forEach(function(k){var x=_cond4Val(k===f?val:old[k]);if(x!==''){n[k]=x;vide=false;}});
+  return vide?null:n;
+}
+// Une valeur en clair, pour une ligne de note ou la fenêtre « Dates à vérifier ».
+function _cond4Txt(champ,val){
+  val=_cond4Val(val);
+  if(val==='')return '—';
+  if(champ==='notaireId'){var n=_notaireById(val);return n?_notaireFullName(n):String(val);}
+  if(champ==='prequalMnt')return String(val).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' $';
+  if(champ==='prequal')return String(val);
+  return _c2RdvTxt(val);
+}
+var COND4_LIBELLES={inspection:'Inspection',financement:'Financement',r21:'R2.1',r22:'R2.2',assurImm:'Assurance immeuble',fosseSept:'Installations septiques',testEau:"Test d'eau",notaire:'Rendez-vous chez le notaire',notaireId:'Notaire choisi',prequal:'Préqualification',prequalMnt:'Montant préqualifié',paEcheance:'Échéance de la promesse'};
+function _migrerConditions(opts){
+  opts=opts||{};
+  if(opts.lancement){
+    // Une table illisible est chargée VIDE par ldb() : migrer dessus créerait des promesses à la place
+    // de celles qu'on n'a pas pu lire. La migration ne tourne pas de toute la session.
+    try{['pa','v'].forEach(function(t){var x=localStorage.getItem('crmpro-'+t);if(x)JSON.parse(x);});_cond4Bloque=false;}catch(e){_cond4Bloque=true;}
+    if(_cond4Bloque)return false;
+    var _son=false;try{_son=_syncOn();}catch(e){}
+    if(_son){_cond4Attente=true;return false;}
+  }
+  if(_cond4Bloque)return false;
+  var chgPa=false,chgV=false;
+  var CH_PA=COND4_CHAMPS.map(_cond4ChampPa);
+  var ajouteNote=function(rec,ligne){
+    var n=String(rec.notes||'');if(n.indexOf(ligne)!==-1)return false;
+    n=n.replace(/\s+$/,'');rec.notes=n?(n+'\n'+ligne):ligne;return true;
+  };
+  var memoSet=function(v,f,val){
+    var n=_cond4Objet(v._condMig,f,val,COND4_CHAMPS);
+    if(n)v._condMig=n;else if(v._condMig!==undefined)delete v._condMig;
+    chgV=true;
+  };
+  // R7 — préqualification restée dans la fiche acheteur mise de côté
+  try{(db.pa||[]).forEach(function(p){
+    if(!p||!p.propertyId||_cond4Recue(p))return;
+    var fi=p._srcAcheteur&&p._srcAcheteur.fiche;if(!fi)return;
+    if(p.prequal===undefined&&fi.prequal){p.prequal=fi.prequal;chgPa=true;}
+    if(p.prequalMnt===undefined&&fi.prequalMnt){p.prequalMnt=fi.prequalMnt;chgPa=true;}
+  });}catch(e){}
+  var vus={};
+  (db.v||[]).slice().forEach(function(v0){
+    try{
+      if(!v0||!v0.id||vus[v0.id])return;
+      var grp=v0.linkId?(db.v||[]).filter(function(x){return x&&x.id&&x.linkId===v0.linkId;}):[v0];
+      grp.forEach(function(x){vus[x.id]=true;});
+      grp=grp.filter(function(x){return !_cond4Recue(x);});
+      if(!grp.length)return;
+      grp.sort(function(a,b){return String(a.id)<String(b.id)?-1:(String(a.id)>String(b.id)?1:0);});
+      var todo=[];
+      grp.forEach(function(v){
+        var memo=(v._condMig&&typeof v._condMig==='object')?v._condMig:{};
+        COND4_CHAMPS.forEach(function(f){
+          var val=_cond4Val(v[f]),m=_cond4Val(memo[f]);
+          if(val===''){if(m!=='')memoSet(v,f,'');return;}
+          if(val===m)return;
+          todo.push({v:v,f:f,val:val});
+        });
+      });
+      if(!todo.length)return;
+      var pas=_promessesDeLaVente(grp[0]).filter(function(p){return !_cond4Recue(p);});
+      var plusieurs=pas.length>1,cible=null;
+      if(!pas.length){
+        if(!todo.some(function(t){return t.f!=='prequal'&&t.f!=='prequalMnt';})){
+          // R6 — une préqualification seule ne crée pas de fiche
+          grp.forEach(function(v){
+            var miens=todo.filter(function(t){return t.v===v;});if(!miens.length)return;
+            var txt=[];if(_cond4Val(v.prequal)!=='')txt.push(_cond4Txt('prequal',v.prequal));if(_cond4Val(v.prequalMnt)!=='')txt.push(_cond4Txt('prequalMnt',v.prequalMnt));
+            ajouteNote(v,"[Mise à jour] Préqualification saisie sur l'inscription : "+txt.join(', ')+'.');
+            miens.forEach(function(t){memoSet(t.v,t.f,t.val);});
+          });
+          return;
+        }
+        // R5 — promesse « Acheteur à préciser »
+        var vb=grp[0],pid=COND4_ID+vb.id;
+        cible=(db.pa||[]).filter(function(p){return p&&p.id===pid;})[0]||null;
+        if(!cible){
+          cible={id:pid,propertyId:vb.id,prenom:COND4_PRENOM,nom:COND4_NOM,telephone:'',courriel:'',courtierId:'',
+            adresse:vb.adresse||'',noCentris:_extractCentris(vb.centris||''),notes:COND4_NOTE_CREEE,
+            statutPa:todo.some(function(t){return t.f==='paExterneEcheance'&&t.val==='done';})?'Acceptée':'En cours',
+            prequal:'',prequalMnt:'',mls:false,declVend:false,ged:false,
+            inspection:'',financement:'',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',
+            notaire:'',montant:'',commission:'',lastModified:vb.lastModified||''};
+          db.pa.push(cible);chgPa=true;
+        }
+        pas=[cible];
+      }else cible=_cond4Cible(pas);
+      var copie=false,vuPasse={};
+      todo.forEach(function(t){
+        var fp=_cond4ChampPa(t.f);
+        if(!pas.some(function(p){return _cond4Val(p[fp])===t.val;})){
+          if(_cond4Val(cible[fp])===''){cible[fp]=t.val;chgPa=true;copie=true;}
+          else{
+            // R4 — la promesse garde sa valeur ; celle de l'inscription est gardée à côté
+            var cf=(cible._condConflits&&typeof cible._condConflits==='object')?cible._condConflits:{};
+            if(vuPasse[fp]&&_cond4Val(cf[fp])!==''&&cf[fp]!==t.val){
+              // deux fiches liées, deux valeurs : la seconde est écrite en clair, rien n'est perdu
+              if(ajouteNote(cible,'[Mise à jour] Autre valeur saisie sur une fiche liée de l\'inscription — '+(COND4_LIBELLES[fp]||fp)+' : '+_cond4Txt(fp,t.val)+'.'))chgPa=true;
+            }else if(cf[fp]!==t.val){
+              cible._condConflits=_cond4Objet(cf,fp,t.val,CH_PA);chgPa=true;
+            }
+            vuPasse[fp]=true;
+          }
+        }
+        memoSet(t.v,t.f,t.val);
+      });
+      if(plusieurs&&copie&&ajouteNote(cible,COND4_NOTE_CIBLE))chgPa=true;
+    }catch(e){try{console.warn('[cond4]',e&&e.message);}catch(e2){}}
+  });
+  // Conflits réglés d'eux-mêmes (la promesse porte maintenant la même valeur) : ils s'effacent.
+  try{(db.pa||[]).forEach(function(p){
+    if(!p||p._condConflits===undefined)return;
+    var c=p._condConflits,n={},vide=true;
+    if(c&&typeof c==='object')CH_PA.forEach(function(k){var x=_cond4Val(c[k]);if(x===''||x===_cond4Val(p[k]))return;n[k]=x;vide=false;});
+    if(vide){delete p._condConflits;chgPa=true;}
+    else if(JSON.stringify(n)!==JSON.stringify(c)){p._condConflits=n;chgPa=true;}
+  });}catch(e){}
+  // Au lancement (patron _migrerStatutPa) : écriture directe. La promesse D'ABORD ; le mémo de
+  // l'inscription seulement si la promesse a pu être écrite (stockage plein : rien n'est marqué
+  // « traité » sans que la copie soit enregistrée ; la migration rejouera au lancement suivant).
+  if(opts.lancement&&(chgPa||chgV)){
+    var okPa=true;
+    if(chgPa){try{localStorage.setItem('crmpro-pa',JSON.stringify(db.pa));}catch(e){okPa=false;}}
+    if(okPa&&chgV){try{localStorage.setItem('crmpro-v',JSON.stringify(db.v));}catch(e){}}
+  }
+  return chgPa||chgV;
+}
+// ── [COND-4] Ménage de l'agenda — étape SÉPARÉE de la migration, rejouable sans effet ──
+// Les conditions d'une inscription ne créent plus d'événement (GCAL_FIELDS_BY_TAB.v). Pour chaque
+// événement d'une des 8 conditions encore porté par une inscription (_evt_<champ>) :
+//  • la promesse cible porte la même date et n'a pas d'événement → l'événement DEVIENT le sien
+//    (identifiant déplacé, titre au nom de l'acheteur) ;
+//  • sinon l'événement de l'inscription est supprimé de l'agenda.
+// L'identifiant n'est retiré de l'inscription qu'APRÈS la réponse de l'agenda : hors ligne, rien ne
+// change et le travail est repris au lancement suivant. Un poste sans agenda connecté ne touche à
+// rien. Un événement déjà supprimé ailleurs répond « déjà parti » : pas d'erreur.
+var _cond4MenageEnCours=false,_cond4MenageTimer=null;
+function _cond4MenageBientot(){try{clearTimeout(_cond4MenageTimer);}catch(e){}_cond4MenageTimer=setTimeout(function(){_cond4MenageAgenda();},4000);}
+function _cond4MenageJobs(){
+  var jobs=[];
+  (db.v||[]).forEach(function(v){
+    if(!v||!v.id||_cond4Recue(v))return;
+    PA_COND_FIELDS.forEach(function(f){if(v['_evt_'+f])jobs.push({vid:v.id,f:f});});
+  });
+  return jobs;
+}
+async function _cond4MenageAgenda(){
+  if(_cond4MenageEnCours||_cond4Attente||!window.electronAPI)return;
+  var jobs=_cond4MenageJobs();if(!jobs.length)return;
+  _cond4MenageEnCours=true;var chg=false;
+  try{
+    var prov=await _activeCalendarProvider();
+    if(prov){
+      for(var i=0;i<jobs.length;i++){
+        var f=jobs[i].f,k='_evt_'+f,v=_vById(jobs[i].vid);
+        if(!v||!v[k])continue;
+        var evt=v[k],val=_cond4Val(v[f]);
+        if(val!==''&&!(v._condMig&&v._condMig[f]===val))continue; // valeur pas encore passée par la migration
+        var pas=_promessesDeLaVente(v);
+        // même identifiant déjà porté par une promesse (Ctrl+Z après un ménage) : on lâche la référence, sans rien supprimer
+        if(pas.some(function(p){return p[k]===evt;})){delete v[k];chg=true;continue;}
+        var cible=_cond4Cible(pas);
+        var d=(cible&&!cible[k]&&val!==''&&_cond4Val(cible[f])===val)?_gcalDates(val,f):null;
+        if(d){
+          var ru=await _calUpdateEvent({eventId:evt,title:_gcalTitle(cible,f),description:_gcalDescription(cible),startISO:d.startISO,endISO:d.endISO,color:_gcalColor('pa'),location:_gcalLocation(cible,f)});
+          var v2=_vById(jobs[i].vid),c2=_paRecById(cible.id);
+          if(ru&&ru.ok&&ru.eventId&&c2){
+            if(!c2[k]||c2[k]===ru.eventId){c2[k]=ru.eventId;if(v2&&v2[k]===evt)delete v2[k];chg=true;}
+            else{
+              // la promesse a reçu son propre événement pendant l'attente : celui-ci est en trop
+              var rx=await _calDeleteEvent({eventId:ru.eventId});var v4=_vById(jobs[i].vid);
+              if(rx&&rx.ok&&v4&&v4[k]===evt){delete v4[k];chg=true;}
+            }
+          }
+        }else{
+          var rd=await _calDeleteEvent({eventId:evt});var v3=_vById(jobs[i].vid);
+          if(rd&&rd.ok&&v3&&v3[k]===evt){delete v3[k];chg=true;}
+        }
+      }
+    }
+  }catch(e){try{console.warn('[cond4 agenda]',e&&e.message);}catch(e2){}}
+  _cond4MenageEnCours=false;
+  if(chg)sdb();
 }
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
 var _aToPA_acheteurId=null;
@@ -6016,12 +6266,13 @@ var COND_LABELS_FR={
 };
 var COND_FIELDS_BY_TAB={
   pa:["inspection","financement","r21","r22","assurImm","fosseSept","testEau","notaire","paEcheance"],
-  v:["evalVM","inspection","financement","r21","r22","assurImm","fosseSept","testEau","notaire","photos","mesures","paExterneEcheance"]
+  // [COND-4] les 8 conditions ne se lisent plus sur l'inscription : la promesse reçue est la seule source.
+  v:["evalVM","photos","mesures","paExterneEcheance"]
 };
 // Champs qui comptent comme "RDV du jour" (sous-ensemble des conditions)
 var RDV_FIELDS_BY_TAB={
   pa:["inspection","notaire"],
-  v:["inspection","notaire","mesures","photos"]
+  v:["mesures","photos"] // [COND-4] inspection et notaire : sur la promesse reçue
 };
 
 function _todayStr(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;}
@@ -6330,7 +6581,7 @@ function renderAccueil(){
     if(_paInterneAvecEcheance(v.id))return;
     var urg=Infinity;
     if(isDone){
-      urg=_paUrgency(v); // acceptée → urgence selon conditions restantes
+      urg=Infinity; // [COND-4] les conditions ne se lisent plus sur l'inscription
     } else {
       // Échue comme à venir : l'instant de l'échéance. Une date passée donne un plus petit nombre,
       // donc les échues remontent naturellement en tête — aucun cas particulier de tri à maintenir.
@@ -6342,7 +6593,8 @@ function renderAccueil(){
   });
   // Split en 2 listes : en négo (non acceptées) + acceptées avec conditions pending
   var paNegoItems=paAllItems.filter(function(it){return !it.accepted;});
-  var paOkItems=paAllItems.filter(function(it){return it.accepted&&_paHasPendingConditions(it.rec);});
+  // [COND-4] une inscription (type « externe ») n'entre plus ici : ses conditions sont sur la promesse reçue.
+  var paOkItems=paAllItems.filter(function(it){return it.accepted&&it.type!=='externe'&&_paHasPendingConditions(it.rec);});
   paNegoItems.sort(function(a,b){return a.urgency-b.urgency;});
   paOkItems.sort(function(a,b){return a.urgency-b.urgency;});
   // Helper de rendu commun
@@ -7122,7 +7374,8 @@ function transferToConclus(fromTab,id,opts){
     // Comparaison DATE-ONLY (aujourd'hui inclus = passé). Pour chaque _evt_ de condition (sauf notaire) :
     //  • date FUTURE (> aujourd'hui) → rappel devenu sans objet sur un dossier conclu → SUPPRIMER l'événement distant ;
     //  • date passée/aujourd'hui, OU valeur non datable mais _evt_ présent → TRANSFÉRER l'id (événement gérable, zéro doublon).
-    (GCAL_FIELDS_BY_TAB[fromTab]||[]).forEach(function(champ){
+    // [COND-4] GCAL_FIELDS_BY_TAB.v ne liste plus les conditions : on les ajoute ici pour une inscription.
+    ((GCAL_FIELDS_BY_TAB[fromTab]||[]).concat(fromTab==='v'?PA_COND_FIELDS:[])).forEach(function(champ){
       if(champ==='notaire')return;           // notaire traité à part (toujours transféré)
       var k='_evt_'+champ;
       if(!r[k])return;
@@ -11114,7 +11367,7 @@ var GCAL_FIELDS_BY_TAB={
   vp:[],
   a:[],
   pa:['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','paEcheance'],
-  v:['evalVM','inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','photos'],
+  v:['evalVM','photos'], // [COND-4] les 8 conditions vivent sur la promesse reçue (événements existants : _cond4MenageAgenda)
   ac:['dateConclusion','notaire'],
   vc:['dateConclusion','notaire'],
   ca:[]
@@ -12883,6 +13136,10 @@ function saveEntry(){
       // sur la promesse reçue supprimerait le chemin du retour, et la fiche serait perdue pour de
       // bon. Copie profonde : c'est un objet qui en contient un autre. (Famille COR-1 / M-A…)
       if(oldRec._srcAcheteur!==undefined&&entry._srcAcheteur===undefined)entry._srcAcheteur=JSON.parse(JSON.stringify(oldRec._srcAcheteur));
+      // [COND-4] _condMig (mémo de la migration, sur l'inscription) et _condConflits (dates à vérifier, sur la
+      // promesse) sont hors formulaire. Sans cette ligne, un « Enregistrer » effacerait le mémo : la migration
+      // retraiterait tout, un conflit déjà réglé reviendrait, une promesse supprimée serait recréée.
+      ['_condMig','_condConflits'].forEach(function(_c4k){if(oldRec[_c4k]!==undefined&&entry[_c4k]===undefined)entry[_c4k]=JSON.parse(JSON.stringify(oldRec[_c4k]));});
       // COR-6 — le bagage venu des prospects survit au formulaire : le save REMPLACE l'objet entier,
       // donc tout champ absent du formulaire serait effacé au premier « Enregistrer », même pour
       // corriger une note. Même mécanisme que le pancarteRet ressuscité, fermé en COR-1.
@@ -13250,8 +13507,9 @@ async function _applyRestorePayload(payload){
   // ramène les données telles qu'elles étaient avant la restauration.
   _migrerPrequal();
   _migrerStatutPa();
+  _migrerConditions(); // [COND-4] une sauvegarde d'avant rapporte les conditions sur l'inscription : la migration rejoue avant sdb()
   _migrerCentrisV();
-  sdb();sthr();fullRender();
+  sdb();sthr();fullRender();_cond4MenageBientot();
   if(migrNotes&&migrNotes.length>0){console.log("[import]",migrNotes);alert("Données importées !\n\nMigration automatique :\n• "+migrNotes.join("\n• "));}else{toast("✓ Données importées !");}
   return true;
 }
@@ -14374,6 +14632,7 @@ if(window.electronAPI){
     }
   });
   autoImportFromFile();
+  _cond4MenageBientot(); // [COND-4] événements d'agenda restés sur une inscription
   _syncInit(); // Étape 32 — démarre la boucle de travail à deux si activée
   _applyPosteProfil(); // Étape 32 — masque le Dashboard si profil Adjointe
 }

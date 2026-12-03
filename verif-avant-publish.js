@@ -209,6 +209,38 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Préqualif. promesses reçues : étape crmpro-cols-cond3 entre term2d et fosse-masq, colonne en tête des conditions');
 })();
 
+// ── 3g. Migration des conditions : inscription → promesse reçue ([COND-4]) ──
+// _migrerConditions doit suivre _migrerStatutPa à CHACUN de ses appels (lancement, fichier partagé,
+// restauration), la restauration doit la rejouer AVANT sdb(), et le passage des journaux des autres
+// postes (_syncPull) doit la rejouer aussi. Les lecteurs de l'Accueil et de l'agenda ne lisent plus les
+// 8 conditions sur l'inscription.
+(() => {
+  const L = 'Migration des conditions : ';
+  if (!/function _migrerConditions\(opts\)\{/.test(html)) { fail(L + 'function _migrerConditions introuvable'); return; }
+  const re = /_migrerStatutPa\(\);/g; let m, n = 0, manque = 0;
+  while ((m = re.exec(html))) {
+    n++;
+    const suite = html.slice(m.index, m.index + 600);
+    const iC = suite.indexOf('_migrerConditions('), iS = suite.indexOf('sdb()');
+    if (iC < 0 || (iS >= 0 && iS < iC)) manque++;
+  }
+  if (n < 3) { fail(L + 'moins de 3 appels à _migrerStatutPa() trouvés (' + n + ') — repères déplacés ?'); return; }
+  if (manque) { fail(L + manque + ' appel(s) à _migrerStatutPa() non suivi(s) de _migrerConditions( avant sdb()'); return; }
+  const iR = html.indexOf('async function _applyRestorePayload(');
+  const iRm = html.indexOf('_migrerConditions(', iR), iRs = html.indexOf('sdb();sthr();fullRender();', iR);
+  if (iR < 0 || iRm < 0 || iRs < 0 || iRm > iRs) { fail(L + 'la restauration ne rejoue pas la migration avant sdb()'); return; }
+  const iP = html.indexOf('async function _syncPull('), iPf = html.indexOf('function _syncStartLoop(');
+  if (iP < 0 || iPf < 0 || html.slice(iP, iPf).indexOf('_migrerConditions()') < 0) { fail(L + '_syncPull ne rejoue pas la migration après les données d\'un autre poste'); return; }
+  if (/\n\s*v:\s*\[[^\]]*["'](inspection|financement|notaire)["'][^\]]*\]\s*(,|\n\};| \/\/)/.test(
+        (html.match(/var COND_FIELDS_BY_TAB=\{[\s\S]*?\n\};/) || [''])[0]
+      + (html.match(/var RDV_FIELDS_BY_TAB=\{[\s\S]*?\n\};/) || [''])[0]
+      + (html.match(/var GCAL_FIELDS_BY_TAB=\{[\s\S]*?\n\};/) || [''])[0])) {
+    fail(L + 'un lecteur (COND_FIELDS_BY_TAB, RDV_FIELDS_BY_TAB ou GCAL_FIELDS_BY_TAB) lit encore une condition sur l\'inscription'); return;
+  }
+  if (!/\['_condMig','_condConflits'\]\.forEach/.test(html)) { fail(L + 'saveEntry ne préserve plus _condMig / _condConflits (le formulaire les effacerait)'); return; }
+  ok('Migration des conditions : rejouée après _migrerStatutPa (' + n + ' appels), avant sdb() à la restauration, après _syncPull ; lecteurs débranchés');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
