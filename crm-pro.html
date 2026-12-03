@@ -527,6 +527,27 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .acc-alljour-ico{font-size:16px;line-height:1.3;color:#0891B2;font-weight:700}
 .acc-alljour-txt{font-size:14px;font-weight:700;color:#0F172A;letter-spacing:-.01em}
 .acc-alljour-sub{font-size:12px;color:#64748B;margin-top:2px}
+/* [COND-4] Accueil : entrée « À compléter dans tes promesses reçues » ; repère et fenêtre « Dates à vérifier » */
+.acc-c4{display:none;align-items:center;gap:12px;background:#FFFBEB;border:1px solid #FDE68A;border-left:4px solid #F59E0B;border-radius:10px;padding:12px 18px;margin-bottom:18px}
+.acc-c4.on{display:flex}
+.acc-c4-ico{font-size:18px;line-height:1}
+.acc-c4-main{flex:1;min-width:0}
+.acc-c4-txt{font-size:14px;font-weight:700;color:#0F172A;letter-spacing:-.01em}
+.acc-c4-sub{font-size:12px;color:#64748B;margin-top:2px}
+.acc-c4-btns{display:flex;gap:8px;flex-wrap:wrap}
+.vpill.c4v{background:#F59E0B}
+.c4v-intro{font-size:13px;color:#475569;margin:0 0 14px;line-height:1.5}
+.c4v-pa{border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.c4v-pa-t{font-size:14px;font-weight:700;color:#0F172A;margin-bottom:4px}
+.c4v-pa-t span{font-weight:500;color:#64748B;font-size:12px;margin-left:8px}
+.c4v-row{display:grid;grid-template-columns:130px 1fr 1fr;gap:10px;align-items:stretch;padding:10px 0 2px;border-top:1px solid #F1F5F9;margin-top:8px}
+.c4v-lbl{font-size:12px;font-weight:700;color:#0F172A;align-self:center}
+.c4v-cote{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.c4v-qui{font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.04em}
+.c4v-val{font-size:14px;font-weight:700;color:#0F172A}
+.c4a p{font-size:13px;color:#334155;margin:0 0 10px;line-height:1.55}
+.c4a ul{margin:0 0 10px 18px;padding:0;font-size:13px;color:#334155;line-height:1.55}
+.c4a li{margin-bottom:6px}
 .acc-list{display:flex;flex-direction:column;gap:2px}
 .acc-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;cursor:pointer;transition:background .12s;text-decoration:none;color:inherit}
 .acc-row:hover{background:#F1F5F9}
@@ -1599,6 +1620,8 @@ body.app-readonly th .rz{pointer-events:none}
             <div class="acc-alljour-sub">Relances, conditions, demandes et t&acirc;ches&nbsp;: tout est &agrave; jour.</div>
           </div>
         </div>
+        <!-- [COND-4] Après la migration des conditions : visible tant qu'il reste une date à vérifier ou une promesse « Acheteur à préciser ». -->
+        <div class="acc-c4" id="acc-c4"></div>
         <!-- Étape 29 — Carte « Tâches à faire » (To-Do), en priorité tout en haut -->
         <div class="dash-todo" id="dash-todo-card" style="margin-bottom:16px">
           <div class="dash-todo-head"><span class="dash-todo-title">✅ Tâches à faire</span><span class="dash-todo-count" id="dash-todo-count"></span></div>
@@ -2084,6 +2107,30 @@ body.app-readonly th .rz{pointer-events:none}
       <button class="tpl-btn muted" onclick="closePrModal()">Annuler</button>
       <button class="tpl-btn primary" onclick="_prSave()">Enregistrer</button>
     </div>
+  </div>
+</div>
+<!-- [COND-4] Dates à vérifier : pour chaque date différente entre l'inscription et la promesse, l'utilisateur choisit. -->
+<div class="tpl-modal-ov" id="c4VerifOv" onclick="if(event.target===this)closeCond4Verif()">
+  <div class="tpl-modal" style="width:min(700px,95vw)">
+    <div class="tpl-modal-head">
+      <div class="tpl-modal-title">&#9888; Dates &agrave; v&eacute;rifier</div>
+      <button class="tpl-btn muted" onclick="closeCond4Verif()">&#10005;</button>
+    </div>
+    <div class="tpl-modal-body" id="c4VerifBody"></div>
+    <div class="tpl-modal-foot">
+      <button class="tpl-btn muted" onclick="closeCond4Verif()">Fermer</button>
+    </div>
+  </div>
+</div>
+<!-- [COND-4] Message montré une fois par poste après la migration des conditions. -->
+<div class="tpl-modal-ov" id="c4AnnonceOv">
+  <div class="tpl-modal" style="width:min(560px,95vw)">
+    <div class="tpl-modal-head">
+      <div class="tpl-modal-title">Tes conditions sont maintenant sur tes promesses re&ccedil;ues</div>
+      <button class="tpl-btn muted" onclick="closeCond4Annonce()">&#10005;</button>
+    </div>
+    <div class="tpl-modal-body c4a" id="c4AnnonceBody"></div>
+    <div class="tpl-modal-foot" id="c4AnnonceFoot"></div>
   </div>
 </div>
 <div class="tpl-modal-ov" id="importExterneOv">
@@ -4204,6 +4251,14 @@ var COND4_NOTE_CIBLE="[Mise à jour] Des dates saisies sur l'inscription ont ét
 var _cond4Attente=false;
 var _cond4Bloque=false; // tables illisibles au lancement : rien ne migre
 function _cond4Val(x){return (x===undefined||x===null||x===false)?'':x;}
+// Même valeur ? Le formulaire réécrit une date seule (« 2027-01-25 ») avec midi (« 2027-01-25T12:00 »)
+// à l'enregistrement (_toDtLocal) : ce n'est pas une nouvelle valeur, ni un conflit.
+function _cond4Meme(a,b){
+  a=_cond4Val(a);b=_cond4Val(b);if(a===b)return true;
+  if(typeof a!=='string'||typeof b!=='string')return false;
+  var c=a.length===10?b:(b.length===10?a:''),d=a.length===10?a:b;
+  return c.length===16&&d.length===10&&c===d+'T12:00';
+}
 function _cond4ChampPa(f){return f==='paExterneEcheance'?'paEcheance':f;}
 function _cond4Recue(r){return !!(r&&!r._collab&&r._collabCh);}
 function _cond4Cible(pas){
@@ -4277,7 +4332,7 @@ function _migrerConditions(opts){
         COND4_CHAMPS.forEach(function(f){
           var val=_cond4Val(v[f]),m=_cond4Val(memo[f]);
           if(val===''){if(m!=='')memoSet(v,f,'');return;}
-          if(val===m)return;
+          if(_cond4Meme(val,m))return;
           todo.push({v:v,f:f,val:val});
         });
       });
@@ -4290,7 +4345,7 @@ function _migrerConditions(opts){
           grp.forEach(function(v){
             var miens=todo.filter(function(t){return t.v===v;});if(!miens.length)return;
             var txt=[];if(_cond4Val(v.prequal)!=='')txt.push(_cond4Txt('prequal',v.prequal));if(_cond4Val(v.prequalMnt)!=='')txt.push(_cond4Txt('prequalMnt',v.prequalMnt));
-            ajouteNote(v,"[Mise à jour] Préqualification saisie sur l'inscription : "+txt.join(', ')+'.');
+            if(ajouteNote(v,"[Mise à jour] Préqualification saisie sur l'inscription : "+txt.join(', ')+'.'))_cond4Bilan.copies++;
             miens.forEach(function(t){memoSet(t.v,t.f,t.val);});
           });
           return;
@@ -4305,23 +4360,23 @@ function _migrerConditions(opts){
             prequal:'',prequalMnt:'',mls:false,declVend:false,ged:false,
             inspection:'',financement:'',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',
             notaire:'',montant:'',commission:'',lastModified:vb.lastModified||''};
-          db.pa.push(cible);chgPa=true;
+          db.pa.push(cible);chgPa=true;_cond4Bilan.creees++;
         }
         pas=[cible];
       }else cible=_cond4Cible(pas);
       var copie=false,vuPasse={};
       todo.forEach(function(t){
         var fp=_cond4ChampPa(t.f);
-        if(!pas.some(function(p){return _cond4Val(p[fp])===t.val;})){
-          if(_cond4Val(cible[fp])===''){cible[fp]=t.val;chgPa=true;copie=true;}
+        if(!pas.some(function(p){return _cond4Meme(p[fp],t.val);})){
+          if(_cond4Val(cible[fp])===''){cible[fp]=t.val;chgPa=true;copie=true;_cond4Bilan.copies++;}
           else{
             // R4 — la promesse garde sa valeur ; celle de l'inscription est gardée à côté
             var cf=(cible._condConflits&&typeof cible._condConflits==='object')?cible._condConflits:{};
-            if(vuPasse[fp]&&_cond4Val(cf[fp])!==''&&cf[fp]!==t.val){
+            if(vuPasse[fp]&&_cond4Val(cf[fp])!==''&&!_cond4Meme(cf[fp],t.val)){
               // deux fiches liées, deux valeurs : la seconde est écrite en clair, rien n'est perdu
               if(ajouteNote(cible,'[Mise à jour] Autre valeur saisie sur une fiche liée de l\'inscription — '+(COND4_LIBELLES[fp]||fp)+' : '+_cond4Txt(fp,t.val)+'.'))chgPa=true;
-            }else if(cf[fp]!==t.val){
-              cible._condConflits=_cond4Objet(cf,fp,t.val,CH_PA);chgPa=true;
+            }else if(!_cond4Meme(cf[fp],t.val)){
+              cible._condConflits=_cond4Objet(cf,fp,t.val,CH_PA);chgPa=true;_cond4Bilan.conflits++;
             }
             vuPasse[fp]=true;
           }
@@ -4335,7 +4390,7 @@ function _migrerConditions(opts){
   try{(db.pa||[]).forEach(function(p){
     if(!p||p._condConflits===undefined)return;
     var c=p._condConflits,n={},vide=true;
-    if(c&&typeof c==='object')CH_PA.forEach(function(k){var x=_cond4Val(c[k]);if(x===''||x===_cond4Val(p[k]))return;n[k]=x;vide=false;});
+    if(c&&typeof c==='object')CH_PA.forEach(function(k){var x=_cond4Val(c[k]);if(x===''||_cond4Meme(x,p[k]))return;n[k]=x;vide=false;});
     if(vide){delete p._condConflits;chgPa=true;}
     else if(JSON.stringify(n)!==JSON.stringify(c)){p._condConflits=n;chgPa=true;}
   });}catch(e){}
@@ -4347,6 +4402,7 @@ function _migrerConditions(opts){
     if(chgPa){try{localStorage.setItem('crmpro-pa',JSON.stringify(db.pa));}catch(e){okPa=false;}}
     if(okPa&&chgV){try{localStorage.setItem('crmpro-v',JSON.stringify(db.v));}catch(e){}}
   }
+  if(chgPa||chgV){try{_cond4AnnonceBientot();}catch(e){}} // message unique, seulement si quelque chose a changé ici
   return chgPa||chgV;
 }
 // ── [COND-4] Ménage de l'agenda — étape SÉPARÉE de la migration, rejouable sans effet ──
@@ -4379,7 +4435,7 @@ async function _cond4MenageAgenda(){
         var f=jobs[i].f,k='_evt_'+f,v=_vById(jobs[i].vid);
         if(!v||!v[k])continue;
         var evt=v[k],val=_cond4Val(v[f]);
-        if(val!==''&&!(v._condMig&&v._condMig[f]===val))continue; // valeur pas encore passée par la migration
+        if(val!==''&&!(v._condMig&&_cond4Meme(v._condMig[f],val)))continue; // valeur pas encore passée par la migration
         var pas=_promessesDeLaVente(v);
         // même identifiant déjà porté par une promesse (Ctrl+Z après un ménage) : on lâche la référence, sans rien supprimer
         if(pas.some(function(p){return p[k]===evt;})){delete v[k];chg=true;continue;}
@@ -4406,6 +4462,163 @@ async function _cond4MenageAgenda(){
   _cond4MenageEnCours=false;
   if(chg)sdb();
 }
+// ── [COND-4] Ce que l'utilisateur voit après la migration ──────────────────────────────────
+// Le repère « N dates à vérifier » sur la ligne de la promesse, la fenêtre où l'on choisit, l'entrée
+// de l'Accueil, et le message montré une fois par poste. Rien ici ne tranche à la place de l'utilisateur.
+var _cond4Bilan={creees:0,copies:0,conflits:0}; // ce que la migration a fait sur CE poste, pendant cette session
+// Conflits encore ouverts d'une promesse : [{champ, ins (valeur de l'inscription), pro (valeur de la promesse)}]
+function _cond4Conflits(p){
+  var out=[],c=p&&p._condConflits;if(!c||typeof c!=='object')return out;
+  COND4_CHAMPS.map(_cond4ChampPa).forEach(function(k){
+    var x=_cond4Val(c[k]),y=_cond4Val(p[k]);if(x===''||_cond4Meme(x,y))return;
+    out.push({champ:k,ins:x,pro:y});
+  });
+  return out;
+}
+// La promesse créée par la migration, tant que l'utilisateur ne l'a pas renommée.
+function _cond4APreciser(p){return !!(p&&p.propertyId&&String(p.id).indexOf(COND4_ID)===0&&p.prenom===COND4_PRENOM&&p.nom===COND4_NOM);}
+function _cond4Compte(){
+  var n={dates:0,fiches:0,premiere:''};
+  (db.pa||[]).forEach(function(p){
+    if(!p||!p.propertyId)return;
+    n.dates+=_cond4Conflits(p).length;
+    if(_cond4APreciser(p)){n.fiches++;if(!n.premiere)n.premiere=p.id;}
+  });
+  return n;
+}
+function _cond4Pluriel(n,s,p){return n+' '+(n>1?p:s);}
+// Repère sur la ligne (cellule de l'adresse, colonne figée) : pas de nouvelle colonne.
+function _cond4RepereHtml(rec){
+  var n=_cond4Conflits(rec).length;if(!n)return '';
+  return '<button class="vpill c4v" title="Une date saisie sur l\'inscription n\'est pas la même que sur la promesse — clique pour choisir" onclick="event.stopPropagation();openCond4Verif(\''+rec.id+'\')">&#9888; '+_cond4Pluriel(n,'date à vérifier','dates à vérifier')+'</button> ';
+}
+// ── Fenêtre « Dates à vérifier » (une .tpl-modal-ov : comptée par _updModalOpen)
+var _cond4VerifId=null;
+function openCond4Verif(paId){
+  var ov=document.getElementById('c4VerifOv');if(!ov)return;
+  _cond4VerifId=paId||null;
+  if(!_cond4VerifRender()){_cond4VerifId=null;toast('Aucune date à vérifier');return;}
+  ov.classList.add('on');
+  document.addEventListener('keydown',_cond4VerifKey,true);
+}
+function closeCond4Verif(){
+  var ov=document.getElementById('c4VerifOv');if(ov)ov.classList.remove('on');
+  document.removeEventListener('keydown',_cond4VerifKey,true);
+  _cond4VerifId=null;
+}
+function _cond4VerifKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeCond4Verif();}}
+function _cond4VerifRender(){
+  var body=document.getElementById('c4VerifBody');if(!body)return 0;
+  var liste=(db.pa||[]).filter(function(p){return p&&p.propertyId&&(!_cond4VerifId||p.id===_cond4VerifId)&&_cond4Conflits(p).length;});
+  var total=0;
+  var h='<p class="c4v-intro">Pour ces dates, ce que tu avais saisi sur l&rsquo;inscription n&rsquo;est pas pareil que sur la promesse. Rien n&rsquo;a &eacute;t&eacute; chang&eacute; : choisis laquelle est la bonne.</p>';
+  liste.forEach(function(p){
+    var v=_vById(p.propertyId);
+    h+='<div class="c4v-pa"><div class="c4v-pa-t">'+esc(((p.prenom||'')+' '+(p.nom||'')).trim()||'(sans nom)')+'<span>'+esc(v?(v.adresse||''):'')+'</span></div>';
+    _cond4Conflits(p).forEach(function(c){
+      total++;
+      var q="'"+p.id+"','"+c.champ+"'";
+      h+='<div class="c4v-row"><div class="c4v-lbl">'+esc(COND4_LIBELLES[c.champ]||c.champ)+'</div>'
+        +'<div class="c4v-cote"><div class="c4v-qui">Sur la promesse</div><div class="c4v-val">'+esc(_cond4Txt(c.champ,c.pro))+'</div><button class="tpl-btn" onclick="_cond4Garder('+q+')">Garder celle de la promesse</button></div>'
+        +'<div class="c4v-cote"><div class="c4v-qui">Sur l&rsquo;inscription</div><div class="c4v-val">'+esc(_cond4Txt(c.champ,c.ins))+'</div><button class="tpl-btn" onclick="_cond4Prendre('+q+')">Prendre celle de l&rsquo;inscription</button></div>'
+        +'</div>';
+    });
+    h+='</div>';
+  });
+  body.innerHTML=h;
+  return total;
+}
+function _cond4OteConflit(p,champ){
+  var n=_cond4Objet(p._condConflits,champ,'',COND4_CHAMPS.map(_cond4ChampPa));
+  if(n)p._condConflits=n;else delete p._condConflits;
+}
+// Après un choix : la ligne réglée disparaît. Plus rien à choisir → la fenêtre se ferme, un seul message.
+function _cond4ApresChoix(){
+  if(_cond4VerifRender())return;
+  closeCond4Verif();toast('✓ Dates vérifiées');
+}
+// « Garder celle de la promesse » : la promesse ne change pas, le conflit est retiré. Le mémo de
+// l'inscription dit déjà que cette valeur a été traitée : il ne revient pas au lancement suivant.
+function _cond4Garder(paId,champ){
+  var p=_paRecById(paId);if(!p||!p._condConflits)return;
+  pushUndo('Date à vérifier — promesse gardée');
+  _cond4OteConflit(p,champ);
+  sdb();rall();
+  _cond4ApresChoix();
+}
+// « Prendre celle de l'inscription » : chemin NORMAL d'édition (_condSetValue : pushUndo, écriture,
+// sdb, rall, agenda), avec la date de modification.
+function _cond4Prendre(paId,champ){
+  var p=_paRecById(paId);if(!p||!p._condConflits)return;
+  var val=_cond4Val(p._condConflits[champ]);if(val==='')return;
+  _condSetValue('pa',paId,champ,val,'Date à vérifier — inscription prise',function(r){_cond4OteConflit(r,champ);r.lastModified=_todayStr();});
+  _cond4ApresChoix();
+}
+// ── Accueil : une entrée tant qu'il reste une date à vérifier ou une promesse « Acheteur à préciser »
+function _renderCond4Accueil(){
+  var el=document.getElementById('acc-c4');if(!el)return;
+  var n=_cond4Compte();
+  if(!n.dates&&!n.fiches){el.classList.remove('on');el.innerHTML='';return;}
+  var parts=[];
+  if(n.dates)parts.push(_cond4Pluriel(n.dates,'date à vérifier','dates à vérifier'));
+  if(n.fiches)parts.push(n.fiches>1?(n.fiches+' promesses « Acheteur à préciser »'):'1 promesse « Acheteur à préciser »');
+  var h='<div class="acc-c4-ico">&#128203;</div><div class="acc-c4-main"><div class="acc-c4-txt">&Agrave; compl&eacute;ter dans tes promesses re&ccedil;ues</div><div class="acc-c4-sub">'+esc(parts.join(' · '))+'</div></div><div class="acc-c4-btns">';
+  if(n.dates)h+='<button class="tpl-btn primary" onclick="openCond4Verif()">V&eacute;rifier les dates</button>';
+  if(n.fiches)h+='<button class="tpl-btn'+(n.dates?'':' primary')+'" onclick="_cond4AllerPreciser()">Pr&eacute;ciser l&rsquo;acheteur</button>';
+  el.innerHTML=h+'</div>';
+  el.classList.add('on');
+}
+// Mène à la promesse « Acheteur à préciser » : sa fiche s'il n'y en a qu'une, sinon sa ligne dans l'onglet.
+function _cond4AllerPreciser(){
+  var n=_cond4Compte();if(!n.fiches)return;
+  var p=_paRecById(n.premiere);
+  if(n.fiches===1){var btn=document.querySelector('.tbtn[data-tab="pa-en-vente"]');if(btn)btn.click();setTimeout(function(){doEdit('pa-en-vente',n.premiere);},250);}
+  else if(p)jumpToPaEnVente(p.propertyId);
+}
+// ── Message montré UNE fois par poste, seulement si la migration a changé quelque chose ici
+var _cond4AnnonceTimer=null,_cond4AnnonceEssais=0;
+function _cond4EcranOccupe(){
+  if(_updModalOpen())return true;
+  return ['lockOverlay','gcalPreOverlay','renewOverlay','onboardingWizard'].some(function(id){
+    var e=document.getElementById(id);if(!e)return false;
+    var cs=getComputedStyle(e);return cs.display!=='none'&&cs.visibility!=='hidden';
+  });
+}
+function _cond4AnnonceBientot(){
+  var deja='1';try{deja=localStorage.getItem('crmpro-cond4-annonce');}catch(e){}
+  if(deja)return;
+  if(!(_cond4Bilan.creees||_cond4Bilan.copies||_cond4Bilan.conflits))return;
+  clearTimeout(_cond4AnnonceTimer);
+  _cond4AnnonceTimer=setTimeout(function(){
+    // une autre fenêtre est ouverte : on attend qu'elle se ferme (l'entrée de l'Accueil reste là de toute façon)
+    if(_cond4EcranOccupe()){if(++_cond4AnnonceEssais<60)_cond4AnnonceBientot();return;}
+    _cond4AnnonceOuvre();
+  },2500);
+}
+function _cond4AnnonceOuvre(){
+  var ov=document.getElementById('c4AnnonceOv'),body=document.getElementById('c4AnnonceBody'),foot=document.getElementById('c4AnnonceFoot');
+  if(!ov||!body||!foot)return;
+  var n=_cond4Compte(),b=_cond4Bilan,li=[];
+  if(b.creees)li.push((b.creees>1?(b.creees+' promesses ont été créées'):'1 promesse a été créée')+' sous le nom « Acheteur à préciser », pour les inscriptions qui avaient des dates mais pas de promesse. Ouvre-les pour indiquer l’acheteur et son courtier.');
+  if(n.dates)li.push((n.dates>1?(n.dates+' dates sont'):'1 date est')+' à vérifier : l’inscription et la promesse ne disaient pas la même chose. Rien n’a été changé, c’est toi qui choisis.');
+  var h='<p>Les conditions et les &eacute;ch&eacute;ances que tu avais saisies sur tes inscriptions sont maintenant sur tes <strong>promesses re&ccedil;ues</strong>. C&rsquo;est l&agrave; qu&rsquo;elles se suivent, avec l&rsquo;acheteur. Rien n&rsquo;a &eacute;t&eacute; effac&eacute;.</p>';
+  if(li.length)h+='<ul>'+li.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p>L&rsquo;Accueil te le rappelle tant qu&rsquo;il reste quelque chose &agrave; compl&eacute;ter.</p>';
+  else h+='<p>Tu n&rsquo;as rien d&rsquo;autre &agrave; faire.</p>';
+  body.innerHTML=h;
+  var f='';
+  if(n.dates)f+='<button class="tpl-btn primary" onclick="closeCond4Annonce();openCond4Verif()">V&eacute;rifier les dates</button>';
+  f+='<button class="tpl-btn'+(n.dates?'':' primary')+'" onclick="closeCond4Annonce();var b=document.querySelector(\'.tbtn[data-tab=&quot;pa-en-vente&quot;]\');if(b)b.click();">Voir mes promesses re&ccedil;ues</button>';
+  f+='<button class="tpl-btn muted" onclick="closeCond4Annonce()">Fermer</button>';
+  foot.innerHTML=f;
+  try{localStorage.setItem('crmpro-cond4-annonce','1');}catch(e){}
+  ov.classList.add('on');
+  document.addEventListener('keydown',_cond4AnnonceKey,true);
+}
+function closeCond4Annonce(){
+  var ov=document.getElementById('c4AnnonceOv');if(ov)ov.classList.remove('on');
+  document.removeEventListener('keydown',_cond4AnnonceKey,true);
+}
+function _cond4AnnonceKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeCond4Annonce();}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
 var _aToPA_acheteurId=null;
 function transferAToPa(id){
@@ -5405,7 +5618,8 @@ function renderTab(tab){
         // Étape 19 — Adresse depuis la fiche En Vente (mandat vendeur), readonly
         var lv=_vById(rec.propertyId);
         var lvAddr=lv?(lv.adresse||'<span style="color:#94A3B8;font-style:italic">(adresse à compléter)</span>'):'<span style="color:#DC2626">(propriété supprimée)</span>';
-        h+=ctd('<span style="cursor:pointer" title="Ouvrir la fiche En Vente" onclick="event.stopPropagation();doEdit(\'v\',\''+rec.propertyId+'\')">🏡 '+lvAddr+'</span>',col.cls,j);
+        // [COND-4] repère « N dates à vérifier », devant l'adresse : pas de nouvelle colonne
+        h+=ctd(_cond4RepereHtml(rec)+'<span style="cursor:pointer" title="Ouvrir la fiche En Vente" onclick="event.stopPropagation();doEdit(\'v\',\''+rec.propertyId+'\')">🏡 '+lvAddr+'</span>',col.cls,j);
       } else if(col.t==="pills"){
         // Étape 19 — pastilles count Demandes (orange) + PA en cours (rouge) sur les fiches En Vente
         var nDem=_countDemandesOpenFor(rec.id);
@@ -5809,6 +6023,7 @@ var TUTORIELS=[
     +'<h2>Le suivi</h2>'
     +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues. Le rendez-vous et le nom du notaire saisis sur la promesse suivent la vente.</p>'
     +'<p>La colonne <strong>Pr\u00e9qualif.</strong>, en t\u00eate des conditions, suit la pr\u00e9qualification hypoth\u00e9caire de l\u2019acheteur : choisis le statut dans la liste ; sur \u00ab Oui \u00bb, une bulle te demande le montant accord\u00e9. Si la promesse vient d\u2019un de tes acheteurs, sa pr\u00e9qualification arrive avec lui, et elle repart avec lui si tu le ram\u00e8nes.</p>'
+     +'<p>Depuis la mise \u00e0 jour, les conditions que tu avais saisies sur une inscription sont ici, sur la promesse. Si une inscription avait des dates mais aucune promesse, une promesse <strong>\u00ab Acheteur \u00e0 pr\u00e9ciser \u00bb</strong> a \u00e9t\u00e9 cr\u00e9\u00e9e pour toi : ouvre-la et indique l\u2019acheteur et son courtier. Si une date n\u2019\u00e9tait pas la m\u00eame sur l\u2019inscription et sur la promesse, la ligne affiche <strong>\u26a0 dates \u00e0 v\u00e9rifier</strong> : clique dessus, compare les deux et garde la bonne. Rien n\u2019a \u00e9t\u00e9 effac\u00e9, et l\u2019Accueil te le rappelle tant qu\u2019il en reste.</p>'
     +'<p>Si l\u2019<strong>\u00e9ch\u00e9ance</strong> d\u2019une de ces promesses passe sans \u00eatre r\u00e9gl\u00e9e, elle est signal\u00e9e exactement comme les autres \u2014 et le choix \u00ab Tomb\u00e9e \u00bb renvoie l\u2019acheteur dans tes <strong>Demandes re\u00e7ues</strong> (en suivi), pas dans tes acheteurs : c\u2019est de l\u00e0 qu\u2019il venait.</p>'
     +'<h2>Que devient la promesse re\u00e7ue \u00e0 la conclusion ?</h2>'
     +'<p>Quand tu conclus la vente, la promesse re\u00e7ue de l\u2019acheteur ne dispara\u00eet pas dans le vide : elle descend automatiquement dans la section repliable <strong>Archiv\u00e9es</strong>, au bas de la page Promesses re\u00e7ues. Tu y retrouves le contact de l\u2019acheteur, le statut, et surtout la <strong>Vente li\u00e9e</strong> (le vendeur \u00e0 qui la transaction est rattach\u00e9e) \u2014 tout reste tra\u00e7able.</p>'
@@ -6470,6 +6685,7 @@ function _accRowHtml(opts){
 }
 
 function renderAccueil(){
+  try{_renderCond4Accueil();}catch(e){} // [COND-4] dates à vérifier, promesse « Acheteur à préciser »
   // Prénom du courtier extrait de la licence active
   try{
     var nameEl=document.getElementById("acc-name");

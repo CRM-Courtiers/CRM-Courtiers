@@ -238,6 +238,11 @@ const html = fs.readFileSync(HTML, 'utf8');
     fail(L + 'un lecteur (COND_FIELDS_BY_TAB, RDV_FIELDS_BY_TAB ou GCAL_FIELDS_BY_TAB) lit encore une condition sur l\'inscription'); return;
   }
   if (!/\['_condMig','_condConflits'\]\.forEach/.test(html)) { fail(L + 'saveEntry ne préserve plus _condMig / _condConflits (le formulaire les effacerait)'); return; }
+  // Le formulaire réécrit une date seule avec midi : la comparaison au mémo doit le tolérer, sinon un
+  // conflit réglé revient au premier « Enregistrer » de l'inscription.
+  if (html.indexOf('if(_cond4Meme(val,m))return;') < 0) { fail(L + 'la comparaison au mémo ne passe plus par _cond4Meme (un conflit réglé reviendrait après un « Enregistrer »)'); return; }
+  // Les deux fenêtres doivent être des .tpl-modal-ov (comptées par _updModalOpen : le bandeau de mise à jour attend).
+  if (!/<div class="tpl-modal-ov" id="c4VerifOv"/.test(html) || !/<div class="tpl-modal-ov" id="c4AnnonceOv"/.test(html)) { fail(L + 'fenêtre « Dates à vérifier » ou message de mise à jour hors .tpl-modal-ov'); return; }
   ok('Migration des conditions : rejouée après _migrerStatutPa (' + n + ' appels), avant sdb() à la restauration, après _syncPull ; lecteurs débranchés');
 })();
 
