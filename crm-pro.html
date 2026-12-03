@@ -822,13 +822,13 @@ td.emc:hover .cpb{opacity:1}
    Le .c-0 est en position:sticky, ce qui suffit à ancrer l'absolu — aucun position:relative à ajouter. */
 .rprog{position:absolute;left:0;right:0;bottom:0;height:12px;display:block} /* 12 px = la zone de survol : 3 px seuls sont insurvolables */
 .rprog-rail{position:absolute;left:0;right:0;bottom:0;height:3px;background:#E2E8F0}
-/* Paliers : gris au début · jaune fluo #FFE600 en route (33 %, [COND-6]) · ambre dans la dernière ligne droite
-   (66 %) · vert UNIQUEMENT à 100 %. Réserver le vert au dossier complet est ce qui lui garde sa
+/* Paliers : gris au début · jaune fluo #FFE600 en route (33 %) et dans la dernière ligne droite (66 %, [COND-6] : l'ambre est retiré, demande LP)
+   · vert UNIQUEMENT à 100 %. Réserver le vert au dossier complet est ce qui lui garde sa
    valeur : un vert à 80 % dirait « fini » à un dossier qui ne l'est pas. Jamais de rouge — les
    retards ont déjà leurs propres surfaces, cette barre-ci ne juge pas, elle situe. */
 .rprog-fill{position:absolute;left:0;bottom:0;height:3px;background:#64748B}
 .rprog-fill.mid{background:#FFE600} /* [COND-6] L — jaune fluo (était #FBBF24) */
-.rprog-fill.warm{background:#F59E0B}
+.rprog-fill.warm{background:#FFE600} /* [COND-6] L — même jaune fluo que mid (était l'ambre #F59E0B) */
 .rprog-fill.full{background:#059669} /* la teinte du ✓ de .cond-done : la barre pleine et les crochets racontent la même chose */
 
 /* Condition mini-menu */
@@ -5024,13 +5024,13 @@ function _barreTitre(tab,rec,p){
 // Paliers de couleur (demande LP) : la barre ne dit plus seulement « combien », elle dit « où j'en
 // suis ». Le vert est RÉSERVÉ au dossier complet — c'est ce qui lui garde sa valeur de récompense ;
 // un vert à 80 % dirait « fini » à un dossier qui ne l'est pas. Le jaune fluo (#FFE600, [COND-6], demande
-// LP « plus fluo, plus moderne ») passe à l'ambre à 66 % pour que la dernière ligne droite se distingue
+// LP « plus fluo, plus moderne ») couvre aussi la dernière ligne droite (66 %) : l'ambre est retiré à la demande de LP
 // sans emprunter au vert.
 function _barreClasse(p){
   if(!p.total)return'';
   var pct=p.done/p.total*100;
   if(p.done===p.total)return' full';   // #059669, la teinte du ✓
-  if(pct>=66)return' warm';            // #F59E0B — presque
+  if(pct>=66)return' warm';            // #FFE600 — presque (même jaune fluo, [COND-6] ; était l'ambre #F59E0B)
   if(pct>=33)return' mid';             // #FFE600 — en route (jaune fluo, [COND-6] ; était #FBBF24)
   return'';                            // #64748B — début
 }
