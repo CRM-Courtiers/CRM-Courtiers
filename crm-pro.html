@@ -829,7 +829,7 @@ td.emc:hover .cpb{opacity:1}
 .rprog-fill{position:absolute;left:0;bottom:0;height:3px;background:#64748B}
 .rprog-fill.mid{background:#FFE600} /* [COND-6] L — jaune fluo (était #FBBF24) */
 .rprog-fill.warm{background:#FFE600} /* [COND-6] L — même jaune fluo que mid (était l'ambre #F59E0B) */
-.rprog-fill.full{background:#059669} /* la teinte du ✓ de .cond-done : la barre pleine et les crochets racontent la même chose */
+.rprog-fill.full{background:#9BE61A} /* [COND-6] vert lime de la charte (le vert du logo), demande LP — était #059669, la teinte du ✓ de .cond-done */
 
 /* Condition mini-menu */
 .cond-menu{position:fixed;z-index:9000;background:#fff;border:1.5px solid #CBD5E1;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.18);padding:6px;min-width:190px;display:none}
@@ -5029,7 +5029,7 @@ function _barreTitre(tab,rec,p){
 function _barreClasse(p){
   if(!p.total)return'';
   var pct=p.done/p.total*100;
-  if(p.done===p.total)return' full';   // #059669, la teinte du ✓
+  if(p.done===p.total)return' full';   // #9BE61A, vert lime de la charte ([COND-6], demande LP ; était #059669)
   if(pct>=66)return' warm';            // #FFE600 — presque (même jaune fluo, [COND-6] ; était l'ambre #F59E0B)
   if(pct>=33)return' mid';             // #FFE600 — en route (jaune fluo, [COND-6] ; était #FBBF24)
   return'';                            // #64748B — début
