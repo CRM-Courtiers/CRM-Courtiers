@@ -1953,7 +1953,7 @@ body.app-readonly th .rz{pointer-events:none}
 
         <div class="settings-group">
           <div class="settings-group-title">&#129309; Collaboration <span style="font-size:9px;background:#7C3AED;color:#fff;border-radius:8px;padding:2px 8px;letter-spacing:.05em">B&Ecirc;TA</span></div>
-          <div class="settings-group-desc">Pour les courtiers d'une m&ecirc;me &eacute;quipe : partager un <strong>dossier pr&eacute;cis</strong> (une fiche de Mes acheteurs, Promesses en cours ou Mes inscriptions) avec un(e) coll&egrave;gue — par le courtier ou son adjoint(e), via le menu <strong>&#9776; Actions &rarr; Partager avec un collaborateur</strong>. Tes <strong>rétributions ne voyagent jamais</strong> : le coll&egrave;gue voit seulement le % que tu lui attribues et le montant correspondant. Retirer le partage retire le dossier chez le/la coll&egrave;gue. <strong>Mise en place :</strong> cr&eacute;e un canal ci-dessous et connecte-le &agrave; un dossier OneDrive/Dropbox <em>partag&eacute; entre les courtiers</em> (distinct du dossier de sauvegarde) — chaque courtier fait pareil sur son poste avec le m&ecirc;me dossier.</div>
+          <div class="settings-group-desc">Pour les courtiers d'une m&ecirc;me &eacute;quipe : partager un <strong>dossier pr&eacute;cis</strong> (une fiche de Mes acheteurs, Promesses en cours ou Mes inscriptions) avec un(e) coll&egrave;gue — par le courtier ou son adjoint(e), via le menu <strong>&#9776; Actions &rarr; Partager avec un collaborateur</strong>. Tes <strong>rétributions ne voyagent jamais</strong> : le coll&egrave;gue voit seulement le % que tu lui attribues et le montant correspondant. Retirer le partage retire le dossier chez le/la coll&egrave;gue. Les <strong>promesses re&ccedil;ues</strong> sur une inscription partag&eacute;e partent avec elle, automatiquement, avec les coordonn&eacute;es de l'acheteur (0 % au coll&egrave;gue) ; ta fiche d'acheteur d'origine reste chez toi. <strong>Mise en place :</strong> cr&eacute;e un canal ci-dessous et connecte-le &agrave; un dossier OneDrive/Dropbox <em>partag&eacute; entre les courtiers</em> (distinct du dossier de sauvegarde) — chaque courtier fait pareil sur son poste avec le m&ecirc;me dossier.</div>
           <div id="collabSettingsZone"></div>
         </div>
         </div><!-- /equipe -->
@@ -2433,6 +2433,7 @@ body.app-readonly th .rz{pointer-events:none}
         <input type="number" id="collab-share-pct" min="0" max="100" step="1" placeholder="20">
         <div style="font-size:10px;color:#94A3B8;margin-top:3px">Le collaborateur verra ce % et le montant correspondant en $ — jamais ta rétribution compl&egrave;te.</div>
       </div>
+      <div id="collab-share-pa" style="display:none;font-size:12px;color:#5B21B6;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:8px;padding:9px 12px">Les promesses reçues sur cette inscription sont partagées avec elle, avec les coordonnées de l'acheteur. Tes rétributions et tes fiches d'acheteurs ne partent pas.</div>
     </div>
     <div class="tpl-modal-foot">
       <button class="tpl-btn muted" onclick="closeCollabShareModal()">Annuler</button>
@@ -3601,10 +3602,48 @@ function _collabView(chId){
       var pct,mont,owner;
       if(mine){pct=parseFloat(r._collab.pct)||0;var base=_collabBase(r,c);mont=base>0?base*pct/100:null;owner=r._ownerDev||myDev;}
       else{pct=r._collabPct;mont=r._collabMontant;owner=r._ownerDev;}
-      view[c].push(_collabSanitize(r,chId,pct,mont,owner));
+      var o=_collabSanitize(r,chId,pct,mont,owner);
+      if(mine){
+        // [COND-8] Ne partent jamais : la fiche d'acheteur mise de côté (_srcAcheteur, c'est elle que « Ramener »
+        // remet en place chez moi) et les conflits de conditions non réglés (_condConflits, c'est mon poste qui les règle).
+        delete o._srcAcheteur;delete o._condConflits;
+        // [COND-8] Le courtier et le notaire sont dans MES banques : leur nom part en clair (vide = inconnu chez moi aussi).
+        if(c==='pa'){
+          if(r.courtierId){var _cc=_courtierById(r.courtierId);o._collabCourtierNom=_cc?_courtierFullName(_cc):'';}
+          if(r.notaireId){var _nn=_notaireById(r.notaireId);o._collabNotaireNom=_nn?_notaireFullName(_nn):'';}
+        }
+      } else {delete o._collabCourtierNom;delete o._collabNotaireNom;} // [COND-8] calculés par le propriétaire : le collègue ne les renvoie pas
+      view[c].push(o);
     });
   });
   return view;
+}
+// [COND-8] Dossier REÇU d'un collègue (il n'est pas à moi : pas de _collab, mais un canal d'origine).
+function _collabRecu(r){return !!(r&&!r._collab&&r._collabCh);}
+// [COND-8] La promesse reçue suit son inscription partagée. Une promesse reçue (db.pa avec propertyId) dont
+// l'inscription est à moi et partagée dans un canal porte la marque {ch, pct:0, auto:true} : elle part dans le même
+// canal, sans geste, et sans part pour le collègue (0 % → _collabMontant nul → aucun tableau de bord ne bouge).
+// La marque se retire quand l'inscription n'est plus partagée ou que la promesse la quitte, et suit un changement
+// de canal. Un partage VOULU (_collab sans auto) n'est jamais touché. Seul propertyId compte : une fiche liée
+// (linkId) ne fait pas partir la promesse — chez le collègue, elle n'aurait pas d'inscription où s'accrocher.
+// _ownerDev : celui de l'inscription (même valeur sur tous mes postes), posé une fois, gardé au retrait du
+// partage comme le fait removeCollabShare (une op tardive du collègue ne peut pas en faire un dossier « reçu »).
+// Idempotente : un second passage n'écrit rien. Retour = nombre d'écritures.
+function _collabNormPromesses(){
+  var n=0,vs={};
+  (db.v||[]).forEach(function(v){if(v&&v.id&&v._collab&&v._collab.ch)vs[v.id]=v;});
+  (db.pa||[]).forEach(function(p){
+    if(!p||_collabRecu(p))return;
+    if(p._collabCourtierNom!==undefined){delete p._collabCourtierNom;n++;} // renvoyés par un collègue resté en 0.3.55
+    if(p._collabNotaireNom!==undefined){delete p._collabNotaireNom;n++;}
+    if(p._collab&&!p._collab.auto)return;
+    var v=p.propertyId?vs[p.propertyId]:null;
+    if(v){
+      if(!p._collab||p._collab.ch!==v._collab.ch||p._collab.pct!==0){p._collab={ch:v._collab.ch,pct:0,auto:true};n++;}
+      if(!p._ownerDev){p._ownerDev=v._ownerDev||_syncDeviceId();n++;}
+    } else if(p._collab){delete p._collab;n++;}
+  });
+  return n;
 }
 // File d'écriture par canal (mon journal dans le dossier du canal)
 function _collabQueue(ch,ops){var lines='';ops.forEach(function(o){lines+=JSON.stringify(o)+'\n';});_collabQueues[ch.id]=(_collabQueues[ch.id]||'')+lines;_collabFlush(ch);}
@@ -3623,6 +3662,7 @@ function _collabFlushAll(){_collabConfigured().forEach(_collabFlush);}
 // (PAS gardé par _syncApplyingRemote : les changements venus de l'adjoint(e) doivent aussi voyager)
 function _collabOnChange(){
   if(!window.electronAPI||!window.electronAPI.collabAppend)return;
+  if(_collabNormPromesses()){sdb();return;} // [COND-8] appel hors sdb() (connexion d'un canal) : enregistre d'abord, sdb() revient ici
   _collabConfigured().forEach(function(ch){
     var st=_collabStateFor(ch.id);
     var cur=_collabView(ch.id);
@@ -3634,6 +3674,7 @@ function _collabOnChange(){
 // Tire les journaux des collègues (protection propriétaire appliquée AVANT fusion)
 async function _collabPull(){
   if(_collabBusy)return;
+  try{if(_collabNormPromesses()){sdb();rall();}}catch(e){console.warn('[collab norm]',e&&e.message);} // [COND-8] premier tirage après le lancement : une marque manquante est posée
   var chans=_collabConfigured();if(!chans.length)return;
   if(!(window.electronAPI&&window.electronAPI.collabList))return;
   _collabBusy=true;
@@ -3662,6 +3703,13 @@ async function _collabPull(){
         if(filtered.length){
           var touched=_syncApplyOps(db,st.meta,filtered,null,_syncClock);
           st.shadow=_collabView(ch.id); // anti-écho : à jour AVANT le sdb() qui suit
+          // [COND-8] Un poste resté en 0.3.55 efface les noms en clair de MES promesses en enregistrant sa copie (son
+          // formulaire ne les connaît pas) : on les retire de l'ombre, le sdb() qui suit les renvoie, plus récents.
+          filtered.forEach(function(o){
+            if(o.op!=='up'||o.c!=='pa'||!o.d)return;
+            var nk=['_collabCourtierNom','_collabNotaireNom'].filter(function(k){return o.d[k]==='__DEL__';});if(!nk.length)return;
+            (st.shadow.pa||[]).forEach(function(r){if(r.id===o.id)nk.forEach(function(k){delete r[k];});});
+          });
           if(touched)anyTouched=true;
         }
       }
@@ -3683,6 +3731,7 @@ function openCollabShareModal(tab,recId){
   var sel=document.getElementById('collab-share-ch');
   if(sel){var h='';(db.collabChannels||[]).forEach(function(c){h+='<option value="'+esc(c.id)+'"'+(rec._collab&&rec._collab.ch===c.id?' selected':'')+'>'+esc(c.nom)+'</option>';});sel.innerHTML=h;}
   var pctI=document.getElementById('collab-share-pct');if(pctI)pctI.value=(rec._collab&&rec._collab.pct)||20;
+  var _pn=document.getElementById('collab-share-pa');if(_pn)_pn.style.display=(tab==='v')?'':'none'; // [COND-8] inscription seulement
   var info=document.getElementById('collab-share-info');
   if(info)info.innerHTML='<strong>'+esc(((rec.prenom||'')+' '+(rec.nom||'')).trim()||'(sans nom)')+'</strong>'+(rec.adresse?'<br><span style="color:#64748B">'+esc(rec.adresse)+'</span>':'');
   var ov=document.getElementById('collab-share-ov');if(ov)ov.classList.add('on');
@@ -4824,6 +4873,7 @@ function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\
 var _dbDirty=true;
 function sdb(){
   var ok=true;
+  try{_collabNormPromesses();}catch(e){console.warn('[collab norm]',e&&e.message);} // [COND-8] avant l'écriture : la marque est enregistrée et part au journal
   TABS.forEach(function(t){try{localStorage.setItem("crmpro-"+t,JSON.stringify(db[t]));}catch(e){ok=false;}});
   try{localStorage.setItem("crmpro-demandes",JSON.stringify(db.demandes||[]));}catch(e){ok=false;}
   try{localStorage.setItem("crmpro-templates",JSON.stringify(db.templates||[]));}catch(e){ok=false;}
@@ -4933,13 +4983,18 @@ function fmCourtier(id){var c=_courtierById(id);if(!c)return'<span style="color:
 // Étape 24 — Représentation (côté pa-en-vente) : vide → badge mauve "Double rep.", set → badge bleu "[Nom courtier]"
 // [TERM-2d] « Non représenté » décidé EXACTEMENT comme la cellule « Courtier » (ex-« Représentation », [TERM-2f]) (fmCourtierColl) : aucun
 // courtier trouvé dans la banque — vide, OU assigné puis supprimé de la banque.
-function _paNonRepresente(rec){return !_courtierById(rec&&rec.courtierId);}
+function _paNonRepresente(rec){return !_courtierById(rec&&rec.courtierId)&&!_paCourtierCollegue(rec);} // [COND-8]
+// [COND-8] Promesse REÇUE d'un collègue avec un courtier que ma banque ne connaît pas : l'acheteur est représenté
+// (le courtier est dans la banque du collègue). Seul un nom envoyé VIDE (inconnu chez le collègue aussi) la laisse
+// « Non représenté ». Sans nom du tout (collègue resté en 0.3.55) : représenté, nom inconnu.
+function _paCourtierCollegue(rec){return !!(rec&&rec.courtierId&&_collabRecu(rec)&&!_courtierById(rec.courtierId)&&rec._collabCourtierNom!=='');}
+function _fmCourtierCollegue(rec){return'<span style="color:#0EA5E9;font-weight:600" title="Courtier inscrit chez ton collègue">'+(rec._collabCourtierNom?esc(rec._collabCourtierNom):'Courtier du collègue')+'</span><br><span style="font-size:10px;color:#94A3B8">chez ton collègue</span>';}
 // [COND-6] C — promesse créée par la mise à jour, acheteur pas encore indiqué, sans courtier : on ne sait PAS s'il est
 // représenté. Badge neutre « À préciser », pas de cases VI / CVAN. _paNonRepresente ne change pas pour les autres.
 function _paCourtierAPreciser(rec){return _cond4APreciser(rec)&&!rec.courtierId;}
 var BADGE_COURTIER_APRECISER='<span class="badge bbg" style="background:#F1F5F9;color:#64748B;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">À préciser</span>';
 var CASES_NR={viFait:1,cvanRemis:1}; // [TERM-2d] cases de l'acheteur non représenté (promesses reçues)
-function fmCourtierColl(id){var c=_courtierById(id);if(!c)return'<span class="badge bbg" style="background:#F3E8FF;color:#7E22CE;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Non représenté</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#94A3B8">'+esc(c.agence)+'</span>':'');}
+function fmCourtierColl(id,rec){var c=_courtierById(id);if(!c&&_paCourtierCollegue(rec))return _fmCourtierCollegue(rec);if(!c)return'<span class="badge bbg" style="background:#F3E8FF;color:#7E22CE;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Non représenté</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#94A3B8">'+esc(c.agence)+'</span>':'');}
 
 function etd(col,tab,id,display,extra,titleAttr){
   var ci=COLS[tab].indexOf(col);
@@ -5646,7 +5701,7 @@ function renderTab(tab){
     if(isRel)clsArr.push("rl");
     if(isLinked)clsArr.push("linked");
     // Étape 33 — marqueurs collaboration : dossier que JE partage / dossier REÇU d'un collègue
-    if((tab==="a"||tab==="pa"||tab==="v")&&rec._collab)clsArr.push("collab-out");
+    if((tab==="a"||tab==="pa"||tab==="pa-en-vente"||tab==="v")&&rec._collab)clsArr.push("collab-out"); // [COND-8] pa-en-vente
     if(rec._ownerDev&&rec._ownerDev!==_syncDeviceId())clsArr.push("collab-in");
     // E9 — la teinte s'effaçait dès l'échéance passée : la ligne redevenait ordinaire au moment où
     // il fallait la retrouver. Elle reste, en variante assombrie quand l'échéance est dépassée.
@@ -5737,6 +5792,7 @@ function renderTab(tab){
           var notH=condCell(rec[col.f]);
           var notObj=rec.notaireId?_notaireById(rec.notaireId):null;
           if(notObj)notH+='<br><span style="font-size:10px;color:#0EA5E9;font-weight:600">⚖️ '+esc(_notaireFullName(notObj))+'</span>';
+          else if(rec.notaireId&&_collabRecu(rec)&&rec._collabNotaireNom)notH+='<br><span style="font-size:10px;color:#0EA5E9;font-weight:600" title="Notaire inscrit chez ton collègue">⚖️ '+esc(rec._collabNotaireNom)+'</span>'; // [COND-8]
           h+=etd(col,tab,rec.id,notH);
         } else {
           h+=etd(col,tab,rec.id,condCell(rec[col.f],col.f==='paEcheance'||col.f==='paExterneEcheance'));
@@ -5762,7 +5818,7 @@ function renderTab(tab){
       } else if(col.t==="courtier"){
         h+=etd(col,tab,rec.id,fmCourtier(rec[col.f]));
       } else if(col.t==="courtier-coll"){
-        h+=etd(col,tab,rec.id,_paCourtierAPreciser(rec)?BADGE_COURTIER_APRECISER:fmCourtierColl(rec[col.f])); // [COND-6] C
+        h+=etd(col,tab,rec.id,_paCourtierAPreciser(rec)?BADGE_COURTIER_APRECISER:fmCourtierColl(rec[col.f],rec)); // [COND-6] C [COND-8]
       } else if(col.t==="financier"){
         h+=etd(col,tab,rec.id,fmFinancier(rec[col.f],rec.id));
       } else if(col.t==="number"){
@@ -6358,6 +6414,9 @@ var TUTORIELS=[
     +'<li>Choisis le canal et le <strong>% de la r\u00e9tribution</strong> attribu\u00e9 au collaborateur (ex. 20 %).</li>'
     +'<li>Le dossier appara\u00eet chez le/la coll\u00e8gue avec une <strong>barre mauve</strong>. Il/elle voit le % et le montant correspondant en $ \u2014 <strong>jamais ta r\u00e9tribution compl\u00e8te</strong> ni tes chiffres.</li>'
     +'</ol>'
+    +'<h2>Les promesses re\u00e7ues suivent l\u2019inscription</h2>'
+    +'<p>Quand tu partages une <strong>inscription</strong>, les promesses re\u00e7ues sur cette inscription partent avec elle, sans geste de ta part : coordonn\u00e9es de l\u2019acheteur, conditions, nom de son courtier et du notaire. Chez le/la coll\u00e8gue, elles apparaissent dans <strong>Promesses re\u00e7ues</strong>, sous l\u2019inscription, avec la m\u00eame barre mauve. Il/elle n\u2019y a aucune part (0 %) : son tableau de bord ne bouge pas, le tien non plus.</p>'
+    +'<p>Ne partent pas : tes r\u00e9tributions et ta fiche d\u2019acheteur d\u2019origine (celle que <strong>Ramener</strong> remet en place). Retirer le partage de l\u2019inscription retire aussi ses promesses chez le/la coll\u00e8gue. S\u2019il/elle supprime sa copie, la tienne reste.</p>'
     +'<h2>Travailler \u00e0 deux sur le dossier</h2>'
     +'<p>Les deux c\u00f4t\u00e9s peuvent modifier la fiche (notes, dates, conditions\u2026) : les changements se fusionnent automatiquement, champ par champ. Le menu \u2630 Actions de la fiche rappelle l\u2019\u00e9tat du partage des deux c\u00f4t\u00e9s.</p>'
     +'<h2>Quand la transaction se conclut</h2>'
@@ -9473,7 +9532,7 @@ function _openCourtierPickerFromForm(isColl){
 function _majCasesNR(){var b=document.getElementById('fcasesnr');if(!b)return;var h=document.getElementById('fcourtierid');
   // [COND-6] C — promesse « Acheteur à préciser » encore au nom de remplacement : cases cachées tant que l'acheteur n'est pas indiqué
   var rec=eid?_paRecById(eid):null,aPrec=!!(rec&&_cond4APreciser(rec));
-  b.style.display=(_courtierById(h?h.value:'')||aPrec)?'none':'';}
+  b.style.display=(_courtierById(h?h.value:'')||aPrec||(rec&&h&&h.value===rec.courtierId&&_paCourtierCollegue(rec)))?'none':'';} // [COND-8]
 function _clearCourtierFromForm(){
   var hid=document.getElementById('fcourtierid');if(hid)hid.value='';
   var lbl=document.getElementById('fcourtierlabel');if(!lbl)return;
@@ -11758,7 +11817,10 @@ function _dashCommRefh(rec){return parseFloat(rec.montant)||0;}
 //  - Références courtiers non conclues et références hypothécaires non payées : montant direct
 // _dashDedup fait qu'une paire d'acheteurs liés (linkId) compte UNE promesse, pas deux.
 function _pipelineParts(){
-  var paUniq=_dashDedup(db.pa||[]);
+  // [COND-8] Une promesse reçue partagée avec son inscription par un collègue (propertyId + reçue) ne compte nulle
+  // part ici : ni promesse, ni inscription « avec promesse », ni valeur. Avant [COND-8], le collègue ne la voyait
+  // pas : son tableau de bord ne bouge donc pas. Les autres dossiers reçus comptent comme avant.
+  var paUniq=_dashDedup((db.pa||[]).filter(function(p){return !(p.propertyId&&_collabRecu(p));}));
   var vUniq=_dashDedup(db.v||[]);
   var paAch=paUniq.filter(function(p){return !p.propertyId;});
   // COR-7 — UN SEUL prédicat pour les deux sous-ensembles d'inscriptions (leçon #20 : jamais deux
@@ -12937,8 +12999,8 @@ function formForTab(tab,e){
     var couHtmlPaev='<div class="fg"><label>Courtier de l\'acheteur</label>'
       +'<div style="display:flex;gap:6px;align-items:center">'
       +'<input type="hidden" id="fcourtierid" value="'+esc(e.courtierId||'')+'">'
-      +'<div id="fcourtierlabel" style="flex:1;padding:7px 10px;border:1.5px solid #CBD5E1;border-radius:6px;background:#F8FAFC;font-size:13px;color:'+(couCurPaev?'#0F172A':'#7E22CE')+';font-weight:'+(couCurPaev?'400':'600')+'">'
-      +(couCurPaev?esc(_courtierFullName(couCurPaev))+(couCurPaev.agence?' <span style="color:#94A3B8;font-size:11px">· '+esc(couCurPaev.agence)+'</span>':''):(_paCourtierAPreciser(e)?'Courtier à préciser':'👤 Acheteur non représenté'))
+      +'<div id="fcourtierlabel" style="flex:1;padding:7px 10px;border:1.5px solid #CBD5E1;border-radius:6px;background:#F8FAFC;font-size:13px;color:'+((couCurPaev||_paCourtierCollegue(e))?'#0F172A':'#7E22CE')+';font-weight:'+((couCurPaev||_paCourtierCollegue(e))?'400':'600')+'">'
+      +(couCurPaev?esc(_courtierFullName(couCurPaev))+(couCurPaev.agence?' <span style="color:#94A3B8;font-size:11px">· '+esc(couCurPaev.agence)+'</span>':''):(_paCourtierAPreciser(e)?'Courtier à préciser':(_paCourtierCollegue(e)?esc(e._collabCourtierNom||'Courtier du collègue')+' <span style="color:#94A3B8;font-size:11px">· chez ton collègue</span>':'👤 Acheteur non représenté')))
       +'</div>'
       +'<button type="button" class="tpl-btn" onclick="_openCourtierPickerFromForm(true)">'+(couCurPaev?'Changer':'Assigner courtier')+'</button>'
       +(couCurPaev?'<button type="button" class="tpl-btn muted" onclick="_clearCourtierFromForm()" title="Repasser en acheteur non représenté">✕</button>':'')

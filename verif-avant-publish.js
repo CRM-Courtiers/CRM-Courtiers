@@ -295,6 +295,32 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Conditions hors de Mes inscriptions : aucun des 12 champs dans COLS.v, les 12 remplis-si-absents par saveEntry, étape crmpro-cols-cond5 à sa place');
 })();
 
+// ── 3i. La promesse reçue suit son inscription partagée ([COND-8]) ──
+// Une promesse reçue dont l'inscription est partagée part dans le même canal (marque automatique, 0 %), posée par
+// une normalisation qui tourne AVANT l'écriture de sdb() ; un partage voulu n'est jamais touché. Dans la vue d'un
+// canal, la fiche d'acheteur mise de côté (_srcAcheteur) et les conflits (_condConflits) de MES dossiers ne partent pas.
+(() => {
+  const L = 'Promesse reçue partagée avec son inscription : ';
+  const iN = html.indexOf('function _collabNormPromesses(){');
+  if (iN < 0) { fail(L + '_collabNormPromesses introuvable — [COND-8]'); return; }
+  const norm = html.slice(iN, html.indexOf('\n}', iN));
+  if (norm.indexOf('if(p._collab&&!p._collab.auto)return;') < 0 || norm.indexOf('{ch:v._collab.ch,pct:0,auto:true}') < 0 || norm.indexOf('_collabRecu(p)') < 0) { fail(L + 'la normalisation ne distingue plus la marque automatique (pct 0, auto) d\'un partage voulu, ou traite un dossier reçu — [COND-8]'); return; }
+  const iS = html.indexOf('function sdb(){');
+  const iSet = html.indexOf('localStorage.setItem("crmpro-"+t', iS);
+  const iCall = html.indexOf('_collabNormPromesses()', iS);
+  if (iS < 0 || iCall < 0 || iCall > iSet) { fail(L + 'sdb() n\'appelle plus la normalisation AVANT d\'écrire (la marque ne serait ni enregistrée ni journalisée) — [COND-8]'); return; }
+  const iOC = html.indexOf('function _collabOnChange(){');
+  if (html.slice(iOC, html.indexOf('\n}', iOC)).indexOf('_collabNormPromesses()') < 0) { fail(L + '_collabOnChange (connexion d\'un canal) ne normalise plus — [COND-8]'); return; }
+  const iPl = html.indexOf('async function _collabPull(){');
+  if (html.slice(iPl, html.indexOf('\n}', iPl)).indexOf('_collabNormPromesses()') < 0) { fail(L + '_collabPull (lancement, données reçues) ne normalise plus — [COND-8]'); return; }
+  const iV = html.indexOf('function _collabView(chId){');
+  const vue = html.slice(iV, html.indexOf('\n}', iV));
+  const iDel = vue.indexOf('delete o._srcAcheteur;'), iPush = vue.indexOf('view[c].push(o);');
+  if (iV < 0 || iDel < 0 || iPush < 0 || iDel > iPush || vue.indexOf('delete o._condConflits;') < 0) { fail(L + '_srcAcheteur ou _condConflits partent de nouveau dans le canal — [COND-8]'); return; }
+  if (vue.indexOf('view[c].push(_collabSanitize(') >= 0) { fail(L + 'une copie part dans le canal sans passer par le retrait de _srcAcheteur — [COND-8]'); return; }
+  ok('Promesse reçue partagée avec son inscription : marque automatique (0 %) normalisée avant sdb(), à la connexion et au tirage ; _srcAcheteur et _condConflits ne partent pas');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
