@@ -3568,12 +3568,14 @@ function _collabPaths(){try{return JSON.parse(localStorage.getItem('crmpro-colla
 function _collabConfigured(){var p=_collabPaths();return (db.collabChannels||[]).filter(function(c){return !!p[c.id];});}
 function _collabStateFor(chId){
   if(_collabState[chId])return _collabState[chId];
-  var meta=null,shadow={},cursors={};
+  var meta=null,shadow={},cursors={},attente=[];
   try{meta=JSON.parse(localStorage.getItem('crmpro-collab-meta-'+chId)||'null');}catch(e){}
   if(!meta)meta={tomb:{},fts:{}};if(!meta.tomb)meta.tomb={};if(!meta.fts)meta.fts={};
   try{shadow=JSON.parse(localStorage.getItem('crmpro-collab-shadow-'+chId)||'null')||{};}catch(e){shadow={};}
   try{cursors=JSON.parse(localStorage.getItem('crmpro-collab-cursors-'+chId)||'null')||{};}catch(e){cursors={};}
-  _collabState[chId]={meta:meta,shadow:shadow,cursors:cursors};
+  try{attente=JSON.parse(localStorage.getItem('crmpro-collab-attente-'+chId)||'null')||[];}catch(e){attente=[];} // [COND-10]
+  if(!Array.isArray(attente))attente=[];
+  _collabState[chId]={meta:meta,shadow:shadow,cursors:cursors,attente:attente};
   return _collabState[chId];
 }
 function _collabSaveState(chId){
@@ -3581,6 +3583,7 @@ function _collabSaveState(chId){
   try{localStorage.setItem('crmpro-collab-meta-'+chId,JSON.stringify(st.meta));}catch(e){}
   try{localStorage.setItem('crmpro-collab-shadow-'+chId,JSON.stringify(st.shadow));}catch(e){}
   try{localStorage.setItem('crmpro-collab-cursors-'+chId,JSON.stringify(st.cursors));}catch(e){}
+  try{localStorage.setItem('crmpro-collab-attente-'+chId,JSON.stringify(st.attente||[]));}catch(e){} // [COND-10]
   try{localStorage.setItem('crmpro-synclock',String(_syncClock.v));}catch(e){}
 }
 // Commission de base du courtier sur un dossier (sert à calculer la part du collaborateur)
@@ -3658,21 +3661,29 @@ function _collabChLocal(r,loc){
 // ne l'est pas non plus (trois courtiers dans le même dossier). L'auteur d'une ligne = le poste du journal
 // (journal-<poste>.jsonl). Seul le propriétaire décide de la part et de l'existence de la fiche : venant d'un
 // autre, on retire _collabPct, _collabMontant, _ownerDev et _collabCh, et on ignore la suppression (sa copie
-// supprimée ne fait pas disparaître la mienne ; et sa copie ne recrée pas celle que j'ai supprimée). Une mise à jour partielle d'une fiche absente
-// d'ici est ignorée (elle créerait une fiche fantôme). Propriétaire inconnu : rien n'est retiré (comme avant). Mes
-// propres fiches ne passent pas ici : _collabFilterIncoming en décide seul.
+// supprimée ne fait pas disparaître la mienne ; et sa copie ne recrée pas celle que j'ai supprimée). Mes propres
+// fiches ne passent pas ici : _collabFilterIncoming en décide seul. Propriétaire inconnu : rien n'est retiré.
+// [COND-10] Une ligne qui ne peut pas encore s'appliquer n'est plus jetée : elle ATTEND (st.attente, rejouée en tête
+// de chaque tirage, 60 jours au plus). C'est le cas d'une fiche absente d'ici, relayée par un collègue sans ligne du
+// propriétaire dans ce tirage (son journal arrive après celui du relais), et d'une mise à jour partielle d'une fiche
+// absente (elle créerait une fiche fantôme). Quand la ligne complète du propriétaire arrive, tout s'applique ; une
+// copie que j'ai supprimée reste absente tant que le propriétaire ne la republie pas en entier (repartage).
 var COLLAB_PROPRIO_SEUL=['_collabPct','_collabMontant','_ownerDev','_collabCh'];
-function _collabRelaisFiltre(ops,auteurs){
-  var myDev=_syncDeviceId(),proprio={},plein={},out=[];
-  ops.forEach(function(o,i){if(o.op!=='up'||!o.d)return;if(o.d._ownerDev&&o.d._ownerDev===auteurs[i])proprio[o.c+'|'+o.id]=auteurs[i];if(o.d.id)plein[o.c+'|'+o.id]=1;});
+function _collabRelaisFiltre(ops,auteurs,attente){
+  var myDev=_syncDeviceId(),proprio={},plein={},out=[],att=[],cand=[];
+  ops.forEach(function(o,i){if(o.op==='up'&&o.d&&o.d._ownerDev&&o.d._ownerDev===auteurs[i])proprio[o.c+'|'+o.id]=auteurs[i];});
   ops.forEach(function(o,i){
     var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
-    // une mise à jour de quelques champs ne crée jamais une fiche que je n'ai pas (fiche fantôme sans nom)
-    if(!r&&o.op==='up'&&o.d&&!o.d.id&&!plein[o.c+'|'+o.id])return;
+    // fiche absente ici, relayée par un collègue sans ligne du propriétaire dans ce tirage : elle attend
+    if(!r&&!proprio[o.c+'|'+o.id]&&o.op==='up'&&o.d&&o.d._ownerDev&&o.d._ownerDev!==auteurs[i]&&o.d._ownerDev!==myDev){att.push(i);return;}
+    cand.push({o:o,i:i,r:r});
+  });
+  cand.forEach(function(x){if(x.o.op==='up'&&x.o.d&&x.o.d.id)plein[x.o.c+'|'+x.o.id]=1;});
+  cand.forEach(function(x){
+    var o=x.o,i=x.i,r=x.r;
+    // une mise à jour de quelques champs ne crée jamais une fiche que je n'ai pas (fiche fantôme) : elle attend
+    if(!r&&o.op==='up'&&o.d&&!o.d.id&&!plein[o.c+'|'+o.id]){att.push(i);return;}
     if(r&&(r._ownerDev===myDev||(!r._ownerDev&&r._collab))){out.push(o);return;}
-    // fiche absente ici, relayée par un collègue sans ligne du propriétaire dans ce tirage : c'est une copie que
-    // j'ai supprimée (ou déjà réglée) — le relais ne la recrée pas
-    if(!r&&!proprio[o.c+'|'+o.id]&&o.op==='up'&&o.d&&o.d._ownerDev&&o.d._ownerDev!==auteurs[i]&&o.d._ownerDev!==myDev)return;
     var own=(r&&!r._collab&&r._ownerDev)||proprio[o.c+'|'+o.id];
     if(!own||own===auteurs[i]){out.push(o);return;}
     if(o.op==='del')return;
@@ -3684,6 +3695,61 @@ function _collabRelaisFiltre(ops,auteurs){
     }
     out.push(o);
   });
+  if(attente)att.forEach(function(i){attente.push({o:ops[i],a:auteurs[i]});});
+  return out;
+}
+// [COND-10] File d'attente d'un canal : reprise en tête du tirage (60 jours, 2 000 lignes au plus).
+function _collabAttentePrendre(st){
+  var lim=Date.now()-60*86400000;
+  var a=(st.attente||[]).filter(function(x){return x&&x.o&&x.o.ts>lim;});
+  if(a.length>2000)a=a.slice(a.length-2000);
+  st.attente=[];
+  return {ops:a.map(function(x){return x.o;}),aut:a.map(function(x){return x.a;})};
+}
+// [COND-10] Une fiche REÇUE n'entre jamais dans l'ombre d'un canal par une émission. Quand elle entre dans la vue de
+// retour (mise à jour vers 0.3.56, premier dossier reçu d'un propriétaire, relais à trois, canal reconnecté), elle
+// est posée dans l'ombre TELLE QUELLE : _syncDiffOps n'émet alors que ce que je change ensuite. Sans cela, la fiche
+// partait en entier, chaque champ daté « maintenant » : ma vieille valeur écrasait la dernière modification du
+// propriétaire que je n'avais pas encore lue. base (facultatif) = l'état publié par les autres, reconstruit des
+// journaux lus jusqu'au curseur : la fiche entre avec CET état, et seuls mes écarts repartent (ce que j'avais modifié
+// avant la mise à jour). Les champs du propriétaire (part, canal) sont toujours pris de ma vue : ils ne partent pas.
+function _collabRecusSet(){
+  var s={};COLLAB_COLLS.forEach(function(c){(db[c]||[]).forEach(function(r){if(_collabRecu(r))s[c+'|'+r.id]=1;});});return s;
+}
+function _collabGraineRecus(shadow,cur,recus,base){
+  var n=0;
+  COLLAB_COLLS.forEach(function(c){
+    var arr=shadow[c]=shadow[c]||[],vu={};
+    arr.forEach(function(r){if(r&&r.id)vu[r.id]=1;});
+    (cur[c]||[]).forEach(function(e){
+      if(!e||!e.id||vu[e.id]||!recus[c+'|'+e.id])return;
+      var b=base&&base[c]?base[c][e.id]:null;
+      var g=JSON.parse(JSON.stringify(b||e));
+      if(b)COLLAB_PROPRIO_SEUL.forEach(function(k){if(k in e)g[k]=JSON.parse(JSON.stringify(e[k]));else delete g[k];});
+      arr.push(g);vu[e.id]=1;n++;
+    });
+  });
+  return n;
+}
+// Lignes complètes d'un journal jusqu'à lim octets (le curseur : ce que ce poste a déjà appliqué, rien de plus).
+function _collabLignesLues(data,lim){
+  var out=[],pos=0,lines=String(data||'').split('\n');
+  for(var i=0;i<lines.length-1;i++){
+    pos+=_syncUtf8Len(lines[i]+'\n');if(pos>lim)break;
+    var t=lines[i].trim();if(!t)continue;
+    try{var o=JSON.parse(t);if(o&&o.op&&o.c&&o.id&&o.ts)out.push(o);}catch(e){}
+  }
+  return out;
+}
+// État publié par les autres postes d'un dossier (moteur appliqué à vide, sur une copie), au format de ma vue.
+function _collabBaseDepuis(chId,ops){
+  var sc={},sm={tomb:{},fts:{}},out={};
+  COLLAB_COLLS.forEach(function(c){sc[c]=[];out[c]={};});
+  try{_syncApplyOps(sc,sm,ops.filter(function(o){return COLLAB_COLLS.indexOf(o.c)>=0;}),null,{v:0});}catch(e){return null;}
+  COLLAB_COLLS.forEach(function(c){(sc[c]||[]).forEach(function(r){
+    var e=_collabSanitize(r,chId,r._collabPct,r._collabMontant,r._ownerDev);
+    delete e._collabCourtierNom;delete e._collabNotaireNom;out[c][r.id]=e;
+  });});
   return out;
 }
 // [COND-8] La promesse reçue suit son inscription partagée. Une promesse reçue (db.pa avec propertyId) dont
@@ -3732,6 +3798,7 @@ function _collabOnChange(){
   _collabConfigured().forEach(function(ch){
     var st=_collabStateFor(ch.id);
     var cur=_collabView(ch.id);
+    _collabGraineRecus(st.shadow,cur,_collabRecusSet(),null); // [COND-10] seul ce que je change sur une fiche reçue repart
     var ops=_syncDiffOps(st.shadow,cur,_syncDeviceId(),st.meta,_syncClock,COLLAB_COLLS);
     st.shadow=cur;
     if(ops.length){_collabQueue(ch,ops);_collabSaveState(ch.id);}
@@ -3765,7 +3832,9 @@ async function _collabPull(){
         complete.split('\n').forEach(function(line){line=line.trim();if(!line)return;try{var o=JSON.parse(line);if(o&&o.op&&o.c&&o.id&&o.ts){allOps.push(o);allAut.push(aut);}}catch(e){}});
         st.cursors[f.name]=cursor+_syncUtf8Len(complete);
       }
-      if(allOps.length)allOps=_collabRelaisFiltre(allOps,allAut); // [COND-9] trois courtiers : le relais d'un collègue
+      var _att=_collabAttentePrendre(st); // [COND-10] lignes qui attendaient (relais lu avant le propriétaire)
+      if(_att.ops.length){allOps=_att.ops.concat(allOps);allAut=_att.aut.concat(allAut);}
+      if(allOps.length)allOps=_collabRelaisFiltre(allOps,allAut,st.attente); // [COND-9] trois courtiers : le relais d'un collègue
       if(allOps.length){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
         if(filtered.length){
@@ -3781,23 +3850,28 @@ async function _collabPull(){
           if(touched)anyTouched=true;
         }
       }
-      // [COND-9] apprendre le canal d'origine des fiches de ce dossier — après l'ombre, pour que la fiche qui entre
-      // dans ma vue parte une fois en entier (ce que j'y avais modifié avant la mise à jour revient au propriétaire)
+      // [COND-9] apprendre le canal d'origine des fiches de ce dossier. [COND-10] La fiche reçue qui entre alors dans
+      // ma vue entre dans l'ombre telle quelle (_collabGraineRecus) : rien ne repart que je n'aie changé.
       if(_collabAliasApprendre(ch.id,allOps))aliasNeuf=true;
       var _al=_collabAliasLire();
       if(_al.vus[ch.id]!==p){
+        var bops=[]; // [COND-10] ce que les autres ont publié, lu jusqu'à mon curseur
         for(var si=0;si<lst.files.length;si++){
           var sf=lst.files[si];if(sf.name===mine)continue;
           var srd=await window.electronAPI.collabRead(p,sf.name,0);if(!srd||!srd.ok)continue;
           var sops=[];String(srd.data||'').split('\n').forEach(function(line){line=line.trim();if(!line)return;try{var so=JSON.parse(line);if(so&&so.d)sops.push(so);}catch(e){}});
           if(_collabAliasApprendre(ch.id,sops))aliasNeuf=true;
+          bops=bops.concat(_collabLignesLues(srd.data,st.cursors[sf.name]||0));
         }
+        // [COND-10] fiches reçues AVANT la mise à jour : elles entrent dans l'ombre avec l'état publié par les autres ;
+        // seuls mes écarts (ce que j'y avais modifié) repartent, datés de maintenant
+        _collabGraineRecus(st.shadow,_collabView(ch.id),_collabRecusSet(),_collabBaseDepuis(ch.id,bops));
         _al.vus[ch.id]=p;_collabAliasEcrire();
       }
       _collabSaveState(ch.id);
     }
     if(anyTouched){sdb();rall();}
-    else if(aliasNeuf)_collabOnChange(); // [COND-9] des fiches reçues entrent dans ma vue : elles repartent
+    else if(aliasNeuf)_collabOnChange(); // [COND-9] des fiches reçues entrent dans ma vue ; [COND-10] seuls mes écarts repartent
     // [COND-4] un dossier reçu n'est pas migré ici (c'est le poste de son propriétaire qui le fait) ; mes dossiers, oui
     if(anyTouched&&!_cond4Attente){if(_migrerConditions()){sdb();rall();}_cond4MenageBientot();}
   }catch(e){console.warn('[collab]',e&&e.message);}

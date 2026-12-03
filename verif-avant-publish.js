@@ -350,7 +350,31 @@ const html = fs.readFileSync(HTML, 'utf8');
   } catch (e) { fail(L + 'essai de la table impossible : ' + e.message + ' — [COND-9]'); return; }
   if (res.a !== 'chB1') { fail(L + 'une fiche reçue d\'un canal d\'identifiant différent n\'est plus reconnue pour le retour (' + res.a + ') — [COND-9]'); return; }
   if (res.meme !== 'chB2' || res.ambigu !== null || res.inconnu !== null) { fail(L + 'la table devine (même id, ambigu ou inconnu) : ' + JSON.stringify(res) + ' — [COND-9]'); return; }
-  ok('Retour du collègue : fiche reçue d\'un autre identifiant de canal rattachée à mon canal (essai exécuté) ; ambigu et inconnu non devinés ; apprentissage au tirage et lecture complète unique');
+  // [COND-10] Une fiche reçue qui entre dans la vue de retour n'émet AUCUN champ que le collègue n'a pas changé (sinon
+  // sa vieille valeur, datée de maintenant, écrase la dernière modification du propriétaire). Contrôle du code ET essai :
+  // _syncDiffOps (moteur) et _collabGraineRecus sont extraits du fichier et exécutés.
+  const iO = html.indexOf('function _collabOnChange(){');
+  const onch = iO < 0 ? '' : html.slice(iO, html.indexOf('\n}', iO));
+  const iG = onch.indexOf('_collabGraineRecus(st.shadow,cur,'), iD = onch.indexOf('_syncDiffOps(');
+  if (iG < 0 || iD < 0 || iG > iD) { fail(L + '_collabOnChange ne pose plus la fiche reçue telle quelle dans l\'ombre avant le calcul des changements : elle repartirait en entier, datée de maintenant — [COND-10]'); return; }
+  const fn = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf('\n}', i) + 2); };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf('\n', i)); };
+  const morceaux = [ligne('var COLLAB_COLLS='), ligne('var COLLAB_PROPRIO_SEUL='), fn('function _syncTick('), fn('function _syncMetaFts('), fn('function _syncDiffOps('), fn('function _collabGraineRecus(')];
+  if (morceaux.some((m) => !m)) { fail(L + 'fonctions du retour introuvables (_collabGraineRecus, _syncDiffOps) — [COND-10]'); return; }
+  let r1;
+  try {
+    const t = new Function(morceaux.join('\n') + '\nreturn {diff:_syncDiffOps,graine:_collabGraineRecus,colls:COLLAB_COLLS};')();
+    const e = { id: 'x', prix: '500000', notes: 'note de B', _collabCh: 'chB', _collabPct: 20, _collabMontant: 4000, _ownerDev: 'devA' };
+    const cur = { v: [e] }, recus = { 'v|x': 1 };
+    const sh1 = {}; t.graine(sh1, cur, recus, null);
+    const ops1 = t.diff(sh1, cur, 'devB', { tomb: {}, fts: {} }, { v: 0 }, t.colls);
+    const base = { v: { x: { id: 'x', prix: '500000', notes: '', _collabCh: 'chA', _collabPct: 99, _collabMontant: 1, _ownerDev: 'devA' } } };
+    const sh2 = {}; t.graine(sh2, cur, recus, base);
+    const ops2 = t.diff(sh2, cur, 'devB', { tomb: {}, fts: {} }, { v: 0 }, t.colls);
+    r1 = { telle: ops1.length, ecarts: ops2.length === 1 ? Object.keys(ops2[0].d).sort().join(',') : 'ops=' + ops2.length };
+  } catch (e) { fail(L + 'essai du retour impossible : ' + e.message + ' — [COND-10]'); return; }
+  if (r1.telle !== 0 || r1.ecarts !== 'notes') { fail(L + 'une fiche reçue qui entre dans la vue de retour émet des champs que le collègue n\'a pas changés : ' + JSON.stringify(r1) + ' — [COND-10]'); return; }
+  ok('Retour du collègue : fiche reçue d\'un autre identifiant de canal rattachée à mon canal (essai exécuté) ; ambigu et inconnu non devinés ; apprentissage au tirage et lecture complète unique ; fiche qui entre dans la vue : aucun champ non modifié ne repart (essai exécuté)');
 })();
 
 // ── 4. package.json ─────────────────────────────────────────────────
