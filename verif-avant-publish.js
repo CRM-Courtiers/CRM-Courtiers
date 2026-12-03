@@ -124,7 +124,9 @@ const html = fs.readFileSync(HTML, 'utf8');
       bad++;
     }
   });
-  if (!bad) ok('Bandeau conditions : groupe contigu sur ' + n + ' onglet(s)');
+  // [COND-5] Mes inscriptions (v) n'a plus de bandeau : les conditions se suivent sur la promesse reçue.
+  if ((COLS.v || []).some((c) => c && c.grp === 'cond')) { fail('Bandeau conditions : l\'onglet "v" porte encore une colonne grp:\'cond\' (retirées par [COND-5])'); bad++; }
+  if (!bad) ok('Bandeau conditions : groupe contigu sur ' + n + ' onglet(s) (Mes inscriptions n\'en a plus)');
 })();
 
 // ── 3c. Bandeau de mise à jour : _updModalOpen ne compte que les fenêtres OUVERTES ([MAJ-1]) ──
@@ -244,6 +246,39 @@ const html = fs.readFileSync(HTML, 'utf8');
   // Les deux fenêtres doivent être des .tpl-modal-ov (comptées par _updModalOpen : le bandeau de mise à jour attend).
   if (!/<div class="tpl-modal-ov" id="c4VerifOv"/.test(html) || !/<div class="tpl-modal-ov" id="c4AnnonceOv"/.test(html)) { fail(L + 'fenêtre « Dates à vérifier » ou message de mise à jour hors .tpl-modal-ov'); return; }
   ok('Migration des conditions : rejouée après _migrerStatutPa (' + n + ' appels), avant sdb() à la restauration, après _syncPull ; lecteurs débranchés');
+})();
+
+// ── 3h. Les conditions quittent Mes inscriptions ([COND-5]) ──
+// Les 12 champs (préqualification, 8 conditions, notaire choisi, échéance PA) ne sont plus des colonnes de v,
+// mais restent sur la fiche : saveEntry REMPLACE l'objet, ils doivent donc être remplis-si-absents, sinon le
+// premier « Enregistrer » les efface. Et l'étape des préférences crmpro-cols-cond5 doit tourner après cond3,
+// avant fosse-masq et avant la lecture de COL_VIS.
+(() => {
+  const L = 'Conditions hors de Mes inscriptions : ';
+  const CH = ['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','notaireId','prequal','prequalMnt','paExterneEcheance'];
+  const m = /\n  v: \[([\s\S]*?)\n  \],/.exec(html);
+  if (!m) { fail(L + 'COLS.v introuvable'); return; }
+  const vCode = m[1].split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n'); // les commentaires ne comptent pas
+  const dansV = CH.filter((f) => vCode.indexOf('f:"' + f + '"') >= 0);
+  if (dansV.length) { fail(L + 'COLS.v contient encore : ' + dansV.join(', ')); return; }
+  const d = /var _C5_CHAMPS_V=\[([^\]]*)\];/.exec(html);
+  if (!d) { fail(L + 'liste _C5_CHAMPS_V introuvable'); return; }
+  const liste = (d[1].match(/"([A-Za-z0-9_]+)"/g) || []).map((x) => x.slice(1, -1));
+  const manque = CH.filter((f) => liste.indexOf(f) < 0);
+  if (manque.length || liste.length !== CH.length) { fail(L + '_C5_CHAMPS_V incomplète ou différente (manque : ' + manque.join(', ') + ')'); return; }
+  const iSE = html.indexOf('function saveEntry(');
+  const iUse = html.indexOf('_C5_CHAMPS_V.forEach(function(_c5k){if(oldRec[_c5k]!==undefined&&entry[_c5k]===undefined)entry[_c5k]=', iSE);
+  if (iSE < 0 || iUse < 0) { fail(L + 'saveEntry ne remplit plus les 12 champs si absents (le premier « Enregistrer » les effacerait)'); return; }
+  if (html.indexOf('for(var k in oldRec){if(k.indexOf(\'_evt_\')===0)entry[k]=oldRec[k];}', iSE) < 0) { fail(L + 'saveEntry ne reprend plus les _evt_<champ>'); return; }
+  const iS3 = html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")');
+  const iG = html.indexOf('localStorage.getItem("crmpro-cols-cond5")');
+  const iS = html.indexOf('localStorage.setItem("crmpro-cols-cond5","1")');
+  const iF = html.indexOf('localStorage.getItem("crmpro-cols-fosse-masq")');
+  const iV = html.indexOf('TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=');
+  if (iG < 0 || iS < 0) { fail(L + 'drapeau crmpro-cols-cond5 introuvable (lecture ou pose)'); return; }
+  if (!(iS3 < iG && iG < iS && iS < iF && iF < iV)) { fail(L + 'l\'étape crmpro-cols-cond5 n\'est pas entre cond3 et fosse-masq (puis COL_VIS)'); return; }
+  if (!/var _c5Retires=\{v:10\};/.test(html)) { fail(L + 'l25-1 ne tient plus compte des 10 colonnes retirées après lui (_c5Retires)'); return; }
+  ok('Conditions hors de Mes inscriptions : aucun des 12 champs dans COLS.v, les 12 remplis-si-absents par saveEntry, étape crmpro-cols-cond5 à sa place');
 })();
 
 // ── 4. package.json ─────────────────────────────────────────────────
