@@ -3411,6 +3411,10 @@ async function _syncPull(){
         _syncShadow=_syncSnapshotDb();
         if(touched){sdb();rall();}
       } finally{_syncApplyingRemote=false;}
+      // [DEMO-3] Poste encore indécis sur ses exemples (empreinte présente) : les fiches reçues d'un autre poste
+      // décident ici, HORS de _syncApplyingRemote — si ses exemples doivent partir, leur suppression passe par sdb()
+      // et le journal (chemin normal) : elle efface aussi les copies déjà reçues par les autres postes.
+      try{if(localStorage.getItem('crmpro-seed-ex'))await _exemplesAuDossier(allOps.filter(function(o){return o.op==='up'&&EX_VUES.indexOf(o.c)>=0;}).map(function(o){return String(o.id);}));}catch(e){}
     }
     _syncSaveState();
     _syncSetStatus('ok','À jour · '+new Date().toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'}));
@@ -4242,10 +4246,12 @@ async function autoImportFromFile(){
   if(!txt){await _exemplesAuDossier(false);return;}
   try{
     var imported=JSON.parse(txt);var added=0,updated=0;
-    // [DEMO-2] B — le fichier porte des fiches qui ne sont pas à moi : un autre poste utilise ce dossier. Mes exemples
-    // restés intacts sont retirés AVANT la fusion (sinon les deux semis s'additionnent).
-    await _exemplesAuDossier(EX_COLLS.some(function(c){var a=imported&&imported[c];if(!Array.isArray(a))return false;
-      var mien={};(db[c]||[]).forEach(function(r){if(r)mien[r.id]=1;});return a.some(function(r){return r&&r.id&&!mien[r.id];});}));
+    // [DEMO-2] B / [DEMO-3] — le fichier porte des fiches qui ne sont pas à moi : un autre poste utilise ce dossier.
+    // La décision sur mes exemples se prend AVANT la fusion (sinon les deux semis s'additionnent), sur les identifiants
+    // de ses fiches. Puis on ne fusionne ni les exemples intacts d'un poste plus récent (il les retire de son côté), ni
+    // mes propres exemples déjà retirés ou supprimés, restés tels quels (voir _exemplesFiltre).
+    await _exemplesAuDossier(_exIdsEtrangers(imported));
+    _exemplesFiltre(imported);
     var mergeArray=function(localArr,importedArr){
       var existingMap={};localArr.forEach(function(r,i){existingMap[r.id]=i;});
       importedArr.forEach(function(r){
@@ -5080,26 +5086,115 @@ function _maybeSeedExamples(){
 // • Le PREMIER poste d'un dossier y note son dossier (dir) : quand un autre poste le rejoint, il garde les siens.
 // • Une seule décision par poste : l'empreinte est effacée dès qu'un autre poste est vu. Les installations
 //   existantes n'ont pas d'empreinte : rien ne change pour elles (leurs doublons éventuels ne sont pas nettoyés).
+// ─── [DEMO-3] Le premier poste arrive EN RETARD (fichier ou journal pas encore descendu du nuage) ───
+// Le poste neuf ne voit personne, note le dossier comme le sien et se croit premier ; les fiches de l'autre poste
+// arrivent plus tard. Ce n'est plus l'ordre d'arrivée qui décide, c'est l'ANCIENNETÉ : l'identifiant d'une fiche
+// commence par son heure de création (newId). Je compare mon plus petit identifiant d'exemple à celui des fiches
+// de l'autre poste que je vois (fichier, journaux, fiches reçues) : si les siennes sont plus anciennes, je suis le
+// nouveau venu et je retire mes exemples intacts ; sinon je garde les miens. Les deux postes comparent les mêmes
+// deux valeurs : même décision des deux côtés, sans se parler (deux postes neufs : le plus ancien semis reste).
+// • Client établi : ses fiches sont plus anciennes que mon semis → je retire les miens.
+// • Mes exemples déjà publiés au journal : retirés par sdb() → journal → effacés chez les autres, ne renaissent pas.
+// • Dans un fichier partagé (sans suppression possible), _exemplesFiltre empêche la fusion : des exemples intacts
+//   d'un poste plus récent quand j'ai déjà le même exemple, plus ancien, ou que je garde les miens ; et de mes
+//   propres exemples retirés ou supprimés, restés identiques à leur empreinte. L'empreinte est gardée après la
+//   décision (crmpro-seed-ex-suite) pour ce filtre. Rien n'est retiré qui ne soit pas un exemple intact de CE poste.
 var EX_COLLS=['cp','vp','a','pa','v','demandes','courtiers'];
+var EX_VUES=TABS.concat(['demandes','courtiers']); // [DEMO-3] où l'on regarde les fiches de l'autre poste
 async function _exemplesAuDossier(etranger){
   var k=null;try{k=JSON.parse(localStorage.getItem('crmpro-seed-ex')||'null');}catch(e){k=null;}
   if(!k||!k.ids||!window.electronAPI||!window.electronAPI.getAutosavePath)return 0;
   var dir='';try{dir=String(await window.electronAPI.getAutosavePath()||'');}catch(e){return 0;}
-  if(!etranger&&window.electronAPI.syncList){
+  // [DEMO-3] etranger : liste d'identifiants vus chez un autre poste (fichier, fiches reçues) ; true = un autre poste
+  //   est là (contenu à lire dans les journaux) ; false = regarder s'il y a des journaux d'autres postes.
+  var aMoi=function(id){return EX_COLLS.some(function(c){return !!(k.ids[c]&&k.ids[c][id]!==undefined);});};
+  var ids=Array.isArray(etranger)?etranger.filter(function(id){return id&&!aMoi(id);}):null;
+  if(ids&&!ids.length)ids=null;
+  var autre=ids?true:etranger===true,journaux=[];
+  if((!autre||(!ids&&k.dir===dir))&&window.electronAPI.syncList){
     try{var sl=await window.electronAPI.syncList(),mine=_syncJournalName();
-      etranger=!!(sl&&sl.ok&&sl.files&&sl.files.some(function(f){return f.name!==mine;}));}catch(e){}
+      journaux=(sl&&sl.ok&&sl.files||[]).filter(function(f){return f.name!==mine;});
+      if(journaux.length)autre=true;}catch(e){}
   }
-  if(!etranger){if(k.dir!==dir){k.dir=dir;try{localStorage.setItem('crmpro-seed-ex',JSON.stringify(k));}catch(e){}}return 0;}
+  if(!autre){if(k.dir!==dir){k.dir=dir;try{localStorage.setItem('crmpro-seed-ex',JSON.stringify(k));}catch(e){}}return 0;}
+  var retirer=true; // [DEMO-2] je rejoins un dossier déjà utilisé : je retire les miens
+  if(k.dir===dir){
+    // [DEMO-3] Je m'étais cru premier poste de ce dossier : l'ancienneté décide (voir l'en-tête).
+    if(!ids&&journaux.length&&window.electronAPI.syncRead){
+      ids=[];
+      for(var i=0;i<journaux.length&&ids;i++){
+        try{var rd=await window.electronAPI.syncRead(journaux[i].name,0);if(!rd||!rd.ok){ids=null;break;}
+          String(rd.data||'').split('\n').forEach(function(l){var o=null;try{o=JSON.parse(l);}catch(e){}
+            if(o&&o.op==='up'&&o.id&&EX_VUES.indexOf(o.c)>=0&&!aMoi(String(o.id)))ids.push(String(o.id));});
+        }catch(e){ids=null;}
+      }
+      if(ids&&!ids.length)return 0; // l'autre poste n'a encore rien publié d'à lui : la décision attend
+    }
+    if(!ids)retirer=false; // contenu illisible : comportement de [DEMO-2], le premier poste garde les siens
+    else{
+      var cle=null;EX_COLLS.forEach(function(c){Object.keys(k.ids[c]||{}).forEach(function(id){if(cle===null||id<cle)cle=id;});});
+      var leur=null;ids.forEach(function(id){if(leur===null||id<leur)leur=id;});
+      retirer=cle!==null&&leur<cle;
+    }
+  }
   try{localStorage.removeItem('crmpro-seed-ex');}catch(e){}
-  if(k.dir===dir)return 0; // premier poste de ce dossier : c'est l'autre qui me rejoint
-  var n=0;
+  try{localStorage.setItem('crmpro-seed-ex-suite',JSON.stringify({ids:k.ids,garde:!retirer}));}catch(e){}
+  if(!retirer)return 0;
+  // [DEMO-3] Travail à deux actif : mes exemples sont peut-être déjà au journal → suppression par sdb() (journal,
+  // effacement chez les autres). Sinon (rien de publié par le journal) : retrait direct du stockage, comme [DEMO-2].
+  var publie=typeof _syncOn==='function'&&_syncOn(),n=0;
   EX_COLLS.forEach(function(c){
     var e=k.ids[c];if(!e||!db[c])return;
     var avant=db[c].length;
     db[c]=db[c].filter(function(r){return !(r&&e[r.id]!==undefined&&JSON.stringify(r)===e[r.id]);});
-    if(db[c].length!==avant){n+=avant-db[c].length;try{localStorage.setItem('crmpro-'+c,JSON.stringify(db[c]));}catch(e2){}}
+    if(db[c].length!==avant){n+=avant-db[c].length;if(!publie){try{localStorage.setItem('crmpro-'+c,JSON.stringify(db[c]));}catch(e2){}}}
   });
+  if(n&&publie){try{sdb();}catch(e){}}
   if(n){console.log('[seed] dossier déjà utilisé par un autre poste : '+n+' fiche(s) d\'exemple de ce poste retirée(s)');try{rall();}catch(e){}}
+  return n;
+}
+// [DEMO-3] Identifiants des fiches d'un fichier partagé que ce poste n'a pas.
+function _exIdsEtrangers(imported){
+  var ids=[];
+  EX_VUES.forEach(function(c){var a=imported&&imported[c];if(!Array.isArray(a))return;
+    var mien={};(db[c]||[]).forEach(function(r){if(r&&r.id)mien[r.id]=1;});
+    a.forEach(function(r){if(r&&r.id&&!mien[r.id])ids.push(String(r.id));});});
+  return ids;
+}
+// [DEMO-3] Forme d'un exemple sans ce qui change d'un poste à l'autre : identifiants et dates (jour du semis).
+function _exForme(r){
+  var o={};Object.keys(r||{}).sort().forEach(function(c){if(c==='id'||c==='propertyId'||c==='courtierId')return;
+    var v=r[c];if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}(T[0-9:.]+Z?)?$/.test(v))v='(date)';o[c]=v;});
+  return JSON.stringify(o);
+}
+// [DEMO-3] Avant la fusion d'un fichier partagé (qui n'a pas de suppressions) : écarte de la fusion
+//  ① mes propres exemples absents de chez moi (retirés ou supprimés) et restés identiques à leur empreinte → ne
+//    renaissent pas ; ② l'exemple intact d'un poste PLUS RÉCENT (même forme qu'un des miens, identifiant plus récent
+//    que mon semis) quand je garde mes exemples ou que j'ai déjà ce même exemple, plus ancien : son poste le retire.
+// Ne retire rien de chez moi ; une fiche modifiée (forme différente) passe toujours. Sans empreinte : rien ne change.
+function _exemplesFiltre(imported){
+  var k=null;try{k=JSON.parse(localStorage.getItem('crmpro-seed-ex')||'null');if(k)k.garde=true;
+    else k=JSON.parse(localStorage.getItem('crmpro-seed-ex-suite')||'null');}catch(e){k=null;}
+  if(!k||!k.ids||!imported)return 0;
+  var cle=null;EX_COLLS.forEach(function(c){Object.keys(k.ids[c]||{}).forEach(function(id){if(cle===null||id<cle)cle=id;});});
+  var n=0;
+  EX_COLLS.forEach(function(c){
+    var a=imported[c],e=k.ids[c]||{};if(!Array.isArray(a)||!a.length)return;
+    var formes={};Object.keys(e).forEach(function(id){try{formes[_exForme(JSON.parse(e[id]))]=1;}catch(x){}});
+    var chez={},tenu=null;(db[c]||[]).forEach(function(r){if(r&&r.id)chez[r.id]=1;});
+    imported[c]=a.filter(function(r){
+      if(!r||!r.id||chez[r.id])return true;
+      var id=String(r.id);
+      if(e[id]!==undefined){if(JSON.stringify(r)===e[id]){n++;return false;}return true;}
+      if(cle===null||id<=cle)return true;
+      var f=_exForme(r);if(!formes[f])return true;
+      if(k.garde){n++;return false;}
+      if(!tenu){tenu={};(db[c]||[]).forEach(function(x){if(x&&x.id){var g=_exForme(x);if(formes[g]&&(!tenu[g]||String(x.id)<tenu[g]))tenu[g]=String(x.id);}});}
+      if(tenu[f]&&tenu[f]<id){n++;return false;}
+      return true;
+    });
+  });
+  if(n)console.log('[seed] '+n+' fiche(s) d\'exemple écartée(s) de la fusion du fichier partagé');
   return n;
 }
 

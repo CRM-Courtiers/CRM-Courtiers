@@ -425,7 +425,7 @@ const _essaiSemis = (() => {
   const seed = fn('function _maybeSeedExamples(){');
   if (seed.indexOf("localStorage.setItem('crmpro-seed-ex'") < 0) { fail(L + 'le semis ne pose plus l\'empreinte des exemples de ce poste — [DEMO-2]'); return; }
   const imp = fn('async function autoImportFromFile(){');
-  const iX = imp.indexOf('await _exemplesAuDossier(EX_COLLS.some('), iM = imp.indexOf('mergeArray(db[t],imported[t])');
+  const iX = imp.indexOf('await _exemplesAuDossier(_exIdsEtrangers(imported))'), iM = imp.indexOf('mergeArray(db[t],imported[t])');
   if (iX < 0 || iM < 0 || iX > iM) { fail(L + 'autoImportFromFile ne retire plus mes exemples AVANT la fusion du fichier — [DEMO-2]'); return; }
   const auto = fn('async function _autoSyncIfOtherPoste(){');
   const iA = auto.indexOf('await _exemplesAuDossier(true)'), iE = auto.indexOf('syncEnable()');
@@ -497,6 +497,112 @@ const _essaiSemis = (() => {
   ok('Repères de migration : _condMig / _condVus absents de la vue publiée (mes dossiers et dossiers reçus), retirés des lignes reçues avant application et des copies reçues ; les miens intacts (essai exécuté)');
 })();
 
+// ── 3n. Le premier poste arrive en retard ([DEMO-3]) ──
+// Un poste neuf a démarré sur un dossier encore vide pour lui (fichier ou journal du premier poste pas encore descendu
+// du nuage) et s'est cru premier. Quand les fiches de l'autre poste arrivent, l'ancienneté décide (identifiants
+// newId) : le client établi ou le semis le plus ancien garde ; l'autre retire ses exemples intacts. Contrôle du code
+// (décision et filtre AVANT la fusion du fichier, décision après les fiches reçues par le journal, hors
+// _syncApplyingRemote) ET essai : les fonctions sont extraites et exécutées sur deux postes simulés qui échangent
+// leur fichier (situations a et b, dans les deux ordres d'arrivée), puis par le journal (suppression par sdb).
+const _essaiTardif = (() => {
+  const L = 'Arrivée tardive du premier poste : ';
+  const fn = (debut) => { const i = html.indexOf(debut); return i < 0 ? '' : html.slice(i, html.indexOf('\n}', i) + 2); };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? '' : html.slice(i, html.indexOf('\n', i)); };
+  const imp = fn('async function autoImportFromFile(){');
+  const iD = imp.indexOf('await _exemplesAuDossier(_exIdsEtrangers(imported))'), iF = imp.indexOf('_exemplesFiltre(imported)'), iM = imp.indexOf('mergeArray(db[t],imported[t])');
+  if (iD < 0 || iF < iD || iM < 0 || iM < iF) { fail(L + 'autoImportFromFile ne décide plus sur le contenu du fichier ni ne filtre avant la fusion — [DEMO-3]'); return; }
+  const pull = fn('async function _syncPull(){');
+  const iP = pull.indexOf('finally{_syncApplyingRemote=false;}'), iH = pull.indexOf('await _exemplesAuDossier(allOps');
+  if (iP < 0 || iH < iP) { fail(L + '_syncPull ne fait plus décider un poste indécis sur les fiches reçues (hors _syncApplyingRemote) — [DEMO-3]'); return; }
+  const parts = [ligne('var EX_COLLS='), ligne('var EX_VUES='), fn('async function _exemplesAuDossier(etranger){'), fn('function _exIdsEtrangers(imported){'), fn('function _exForme(r){'), fn('function _exemplesFiltre(imported){')];
+  if (parts.some((p) => !p)) { fail(L + 'EX_VUES, _exIdsEtrangers, _exForme ou _exemplesFiltre introuvable — [DEMO-3]'); return; }
+  const TABS = ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc', 'archac', 'archvc', 'archpa', 'ca'];
+  const COLLS = ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc', 'archac', 'archvc', 'archpa', 'ca', 'demandes', 'courtiers'];
+  const cp = (o) => JSON.parse(JSON.stringify(o));
+  // Semis simulé : 4 exemples (dont une promesse rattachée à l'inscription) ; identifiants = heure du semis + suffixe.
+  const semis = (t, jour) => {
+    const d = (n) => '2026-12-' + String(jour + n).padStart(2, '0');
+    return { cp: [{ id: t + 'a', prenom: 'Luc', nom: 'Sansnom', dateContact: d(0), notes: 'EXEMPLE' }, { id: t + 'b', prenom: 'Marie', nom: 'Bidonneau', dateContact: d(1), notes: 'EXEMPLE' }],
+      v: [{ id: t + 'c', prenom: 'François', nom: 'Fictif', prix: '475000', notes: 'EXEMPLE' }], pa: [{ id: t + 'd', propertyId: t + 'c', prenom: 'Émile', statutPa: 'Présentée', paEcheance: d(4) + 'T17:00', notes: 'EXEMPLE' }] };
+  };
+  const poste = (nom, o) => {
+    const store = {}, ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    const db = {}; COLLS.forEach((c) => { db[c] = []; });
+    if (o.semis) {
+      const s = semis(o.semis, o.jour || 1), ids = {};
+      Object.keys(s).forEach((c) => { db[c] = cp(s[c]); ids[c] = {}; s[c].forEach((r) => { ids[c][r.id] = JSON.stringify(r); }); });
+      ls.setItem('crmpro-seed-ex', JSON.stringify({ ids, dir: o.dir === undefined ? 'D/CRM-Pro-autosauve.json' : o.dir }));
+    }
+    (o.reelles || []).forEach((r) => db[r.c].push({ id: r.id, prenom: r.prenom, notes: 'vraie fiche' }));
+    const P = { nom, db, ls, sync: !!o.sync, sdb: 0, journaux: o.journaux || {} };
+    const win = { electronAPI: { getAutosavePath: async () => 'D/CRM-Pro-autosauve.json',
+      syncList: async () => ({ ok: true, files: Object.keys(P.journaux).map((n) => ({ name: n })) }),
+      syncRead: async (n) => ({ ok: true, data: P.journaux[n] }) } };
+    const api = new Function('localStorage', 'window', 'db', '_syncJournalName', 'rall', 'console', 'TABS', '_syncOn', 'sdb',
+      parts.join('\n') + '\nreturn {dec:_exemplesAuDossier, ids:_exIdsEtrangers, filtre:_exemplesFiltre};')(
+      ls, win, db, () => 'journal-' + nom + '.jsonl', () => {}, { log() {} }, TABS, () => P.sync, () => { P.sdb++; });
+    return Object.assign(P, api);
+  };
+  // Mode fichier : lecture du fichier partagé = décision, filtre, puis fusion additive (comme autoImportFromFile).
+  const importe = async (P, fichier) => {
+    if (!fichier) return;
+    const imported = cp(fichier);
+    await P.dec(P.ids(imported));
+    P.filtre(imported);
+    COLLS.forEach((c) => { const chez = {}; P.db[c].forEach((r) => { chez[r.id] = 1; }); (imported[c] || []).forEach((r) => { if (!chez[r.id]) P.db[c].push(r); }); });
+  };
+  const fichierDe = (P) => cp(P.db);
+  const ex = (P) => COLLS.reduce((n, c) => n + P.db[c].filter((r) => r.notes === 'EXEMPLE').length, 0);
+  const noms = (P) => COLLS.map((c) => P.db[c].map((r) => r.id).sort().join(',')).join('|');
+  const reelles = [{ c: 'cp', id: 'k0aaaaaa1', prenom: 'Réel1' }, { c: 'v', id: 'k0aaaaaa2', prenom: 'Réel2' }, { c: 'a', id: 'k0aaaaaa3', prenom: 'Réel3' }];
+  const echange = async (A, B, premier) => { // premier lit le fichier de l'autre, puis l'autre lit le sien (3 tours)
+    for (let i = 0; i < 3; i++) { const [x, y] = premier === 'A' ? [A, B] : [B, A]; await importe(x, fichierDe(y)); await importe(y, fichierDe(x)); }
+  };
+  return (async () => {
+    const r = {};
+    // a) client établi (fiches anciennes, plus d'exemple, empreinte encore là) — le poste neuf lit d'abord (naturel)
+    let P1 = poste('p1', { reelles, semis: 'k0aaaaab', dir: 'D/CRM-Pro-autosauve.json' }); P1.db.cp = P1.db.cp.filter((x) => x.notes !== 'EXEMPLE'); P1.db.v = P1.db.v.filter((x) => x.notes !== 'EXEMPLE'); P1.db.pa = [];
+    let P2 = poste('p2', { semis: 'm5bbbbbb' });
+    await echange(P1, P2, 'B'); r.aNat = { p1: ex(P1), p2: ex(P2), egal: noms(P1) === noms(P2), reel: P2.db.cp.length + P2.db.v.length + P2.db.a.length };
+    // a) ordre inverse : le client établi lit d'abord le fichier du poste neuf
+    P1 = poste('p1', { reelles, semis: 'k0aaaaab' }); P1.db.cp = P1.db.cp.filter((x) => x.notes !== 'EXEMPLE'); P1.db.v = []; P1.db.pa = [];
+    P2 = poste('p2', { semis: 'm5bbbbbb' });
+    await echange(P1, P2, 'A'); r.aInv = { p1: ex(P1), p2: ex(P2), egal: noms(P1) === noms(P2) };
+    // b) deux postes neufs, semés deux jours différents (dates différentes), dans les deux ordres
+    P1 = poste('p1', { semis: 'm1aaaaaa', jour: 1 }); P2 = poste('p2', { semis: 'm2bbbbbb', jour: 3 });
+    await echange(P1, P2, 'B'); r.bNat = { p1: ex(P1), p2: ex(P2), egal: noms(P1) === noms(P2), garde: P1.db.cp.map((x) => x.id).join(',') };
+    // E5 en mode fichier : P1 supprime ensuite « Luc », que P2 détient encore (le fichier n'a pas de suppressions) : il ne revient pas chez P1
+    P1.db.cp = P1.db.cp.filter((x) => x.prenom !== 'Luc'); await echange(P1, P2, 'A'); r.e5 = { lucP1: P1.db.cp.filter((x) => x.prenom === 'Luc').length };
+    P1 = poste('p1', { semis: 'm1aaaaaa', jour: 1 }); P2 = poste('p2', { semis: 'm2bbbbbb', jour: 3 });
+    await echange(P1, P2, 'A'); r.bInv = { p1: ex(P1), p2: ex(P2), egal: noms(P1) === noms(P2), garde: P2.db.cp.map((x) => x.id).join(',') };
+    // E3 : le nouveau venu avait modifié « Marie » : elle reste ; E5 : le premier avait supprimé « Luc » : il ne revient pas
+    P1 = poste('p1', { semis: 'm1aaaaaa', jour: 1 }); P1.db.cp = P1.db.cp.filter((x) => x.prenom !== 'Luc');
+    P2 = poste('p2', { semis: 'm2bbbbbb', jour: 3 }); P2.db.cp[1] = Object.assign({}, P2.db.cp[1], { notes: 'modifiée' });
+    await echange(P1, P2, 'A'); r.e35 = { luc: P1.db.cp.concat(P2.db.cp).filter((x) => x.prenom === 'Luc').length, marie2: P2.db.cp.filter((x) => x.notes === 'modifiée').length, marie1: P1.db.cp.filter((x) => x.notes === 'modifiée').length };
+    // Travail à deux : P1 indécis, ses exemples déjà au journal, reçoit les fiches plus anciennes d'un autre poste → sdb()
+    P1 = poste('p1', { semis: 'm5bbbbbb', sync: true });
+    const n1 = await P1.dec(['k0aaaaaa1', 'k0aaaaaa2']); r.jour = { n: n1, sdb: P1.sdb, ex: ex(P1), ecritDirect: P1.ls.getItem('crmpro-cp') !== null };
+    // Activation automatique : le contenu du journal de l'autre poste est lu (fiches anciennes → je retire)
+    const jr = ['{"ts":1,"dev":"x","op":"up","c":"cp","id":"k0aaaaaa1","d":{"prenom":"Réel1"}}', '{"ts":2,"dev":"x","op":"del","c":"cp","id":"zz"}', ''].join('\n');
+    P2 = poste('p2', { semis: 'm5bbbbbb', journaux: { 'journal-x.jsonl': jr } });
+    r.lu = { n: await P2.dec(true), ex: ex(P2) };
+    // … et un journal d'un poste plus récent ne me fait rien perdre
+    P2 = poste('p2', { semis: 'm1aaaaaa', journaux: { 'journal-x.jsonl': jr.replace('k0aaaaaa1', 'm9zzzzzz1') } });
+    r.luRecent = { n: await P2.dec(true), ex: ex(P2) };
+    return r;
+  })().then((r) => {
+    if (r.aNat.p1 || r.aNat.p2 || !r.aNat.egal || r.aNat.reel !== 3) { fail(L + 'a) des exemples restent chez le client établi ou le nouveau poste : ' + JSON.stringify(r.aNat) + ' — [DEMO-3]'); return; }
+    if (r.aInv.p1 || r.aInv.p2 || !r.aInv.egal) { fail(L + 'a) ordre inverse : ' + JSON.stringify(r.aInv) + ' — [DEMO-3]'); return; }
+    if (r.bNat.p1 !== 4 || r.bNat.p2 !== 4 || !r.bNat.egal || r.bNat.garde !== 'm1aaaaaaa,m1aaaaaab') { fail(L + 'b) chaque exemple n\'existe pas une seule fois (semis le plus ancien gardé) : ' + JSON.stringify(r.bNat) + ' — [DEMO-3]'); return; }
+    if (r.e5.lucP1) { fail(L + 'un exemple supprimé revient par le fichier d\'un autre poste : ' + JSON.stringify(r.e5) + ' — [DEMO-3]'); return; }
+    if (r.bInv.p1 !== 4 || r.bInv.p2 !== 4 || !r.bInv.egal || r.bInv.garde !== 'm1aaaaaaa,m1aaaaaab') { fail(L + 'b) ordre inverse : ' + JSON.stringify(r.bInv) + ' — [DEMO-3]'); return; }
+    if (r.e35.luc || r.e35.marie2 !== 1 || r.e35.marie1 !== 1) { fail(L + 'exemple supprimé revenu ou exemple modifié perdu : ' + JSON.stringify(r.e35) + ' — [DEMO-3]'); return; }
+    if (r.jour.n !== 4 || r.jour.sdb !== 1 || r.jour.ex || r.jour.ecritDirect) { fail(L + 'travail à deux : la suppression ne passe pas par sdb() (journal) : ' + JSON.stringify(r.jour) + ' — [DEMO-3]'); return; }
+    if (r.lu.n !== 4 || r.lu.ex || r.luRecent.n !== 0 || r.luRecent.ex !== 4) { fail(L + 'le contenu des journaux n\'est pas lu ou mal départagé : ' + JSON.stringify([r.lu, r.luRecent]) + ' — [DEMO-3]'); return; }
+    ok('Arrivée tardive du premier poste : a) aucun exemple chez le client établi ni chez le nouveau poste, b) le semis le plus ancien reste, une fois, des deux côtés — dans les deux ordres d\'arrivée ; exemple supprimé ne revient pas, exemple modifié gardé ; au journal, suppression par sdb() (essai exécuté, mode fichier et travail à deux)');
+  }, (e) => fail(L + 'essai impossible : ' + e.message + ' — [DEMO-3]'));
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -509,7 +615,7 @@ const _essaiSemis = (() => {
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
-Promise.resolve(_essaiSemis).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
+Promise.all([_essaiSemis, _essaiTardif]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');
