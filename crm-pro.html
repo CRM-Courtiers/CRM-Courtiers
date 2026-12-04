@@ -3566,7 +3566,17 @@ function _collabReperesRecusOte(){
   return n;
 }
 // [COND-8] Dossier REÇU d'un collègue (il n'est pas à moi : pas de _collab, mais un canal d'origine).
+// [COND-12] C'est LE critère « reçu » partout (menu, apparence, conclusion, tableau de bord) : il ne dépend pas du poste.
 function _collabRecu(r){return !!(r&&!r._collab&&r._collabCh);}
+// [COND-12] Mes AUTRES postes (mon adjointe, mon portable) : ceux qui journalisent dans le dossier du travail à deux —
+// le même dossier de données, donc le même courtier. Un collègue n'y écrit jamais (il a ses propres données). Lu dans
+// les curseurs du travail à deux (un par journal listé, même pas encore lu). Travail à deux éteint, ou poste dont le
+// journal n'est pas encore arrivé par Drive : inconnu ici (objet vide), et les règles qui en dépendent ne jouent pas.
+function _collabMesPostes(){
+  var o={},me=_syncDeviceId();
+  try{if(typeof _syncCursors==='object'&&_syncCursors)Object.keys(_syncCursors).forEach(function(f){var x=/^journal-(.+)\.jsonl$/.exec(f);if(x&&x[1]!==me)o[x[1]]=1;});}catch(e){}
+  return o;
+}
 // [COND-9] Le DOSSIER est le canal. Chaque courtier crée son canal (newId) : la fiche reçue porte l'identifiant de
 // canal du PROPRIÉTAIRE (_collabCh), inconnu ici, et _collabView ne la republiait jamais — ce que le collègue modifiait
 // ne revenait pas. Une table propre à ce poste (localStorage crmpro-collab-alias, hors des fiches, hors du canal)
@@ -3629,12 +3639,28 @@ var COLLAB_PROPRIO_SEUL=['_collabPct','_collabMontant','_ownerDev','_collabCh'];
 //    En 0.3.56 une case décochée s'écrit false (formulaire et case du tableau) : elle passe. Un statut changé pour un
 //    autre passe. Seul le statut vidé (« — ») par un collègue ne passe pas : impossible à distinguer de l'effacement
 //    par 0.3.55, le propriétaire est protégé.
+// [COND-12] La règle 1 s'élargit : est à MOI toute fiche locale qui n'est pas une copie reçue (_collabRecu). Une copie
+// reçue porte toujours le canal d'origine (_collabCh, posé par _collabSanitize chez le propriétaire) et jamais _collab
+// (le menu ne partage pas un dossier reçu) ; ma fiche n'a jamais _collabCh — sauf fiche hybride, qui porte _collab.
+// Deux trous fermés :
+// a) RETRAIT DU PARTAGE, canal connecté sur mes deux postes : la fiche n'a plus _collab, son _ownerDev peut nommer mon
+//    autre poste ; la suppression signée que publie mon autre poste passait la règle 2, puis _collabFilterIncoming → MA
+//    fiche supprimée sur ce poste (puis partout par le travail à deux). Désormais une ligne du canal ne supprime ici
+//    qu'une copie reçue. Ma vraie suppression, elle, voyage entre mes postes par le travail à deux.
+// b) CANAL LU AVANT LE TRAVAIL À DEUX : mon autre poste partage une fiche que j'ai déjà, sans _collab ici encore ; sa
+//    ligne lui posait _collabCh, _collabPct, _ownerDev → elle devenait une copie « reçue » de mon propre dossier, puis
+//    hybride (_collab + _collabCh) une fois le travail à deux arrivé, et ce poste ne signait plus. Désormais elle reste
+//    à moi (aucun champ du propriétaire n'y entre). Fiche NEUVE, encore absente d'ici : une ligne écrite par un de mes
+//    postes (_collabMesPostes) sur un dossier dont il est propriétaire ne la crée pas — le travail à deux l'apporte,
+//    complète. Poste inconnu ici : la copie « reçue » se crée comme avant, et devient hybride à l'arrivée du travail
+//    à deux ; _collabNormPromesses la répare alors (ce poste est connu à ce moment-là).
 function _collabRelaisFiltre(ops,auteurs,attente){
   var myDev=_syncDeviceId(),proprio={},plein={},out=[],att=[],cand=[];
   var signee=function(o,i){return !!(o&&o.d&&o.d._ownerDev&&o.d._ownerDev===auteurs[i]);}; // [COND-11] 2)
   var locale=function(o){var r=null;[o.c].concat(COLLAB_COLLS).some(function(c){(db[c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});return !!r;});return r;};
-  var aMoi=function(r){return !!(r&&(r._collab||r._ownerDev===myDev));}; // [COND-11] 1)
-  var MIEN=['_collab'].concat(COLLAB_PROPRIO_SEUL,COLLAB_STRIP),RELAIS=['_collab'].concat(COLLAB_PROPRIO_SEUL);
+  var aMoi=function(r){return !!(r&&(r._collab||r._ownerDev===myDev||!r._collabCh));}; // [COND-11] 1) [COND-12] a) b) : pas une copie reçue
+  var mes=typeof _collabMesPostes==='function'?_collabMesPostes():{}; // [COND-12] b)
+  var MIEN=['_collab','_collabCourtierNom','_collabNotaireNom'].concat(COLLAB_PROPRIO_SEUL,COLLAB_STRIP),RELAIS=['_collab'].concat(COLLAB_PROPRIO_SEUL);
   var garde=function(o,r,retire){ // copie de la ligne sans les champs retirés ni les effacements interdits ; null s'il ne reste rien
     var d={},n=0;
     for(var k in o.d){
@@ -3649,6 +3675,8 @@ function _collabRelaisFiltre(ops,auteurs,attente){
   ops.forEach(function(o,i){if(o.op==='up'&&signee(o,i))proprio[o.c+'|'+o.id]=auteurs[i];});
   ops.forEach(function(o,i){
     var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
+    // [COND-12] b) mon autre poste publie un de NOS dossiers que je n'ai pas encore : le travail à deux l'apportera
+    if(mes[auteurs[i]]&&o.d&&(o.d._ownerDev===myDev||mes[o.d._ownerDev])&&!locale(o))return;
     // fiche absente ici, relayée par un collègue sans ligne du propriétaire dans ce tirage : elle attend
     if(!r&&!proprio[o.c+'|'+o.id]&&o.op==='up'&&o.d&&o.d._ownerDev&&o.d._ownerDev!==auteurs[i]&&o.d._ownerDev!==myDev){att.push(i);return;}
     cand.push({o:o,i:i,r:r});
@@ -3740,6 +3768,7 @@ function _collabBaseDepuis(chId,ops){
 // Idempotente : un second passage n'écrit rien. Retour = nombre d'écritures.
 function _collabNormPromesses(){
   var n=_collabReperesRecusOte(),vs={}; // [DEMO-2] C — repères de migration retirés des dossiers reçus
+  n+=_collabHybridesRepare(); // [COND-12]
   (db.v||[]).forEach(function(v){if(v&&v.id&&v._collab&&v._collab.ch)vs[v.id]=v;});
   (db.pa||[]).forEach(function(p){
     if(!p||_collabRecu(p))return;
@@ -3752,6 +3781,21 @@ function _collabNormPromesses(){
       if(!p._ownerDev){p._ownerDev=v._ownerDev||_syncDeviceId();n++;}
     } else if(p._collab){delete p._collab;n++;}
   });
+  return n;
+}
+// [COND-12] Fiche HYBRIDE : mon dossier (_collab, que seul un de mes postes pose) qui porte aussi les champs d'une copie
+// reçue (_collabCh, _collabPct, _collabMontant). Fabriquée en 0.3.55 / 0.3.56 quand le canal arrivait avant le travail à
+// deux (voir _collabRelaisFiltre). Ce poste ne la signait plus (_collabView garde le _ownerDev enregistré quand _collabCh
+// est là) : ma part changée était ignorée chez le collègue. Une vraie copie reçue n'a jamais _collab : elle n'est jamais
+// touchée ici. On ne répare que si _ownerDev nomme ce poste ou un de mes postes connus (_collabMesPostes) ; sinon la
+// fiche reste telle quelle. Ce qu'on retire ne sert qu'à une copie reçue ; _ownerDev reste. Retour = nombre de fiches.
+function _collabHybridesRepare(){
+  var me=_syncDeviceId(),mes=_collabMesPostes(),n=0;
+  COLLAB_COLLS.forEach(function(c){(db[c]||[]).forEach(function(r){
+    if(!r||!r._collab||!r._collabCh)return;
+    if(r._ownerDev&&r._ownerDev!==me&&!mes[r._ownerDev])return;
+    delete r._collabCh;delete r._collabPct;delete r._collabMontant;n++;
+  });});
   return n;
 }
 // File d'écriture par canal (mon journal dans le dossier du canal)
@@ -5843,7 +5887,7 @@ function _buildActionsForRecord(tab,recId){
   }
   // Étape 33 — Collaboration : partage du dossier (une ligne) avec un collègue de l'équipe
   if(tab==='a'||tab==='pa'||tab==='v'){
-    var isReceived=!!(rec._ownerDev&&rec._ownerDev!==_syncDeviceId());
+    var isReceived=_collabRecu(rec); // [COND-12] pas « _ownerDev ≠ ce poste » : partagé depuis mon autre poste, c'est le mien
     if(isReceived){
       items.push({divider:true});
       items.push({sectionTitle:'Dossier partagé par un collègue'+(rec._collabPct?' · '+rec._collabPct+' %'+(rec._collabMontant?' (≈ '+_fmtN(rec._collabMontant)+' $)':''):'')});
@@ -6070,7 +6114,7 @@ function renderTab(tab){
     if(isLinked)clsArr.push("linked");
     // Étape 33 — marqueurs collaboration : dossier que JE partage / dossier REÇU d'un collègue
     if((tab==="a"||tab==="pa"||tab==="pa-en-vente"||tab==="v")&&rec._collab)clsArr.push("collab-out"); // [COND-8] pa-en-vente
-    if(rec._ownerDev&&rec._ownerDev!==_syncDeviceId())clsArr.push("collab-in");
+    if(_collabRecu(rec))clsArr.push("collab-in"); // [COND-12]
     // E9 — la teinte s'effaçait dès l'échéance passée : la ligne redevenait ordinaire au moment où
     // il fallait la retrouver. Elle reste, en variante assombrie quand l'échéance est dépassée.
     // [COND-5] (la teinte « PA externe » de Mes inscriptions est retirée : l'échéance se suit sur la promesse reçue.)
@@ -7898,9 +7942,10 @@ function _pickPromesseRetenue(v,list,presel,onPick){
 
 function transferToConclus(fromTab,id,opts){
   var rec=null;for(var i=0;i<db[fromTab].length;i++){if(db[fromTab][i].id===id){rec=db[fromTab][i];break;}}if(!rec)return;
-  // Étape 33 — un dossier REÇU d'un collègue se conclut chez son PROPRIÉTAIRE :
+  // Étape 33 — un dossier REÇU d'un collègue se conclut chez son PROPRIÉTAIRE : [COND-12] reçu = _collabRecu (pas « _ownerDev ≠ ce poste » :
+  // un dossier partagé depuis mon autre poste est le mien, je le conclus d'ici).
   // la conclusion voyagera automatiquement (ta ligne passera dans tes Conclus avec ta part).
-  if(rec._ownerDev&&rec._ownerDev!==_syncDeviceId()){toast('⚠ Ce dossier appartient à ton/ta collègue — c\'est lui/elle qui le conclut. Ta part arrivera automatiquement dans tes Conclus.');return;}
+  if(_collabRecu(rec)){toast('⚠ Ce dossier appartient à ton/ta collègue — c\'est lui/elle qui le conclut. Ta part arrivera automatiquement dans tes Conclus.');return;}
   // [COND-2] Vente : quelle promesse est retenue ? Décidé AVANT toute écriture — si la fenêtre
   // de choix s'ouvre, on sort ; le choix rappelle cette fonction avec retenueId.
   var _paRetenue=null,_paVente=[];
@@ -12143,17 +12188,18 @@ function renderCalendar(){
 
 // ─── DASHBOARD ──────────────────────────────────────────────
 // Étape 33 — Collaboration et Dashboard :
-//  - dossier REÇU d'un collègue (_ownerDev ≠ moi) → MA part = _collabMontant (calculée par le proprio)
+//  - dossier REÇU d'un collègue (_collabRecu) → MA part = _collabMontant (calculée par le proprio)
+//    [COND-12] et non plus « _ownerDev ≠ ce poste » : un dossier partagé depuis mon autre poste comptait 0 $ ici
 //  - dossier que JE partage (_collab) → ma commission NETTE de la part attribuée au collaborateur
 function _dashCommAch(rec){
-  if(rec._ownerDev&&rec._ownerDev!==_syncDeviceId())return parseFloat(rec._collabMontant)||0;
+  if(_collabRecu(rec))return parseFloat(rec._collabMontant)||0;
   var m=parseFloat(rec.montant)||0,c=parseFloat(rec.commission)||0;
   var gross=m*c/100;
   if(rec._collab&&parseFloat(rec._collab.pct)>0)gross-=gross*parseFloat(rec._collab.pct)/100;
   return gross;
 }
 function _dashCommVend(rec){
-  if(rec._ownerDev&&rec._ownerDev!==_syncDeviceId())return parseFloat(rec._collabMontant)||0;
+  if(_collabRecu(rec))return parseFloat(rec._collabMontant)||0;
   var m=parseFloat(rec.montant)||0,ct=parseFloat(rec.commTot)||0,ca=parseFloat(rec.commAutre)||0;
   var gross=m*Math.max(0,ct-ca)/100;
   if(rec._collab&&parseFloat(rec._collab.pct)>0)gross-=gross*parseFloat(rec._collab.pct)/100;

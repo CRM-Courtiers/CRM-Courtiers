@@ -777,6 +777,149 @@ const _essaiTardif = (() => {
   ok('Propriétaire = courtier : dossier partagé depuis l\'autre poste protégé de la suppression et des champs du propriétaire, reconnu chez le collègue (neuf, part, retrait), relais d\'un tiers sans effet ; Ctrl+Z et restauration du collègue ne renvoient rien qu\'il n\'a pas tapé ; collègue 0.3.55 sans effet sur VI / CVAN / statut, collègue 0.3.56 décoche toujours (3 essais exécutés)');
 })();
 
+// ── 3q. Propriétaire = courtier, suite ([COND-12]) ──
+// Trois défauts vus en 0.3.56 (vérification de [COND-11]) : 1) RETIRER LE PARTAGE avec le canal connecté sur les deux
+// postes du courtier supprimait le dossier (et sa promesse) sur l'autre poste, puis partout par le travail à deux ;
+// 2) quand le canal arrivait avant le travail à deux, la fiche partagée depuis l'autre poste devenait une copie « reçue »
+// de mon propre dossier (puis hybride, non signée : ma part changée était ignorée chez le collègue) ; 3) sur un poste
+// du courtier, un dossier partagé depuis son autre poste était traité comme reçu d'un collègue (menu, apparence, refus
+// de conclure, tableau de bord à 0 $). Essais exécutés : vraies fonctions extraites (accolades équilibrées), rejouées.
+(() => {
+  const L = 'Propriétaire = courtier, suite : ';
+  const fnB = (nom) => {
+    let i = html.indexOf('function ' + nom + '(');
+    if (i < 0) return null;
+    if (html.substr(i - 6, 6) === 'async ') i -= 6;
+    let j = html.indexOf('{', i), d = 0;
+    for (; j < html.length; j++) { const c = html[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) break; } }
+    return html.slice(i, j + 1);
+  };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf(';', i) + 1); };
+  const NOMS = ['_syncTick', '_syncMetaFts', '_syncDiffOps', '_syncApplyOps', '_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre',
+    '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase', '_collabGraineRecus', '_collabRecusSet', '_collabSigne',
+    '_collabOmbreMienne', '_collabReperesRecusOte', '_collabNormPromesses'];
+  const FACULT = ['_collabMesPostes', '_collabHybridesRepare']; // absentes avant [COND-12] : l'essai doit alors échouer sur le comportement
+  const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES='];
+  const C5 = ['a', 'pa', 'v', 'ac', 'vc'];
+  const morceaux = NOMS.map(fnB), vars = VARS.map(ligne);
+  const manque = NOMS.filter((n, k) => !morceaux[k]);
+  if (manque.length || vars.some((m) => !m)) { fail(L + 'fonctions introuvables : ' + (manque.join(', ') || 'constantes') + ' — [COND-12]'); return; }
+  const fac = FACULT.filter((n) => fnB(n));
+  const code = morceaux.concat(fac.map(fnB), vars).join('\n');
+  const noms = NOMS.concat(fac);
+  const clock = { v: 1000 };
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const poste = (dev, chans, alias, mesPostes) => {
+    const db = { cp: [], vp: [], a: [], pa: [], v: [], ac: [], vc: [], archac: [], archvc: [], archpa: [], ca: [] };
+    const cur = {}; (mesPostes || []).forEach((d) => { cur['journal-' + d + '.jsonl'] = { c: 0, h: null }; });
+    const f = new Function('db', '_syncDeviceId', '_collabConfigured', '_collabAliasLire', '_syncCursors', '_courtierById', '_notaireById', '_courtierFullName', '_notaireFullName',
+      code + '\nreturn {' + noms.map((n) => n + ':' + n).join(',') + '};');
+    const P = f(db, () => dev, () => chans.map((id) => ({ id })), () => ({ map: alias || {}, vus: {} }), cur, () => null, () => null, () => '', () => '');
+    Object.assign(P, { dev, ch: chans[0], db, cur, shadow: {}, meta: { tomb: {}, fts: {} }, pmeta: { tomb: {}, fts: {} }, envoye: {} });
+    return P;
+  };
+  // _collabOnChange (le sdb() qui suit une normalisation est la même émission)
+  const emettre = (P) => {
+    P._collabNormPromesses();
+    const cur = P._collabView(P.ch);
+    P._collabGraineRecus(P.shadow, cur, P._collabRecusSet(), null); P._collabOmbreMienne(P.shadow);
+    const ops = P._syncDiffOps(P.shadow, cur, P.dev, P.meta, clock, C5); P._collabSigne(ops, P.shadow, cur);
+    P.shadow = cur; return clone(ops);
+  };
+  // _collabPull : relais → sans repères → protection → application
+  const tirer = (P, ops, auteur) => {
+    P._collabNormPromesses();
+    let o = P._collabRelaisFiltre(clone(ops), ops.map(() => auteur), []); o = P._collabSansReperes(o); o = P._collabFilterIncoming(o, P.db, P.dev);
+    if (o.length) { P._syncApplyOps(P.db, P.meta, o, null, clock); P.shadow = P._collabView(P.ch); }
+  };
+  // travail à deux : le vrai moteur (diff de ce qui a changé depuis le dernier envoi, application champ par champ)
+  const aDeux = (de, vers) => {
+    const cur = clone(de.db), ops = de._syncDiffOps(de.envoye, cur, de.dev, de.pmeta, clock, C5); de.envoye = cur;
+    vers._syncApplyOps(vers.db, vers.pmeta, ops, null, clock);
+  };
+  const tri = (o) => JSON.stringify(Object.keys(o || {}).sort().reduce((a, k) => { a[k] = o[k]; return a; }, {}));
+  const V = (P, id) => P.db.v.find((r) => r.id === (id || 'V1'));
+  const PA = (P) => P.db.pa.find((r) => r.id === 'P1');
+  const fiche = (owner) => ({ id: 'V1', prenom: 'Vendeur', adresse: '12 rue Essai', prix: '500000', commTot: '5', commAutre: '2', _collab: { ch: 'chA', pct: 20 }, _ownerDev: owner });
+  const promesse = () => ({ id: 'P1', propertyId: 'V1', prenom: 'Acheteur', statutPa: 'CP', montant: '480000', commission: '2' });
+
+  // ── Essai 1 : retirer le partage (8 combinaisons) — la fiche et sa promesse restent chez le propriétaire, partent chez B
+  const r1 = [];
+  try {
+    ['devA', 'devA2'].forEach((par) => ['devA', 'devA2'].forEach((ret) => ['travail-avant', 'canal-avant'].forEach((ordre) => {
+      const A = poste('devA', ['chA'], null, ['devA2']), A2 = poste('devA2', ['chA'], null, ['devA']), B = poste('devB', ['chB'], { chA: 'chB' });
+      A.db.v = [fiche(par)]; A.db.pa = [promesse()]; A2.db.v = [fiche(par)]; A2.db.pa = [promesse()];
+      const P = { devA: A, devA2: A2 };
+      const o1 = emettre(A), o2 = emettre(A2); aDeux(A, A2); aDeux(A2, A);
+      tirer(B, o1, 'devA'); tirer(B, o2, 'devA2'); tirer(A, o2, 'devA2'); tirer(A2, o1, 'devA');
+      emettre(A); emettre(A2); emettre(B);
+      const R = P[ret], X = ret === 'devA' ? A2 : A;
+      delete V(R)._collab; const od = emettre(R);
+      if (ordre === 'travail-avant') { aDeux(R, X); const ox = emettre(X); tirer(X, od, R.dev); tirer(R, ox, X.dev); tirer(B, ox, X.dev); }
+      else { tirer(X, od, R.dev); aDeux(R, X); const ox = emettre(X); tirer(R, ox, X.dev); tirer(B, ox, X.dev); }
+      tirer(B, od, R.dev); aDeux(X, R); emettre(A); emettre(A2);
+      const bon = (Q) => !!(V(Q) && PA(Q) && V(Q).commTot === '5' && V(Q).commAutre === '2' && V(Q)._ownerDev === par && PA(Q).commission === '2' && !Q._collabRecu(V(Q)) && !Q._collabRecu(PA(Q)));
+      if (!bon(A) || !bon(A2) || V(B) || PA(B)) r1.push('partagé par ' + par.slice(3) + ', retiré par ' + ret.slice(3) + ', ' + ordre + ' : ' + [['A', A], ['A2', A2]].map((x) => x[0] + (V(x[1]) ? (bon(x[1]) ? ' intacte' : ' ABÎMÉE ' + JSON.stringify({ _ownerDev: V(x[1])._ownerDev, commTot: V(x[1]).commTot, recue: x[1]._collabRecu(V(x[1])), promesse: !!PA(x[1]) })) : ' SUPPRIMÉE')).join(', ') + (V(B) || PA(B) ? ', B ENCORE LÀ' : ''));
+    })));
+  } catch (e) { r1.push('erreur ' + e.message); }
+  if (r1.length) fail(L + 'retirer le partage, canal sur les deux postes : ' + r1.length + ' combinaison(s) sur 8 fausses (' + r1.join(' ; ') + ') — [COND-12]');
+  else ok(L + 'retirer le partage (8 combinaisons : partagé par A ou A2, retiré par A ou A2, canal lu avant ou après le travail à deux) — la fiche et sa promesse restent sur les deux postes du propriétaire, intactes, et partent chez le collègue');
+
+  // ── Essai 2 : canal lu avant le travail à deux — a) fiche existante, b) fiche neuve (poste connu, puis poste inconnu)
+  const r2 = [];
+  try {
+    const PROP = ['_collabCh', '_collabPct', '_collabMontant'];
+    const scen = (cas, connu) => {
+      const A = poste('devA', ['chA'], null, connu ? ['devA2'] : []), A2 = poste('devA2', ['chA'], null, ['devA']), B = poste('devB', ['chB'], { chA: 'chB' });
+      const nue = { id: 'V1', prenom: 'Vendeur', adresse: '12 rue Essai', prix: '500000', commTot: '5', commAutre: '2' };
+      if (cas === 'a') A.db.v = [clone(nue)];
+      A2.db.v = [Object.assign(clone(nue), { _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA2' })];
+      const o2 = emettre(A2); tirer(B, o2, 'devA2');
+      tirer(A, o2, 'devA2');
+      const apresCanal = V(A);
+      const tag = cas + (connu ? '' : ' (poste inconnu)');
+      if (cas === 'a' && (PROP.concat('_ownerDev').some((k) => k in apresCanal) || apresCanal.commTot !== '5' || A._collabRecu(apresCanal))) r2.push(tag + ' : après le canal ' + JSON.stringify(apresCanal));
+      if (cas === 'b' && connu && apresCanal) r2.push(tag + ' : copie créée par le canal ' + JSON.stringify(apresCanal));
+      aDeux(A2, A); A.cur['journal-devA2.jsonl'] = { c: 0, h: null }; emettre(A); // le travail à deux arrive : A2 est connu tirer(A, [], 'devA2'); emettre(A);
+      if (A.db.v.length !== 1) r2.push(tag + ' : ' + A.db.v.length + ' exemplaires');
+      if (tri(V(A)) !== tri(V(A2))) r2.push(tag + ' : A ' + JSON.stringify(V(A)) + ' ≠ A2 ' + JSON.stringify(V(A2)));
+      tirer(B, emettre(A), 'devA');
+      V(A)._collab.pct = 5; aDeux(A, A2); const oa = emettre(A); emettre(A2); tirer(B, oa, 'devA');
+      const p1 = V(B) && V(B)._collabPct;
+      V(A2)._collab.pct = 7; aDeux(A2, A); const ob = emettre(A2); emettre(A); tirer(B, ob, 'devA2');
+      const p2 = V(B) && V(B)._collabPct;
+      if (p1 !== 5 || p2 !== 7) r2.push(tag + ' : part chez B ' + p1 + ' puis ' + p2 + ' (attendu 5 puis 7)');
+    };
+    scen('a', true); scen('b', true); scen('b', false);
+  } catch (e) { r2.push('erreur ' + e.message); }
+  if (r2.length) fail(L + 'canal lu avant le travail à deux : ' + r2.join(' ; ') + ' — [COND-12]');
+  else ok(L + 'canal lu avant le travail à deux — ma fiche (existante ou neuve) ne devient jamais une copie reçue ni hybride, existe une fois, identique sur mes deux postes, et la part changée depuis l\'un ou l\'autre arrive chez le collègue (poste inconnu : hybride réparée)');
+
+  // ── Essai 3 : « reçu » ne dépend plus du poste (tableau de bord au niveau des fonctions ; menu, apparence, conclusion au niveau du code)
+  const r3 = [];
+  try {
+    const dash = ['_collabRecu', '_dashCommVend', '_dashCommAch'].map(fnB);
+    if (dash.some((m) => !m)) r3.push('fonctions du tableau de bord introuvables');
+    else {
+      const mk = (dev) => new Function('_syncDeviceId', dash.join('\n') + '\nreturn {v:_dashCommVend,a:_dashCommAch};')(() => dev);
+      const surA = mk('devA'), surB2 = mk('devB2');
+      const mienV = { id: 'V1', montant: '500000', commTot: '5', commAutre: '2', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA2' };
+      const mienA = { id: 'P1', montant: '400000', commission: '2', _collab: { ch: 'chA', pct: 25 }, _ownerDev: 'devA2' };
+      const retire = { id: 'V2', montant: '500000', commTot: '5', commAutre: '2', _ownerDev: 'devA2' };
+      const recuV = { id: 'V1', montant: '500000', _collabCh: 'chA', _collabPct: 20, _collabMontant: 3000, _ownerDev: 'devA2' };
+      const recuA = { id: 'P1', montant: '400000', _collabCh: 'chA', _collabPct: 25, _collabMontant: 2000, _ownerDev: 'devA' };
+      const vals = { 'mien (A2) vu sur A': [surA.v(mienV), 12000], 'promesse à moi (A2) vue sur A': [surA.a(mienA), 6000], 'partage retiré, vu sur A': [surA.v(retire), 15000],
+        'reçu chez B2': [surB2.v(recuV), 3000], 'conclu reçu chez B2': [surB2.a(recuA), 2000], 'reçu chez A (copie d\'un collègue)': [surA.v(Object.assign({}, recuV, { _ownerDev: 'devB' })), 3000] };
+      Object.keys(vals).forEach((k) => { if (Math.round(vals[k][0]) !== vals[k][1]) r3.push(k + ' = ' + vals[k][0] + ' $ (attendu ' + vals[k][1] + ')'); });
+    }
+    const reste = (html.match(/_ownerDev&&rec\._ownerDev!==_syncDeviceId\(\)/g) || []).length;
+    if (reste) r3.push(reste + ' test(s) « _ownerDev ≠ ce poste » encore dans l\'interface');
+    ['var isReceived=_collabRecu(rec);', 'if(_collabRecu(rec))clsArr.push("collab-in");', 'if(_collabRecu(rec)){toast(\'⚠ Ce dossier appartient à ton/ta collègue'].forEach((s) => { if (html.indexOf(s) < 0) r3.push('absent : ' + s.slice(0, 50)); });
+  } catch (e) { r3.push('erreur ' + e.message); }
+  if (r3.length) fail(L + 'interface : ' + r3.join(' ; ') + ' — [COND-12]');
+  else ok(L + 'un dossier partagé par moi ou mon adjointe est le mien sur tous mes postes (tableau de bord = ma rétribution moins la part ; menu, apparence et conclusion testent _collabRecu) ; la copie reçue reste reçue chez le collègue et son adjointe');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
