@@ -624,6 +624,159 @@ const _essaiTardif = (() => {
   ok('Saut vers Demandes : jumpToDemandes vise l\'id « ' + vise[1] + '<id> » que renderDemandes fabrique, et déplie la fiche avant le rendu');
 })();
 
+// ── 3p. Le propriétaire d'un dossier partagé est un courtier, pas un poste ([COND-11]) ──
+// Trois défauts vus en 0.3.56 (revue [SAFE-8]) : 1) partagé depuis l'autre poste du courtier (_ownerDev = ce poste-là),
+// la suppression d'un collègue effaçait le dossier chez le propriétaire, et un dossier NEUF ou un changement de part
+// publié par un autre poste du propriétaire n'arrivait pas chez le collègue ; 2) Ctrl+Z ou une restauration chez le
+// collègue renvoyait chez le propriétaire l'ancienne valeur (500 000 au lieu de 475 000) ; 3) un collègue resté en
+// 0.3.55 effaçait VI, CVAN, lastModified et vidait le statut chez le propriétaire à sa mise à jour.
+// Essais exécutés : les vraies fonctions sont extraites du fichier (accolades équilibrées) et rejouées.
+(() => {
+  const L = 'Propriétaire = courtier : ';
+  const fnB = (nom) => {
+    let i = html.indexOf('function ' + nom + '(');
+    if (i < 0) return null;
+    if (html.substr(i - 6, 6) === 'async ') i -= 6;
+    let j = html.indexOf('{', i), d = 0;
+    for (; j < html.length; j++) { const c = html[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) break; } }
+    return html.slice(i, j + 1);
+  };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf(';', i) + 1); };
+  const BASE = ['_syncTick', '_syncMetaFts', '_syncDiffOps', '_syncApplyOps', '_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre',
+    '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase', '_collabGraineRecus', '_collabRecusSet', '_collabBaseDepuis'];
+  const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES='];
+  const C5 = ['a', 'pa', 'v', 'ac', 'vc'];
+  const monter = (noms) => {
+    const morceaux = noms.map(fnB).concat(VARS.map(ligne));
+    const manque = noms.filter((n, k) => !morceaux[k]);
+    if (manque.length || morceaux.some((m) => !m)) return { manque: manque.join(', ') || 'constantes' };
+    const code = morceaux.join('\n');
+    return {
+      poste: (dev, chans, alias, st) => {
+        const db = { cp: [], vp: [], a: [], pa: [], v: [], ac: [], vc: [], archac: [], archvc: [], archpa: [], ca: [] };
+        const ctx = { db, UNDO: [], UNDO_MAX: 10, TABS: ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc', 'archac', 'archvc', 'archpa', 'ca'] };
+        const f = new Function('ctx', '_syncDeviceId', '_collabConfigured', '_collabAliasLire', '_collabStateFor', '_courtierById', '_notaireById', '_courtierFullName', '_notaireFullName', 'toast', 'sdb', 'rall',
+          'var db=ctx.db,UNDO=ctx.UNDO,UNDO_MAX=ctx.UNDO_MAX,TABS=ctx.TABS;\n' + code + '\nreturn {' + noms.map((n) => n + ':' + n).join(',') + ',db:function(){return db;},setDb:function(x){db=x;},UNDO:UNDO};');
+        const P = f(ctx, () => dev, () => chans.map((id) => ({ id })), () => ({ map: alias || {}, vus: {} }), () => st, () => null, () => null, () => '', () => '', () => {}, () => {}, () => {});
+        P.dev = dev; return P;
+      },
+    };
+  };
+  const clock = { v: 1000 };
+  // chaîne de _collabPull : relais → sans repères → protection → application (→ _collabAnnulSuit si présent)
+  const tirer = (P, ops, auteurs, meta) => {
+    const att = []; let o = P._collabRelaisFiltre(ops, auteurs, att); o = P._collabSansReperes(o); o = P._collabFilterIncoming(o, P.db(), P.dev);
+    P._syncApplyOps(P.db(), meta, o, null, clock); if (P._collabAnnulSuit) P._collabAnnulSuit(o, meta); return att.length;
+  };
+  // ── Essai 1 : propriétaire sur deux postes (adj.js de la revue, lignes 2, 4, 5, 7, 9, 10) ──
+  const M1 = monter(BASE);
+  if (M1.manque) { fail(L + 'fonctions introuvables : ' + M1.manque + ' — [COND-11]'); return; }
+  let r1;
+  try {
+    const A = M1.poste('devA', ['chA']);
+    A.db().v = [{ id: 'V1', prenom: 'Vendeur', adresse: '12 rue Réelle', prix: '500000', commTot: '5', commAutre: '2', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA2' }];
+    const mA = { tomb: {}, fts: {} }; const opsA = A._syncDiffOps({}, A._collabView('chA'), 'devA', mA, clock, C5);
+    const B = M1.poste('devB', ['chB'], { chA: 'chB' }); const mB = { tomb: {}, fts: {} };
+    const att = tirer(B, opsA, opsA.map(() => 'devA'), mB);
+    const l2 = B.db().v.length === 1 ? 'reçu' : 'attente:' + att;
+    if (!B.db().v.length) B._syncApplyOps(B.db(), mB, B._collabFilterIncoming(opsA, B.db(), 'devB'), null, clock);
+    const sh = JSON.parse(JSON.stringify(A._collabView('chA'))); A.db().v[0]._collab.pct = 5; A.db().v[0].prix = '480000';
+    const opsP = A._syncDiffOps(sh, A._collabView('chA'), 'devA', mA, clock, C5); tirer(B, opsP, opsP.map(() => 'devA'), mB);
+    const l4 = B.db().v[0]._collabPct + '/' + B.db().v[0].prix;
+    const sh2 = JSON.parse(JSON.stringify(A._collabView('chA'))); delete A.db().v[0]._collab;
+    const opsD = A._syncDiffOps(sh2, A._collabView('chA'), 'devA', mA, clock, C5); tirer(B, opsD, opsD.map(() => 'devA'), mB);
+    const l5 = B.db().v.length ? 'gardé' : 'retiré';
+    // B supprime sa copie
+    const B3 = M1.poste('devB', ['chB'], { chA: 'chB' }); B3.db().v = [Object.assign({}, opsA[0].d, { id: 'V1' })];
+    const shB = B3._collabView('chB'); B3.db().v = []; const opsB = B3._syncDiffOps(shB, B3._collabView('chB'), 'devB', { tomb: {}, fts: {} }, clock, C5);
+    const A3 = M1.poste('devA', ['chA']); A3.db().v = [{ id: 'V1', prenom: 'Vendeur', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA2' }];
+    tirer(A3, opsB.slice(), opsB.map(() => 'devB'), { tomb: {}, fts: {} });
+    const A2 = M1.poste('devA2', ['chA']); A2.db().v = [{ id: 'V1', prenom: 'Vendeur', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }];
+    tirer(A2, opsB.slice(), opsB.map(() => 'devB'), { tomb: {}, fts: {} });
+    const A5 = M1.poste('devA', ['chA']); A5.db().v = [{ id: 'V1', prenom: 'Vendeur', prix: '500000', commTot: '5', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA2' }];
+    tirer(A5, [{ ts: clock.v + 50, dev: 'devB', op: 'up', c: 'v', id: 'V1', d: { prix: '1', _collab: { ch: 'chX', pct: 95 }, _ownerDev: 'devB', _collabPct: 95, _collabCh: 'chX', commTot: '0' } }], ['devB'], { tomb: {}, fts: {} });
+    const v5 = A5.db().v[0];
+    // R3 : relais d'un troisième courtier C (copie reçue, il republie le nom du propriétaire) : ni part ni existence
+    const C = M1.poste('devC', ['chC'], { chA: 'chC' }); C.db().v = [Object.assign({}, opsA[0].d, { id: 'V1', _collabPct: 20 })];
+    const B4 = M1.poste('devB', ['chB'], { chA: 'chB' }); B4.db().v = [Object.assign({}, opsA[0].d, { id: 'V1', _collabPct: 20 })];
+    const shC = C._collabView('chC'); C.db().v[0]._collabPct = 99; C.db().v[0].notes = 'note de C';
+    const opsC = C._syncDiffOps(shC, C._collabView('chC'), 'devC', { tomb: {}, fts: {} }, clock, C5);
+    tirer(B4, opsC.slice(), opsC.map(() => 'devC'), { tomb: {}, fts: {} });
+    const shC2 = C._collabView('chC'); C.db().v = []; const opsC2 = C._syncDiffOps(shC2, C._collabView('chC'), 'devC', { tomb: {}, fts: {} }, clock, C5);
+    tirer(B4, opsC2.slice(), opsC2.map(() => 'devC'), { tomb: {}, fts: {} });
+    const b4 = B4.db().v[0];
+    r1 = { l2, l4, l5, l7: A3.db().v.length, l9: A2.db().v.length,
+      l10: v5 ? JSON.stringify({ collab: v5._collab, own: v5._ownerDev, comm: v5.commTot, pct: v5._collabPct, ch: v5._collabCh, prix: v5.prix }) : 'supprimée',
+      r3: b4 ? JSON.stringify({ pct: b4._collabPct, own: b4._ownerDev, notes: b4.notes }) : 'supprimée' };
+  } catch (e) { fail(L + 'essai 1 impossible : ' + e.message + ' — [COND-11]'); return; }
+  const l10ok = r1.l10 === JSON.stringify({ collab: { ch: 'chA', pct: 20 }, own: 'devA2', comm: '5', prix: '1' });
+  if (r1.l2 !== 'reçu' || r1.l4 !== '5/480000' || r1.l5 !== 'retiré') { fail(L + 'un autre poste du propriétaire n\'est pas reconnu par le collègue (dossier neuf, part, retrait) : ' + JSON.stringify(r1) + ' — [COND-11]'); return; }
+  if (r1.l7 !== 1 || r1.l9 !== 1 || !l10ok) { fail(L + 'sur un poste du propriétaire, un collègue supprime le dossier ou touche _collab / _ownerDev / la part / les commissions : ' + JSON.stringify(r1) + ' — [COND-11]'); return; }
+  if (r1.r3 !== JSON.stringify({ pct: 20, own: 'devA', notes: 'note de C' })) { fail(L + 'le relais d\'un troisième courtier change la part ou l\'existence : ' + r1.r3 + ' — [COND-11]'); return; }
+  // ── Essai 2 : Ctrl+Z et restauration chez le collègue (c2.js de la revue, par le vrai undo() et la vraie restauration) ──
+  const pull = fnB('_collabPull') || '';
+  const iAp = pull.indexOf('_syncApplyOps(db,st.meta,filtered'), iSu = pull.indexOf('_collabAnnulSuit(filtered,st.meta)');
+  if (iAp < 0 || iSu < 0 || iSu < iAp || iSu > pull.indexOf('st.shadow=_collabView(ch.id)', iAp)) { fail(L + '_collabPull ne porte plus ce que le propriétaire publie dans les instantanés d\'annulation (Ctrl+Z renverrait ses anciennes valeurs) — [COND-11]'); return; }
+  const rest = fnB('_applyRestorePayload') || '';
+  const iRr = rest.indexOf('_collabRecusRestaures(UNDO[UNDO.length-1])'), iPu = rest.indexOf('pushUndo('), iSd = rest.indexOf('sdb();');
+  if (iRr < 0 || iPu < 0 || iRr < iPu || iRr > iSd) { fail(L + 'la restauration remet de nouveau les copies reçues de la sauvegarde avant sdb() (leurs vieilles valeurs repartiraient) — [COND-11]'); return; }
+  const M2 = monter(BASE.concat(['pushUndo', 'undo', '_collabAnnulSuit', '_collabRecusRestaures']));
+  if (M2.manque) { fail(L + 'fonctions introuvables : ' + M2.manque + ' — [COND-11]'); return; }
+  let r2;
+  try {
+    const sc = (mode) => {
+      const A = M2.poste('devA', ['chA']); A.db().v = [{ id: 'V1', prenom: 'Vend', prix: '500000', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }];
+      const mA = { tomb: {}, fts: {} }; let shA = A._collabView('chA'); const o1 = A._syncDiffOps({}, shA, 'devA', mA, clock, C5);
+      const mB = { tomb: {}, fts: {} }; const B = M2.poste('devB', ['chB'], { chA: 'chB' }, { meta: mB }); tirer(B, o1, o1.map(() => 'devA'), mB);
+      B.db().ca = [{ id: 'K1', prenom: 'Contact' }];
+      let shB = B._collabView('chB'); B._collabGraineRecus(shB, B._collabView('chB'), B._collabRecusSet(), null);
+      const sauvegarde = JSON.parse(JSON.stringify(B.db()));
+      if (mode === 'propre') { B.pushUndo('Modification'); B.db().v[0].prix = '460000'; const oB = B._syncDiffOps(shB, B._collabView('chB'), 'devB', mB, clock, C5); shB = B._collabView('chB'); tirer(A, oB, oB.map(() => 'devB'), mA); shA = A._collabView('chA'); }
+      else { B.pushUndo('Suppression'); B.db().ca = []; }
+      A.db().v[0].prix = mode === 'propre' ? A.db().v[0].prix : '475000';
+      const o2 = A._syncDiffOps(shA, A._collabView('chA'), 'devA', mA, clock, C5); shA = A._collabView('chA');
+      tirer(B, o2, o2.map(() => 'devA'), mB); shB = B._collabView('chB');
+      if (mode === 'restau') { B.pushUndo('Import JSON'); Object.keys(sauvegarde).forEach((k) => { B.db()[k] = JSON.parse(JSON.stringify(sauvegarde[k])); }); B._collabRecusRestaures(B.UNDO[B.UNDO.length - 1]); }
+      else B.undo();
+      const o3 = B._syncDiffOps(shB, B._collabView('chB'), 'devB', mB, clock, C5); tirer(A, o3, o3.map(() => 'devB'), mA);
+      return mode + ':' + B.db().v[0].prix + '/' + A.db().v[0].prix + '/' + o3.length + (mode === 'z' ? '/' + B.db().ca.length : '');
+    };
+    r2 = [sc('z'), sc('restau'), sc('propre')].join(' ');
+  } catch (e) { fail(L + 'essai 2 impossible : ' + e.message + ' — [COND-11]'); return; }
+  if (r2 !== 'z:475000/475000/0/1 restau:475000/475000/0 propre:500000/500000/1') { fail(L + 'Ctrl+Z ou la restauration chez le collègue renvoie ce qu\'il n\'a pas tapé (attendu : copie et propriétaire à 475 000, rien d\'émis ; son propre geste annulé repart) : ' + r2 + ' — [COND-11]'); return; }
+  // ── Essai 3 : collègue resté en 0.3.55 puis mis à jour (c3.js de la revue) ; collègue 0.3.56 qui décoche vraiment ──
+  let r3;
+  try {
+    const A = M1.poste('devA', ['chA']);
+    A.db().v = [{ id: 'V1', prenom: 'Vend', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }];
+    A.db().pa = [{ id: 'P1', propertyId: 'V1', prenom: 'Ach', statutPa: 'CP', viFait: true, cvanRemis: true, courtierId: '', inspection: '2027-01-10', notes: 'n', lastModified: '2026-12-04', _collab: { ch: 'chA', pct: 0, auto: true }, _ownerDev: 'devA' }];
+    const mA = { tomb: {}, fts: {} }; const opsA = A._syncDiffOps({}, A._collabView('chA'), 'devA', mA, clock, C5);
+    const B = M1.poste('devB', ['chB'], { chA: 'chB' }); const mB = { tomb: {}, fts: {} };
+    B._syncApplyOps(B.db(), mB, B._collabFilterIncoming(opsA, B.db(), 'devB'), null, clock);
+    const p = B.db().pa.find((x) => x.id === 'P1');
+    const entry = { prenom: p.prenom, nom: '', statutPa: '', telephone: '', courriel: '', courtierId: p.courtierId, notes: 'n — note de B', mls: false, declVend: false, inspection: p.inspection, financement: '', r21: '', r22: '', assurImm: '', fosseSept: '', testEau: '', notaire: '', ged: false };
+    ['propertyId', 'adresse', 'montant', 'commission', 'linkId', 'noCentris', '_collab', '_ownerDev', '_collabCh', '_collabPct', '_collabMontant', 'alerte', 'cca', 'loi25', 'consSec', 'canafe', 'prequal', 'prequalMnt', 'typeBat', 'prixMin', 'prixMax', 'secteur', 'prequal2', 'paEcheance', 'interets', 'notaireId'].forEach((k) => { if (p[k] !== undefined && entry[k] === undefined) entry[k] = p[k]; });
+    entry.id = 'P1'; B.db().pa = [entry];
+    const shB = {}; B._collabGraineRecus(shB, B._collabView('chB'), B._collabRecusSet(), B._collabBaseDepuis('chB', opsA));
+    const opsB = B._syncDiffOps(shB, B._collabView('chB'), 'devB', mB, clock, C5);
+    tirer(A, opsB, opsB.map(() => 'devB'), mA);
+    const pa = A.db().pa[0];
+    const vieux = JSON.stringify({ s: pa.statutPa, vi: pa.viFait, cv: pa.cvanRemis, lm: pa.lastModified, n: pa.notes });
+    // collègue 0.3.56 : sa copie à jour ; il décoche VI et CVAN (le formulaire écrit false) et passe le statut à « Acceptée »
+    const B2 = M1.poste('devB', ['chB'], { chA: 'chB' }); const mB2 = { tomb: {}, fts: {} };
+    const A2 = M1.poste('devA', ['chA']); A2.db().v = JSON.parse(JSON.stringify(A.db().v)); A2.db().pa = [{ id: 'P1', propertyId: 'V1', prenom: 'Ach', statutPa: 'CP', viFait: true, cvanRemis: true, courtierId: '', notes: 'n', lastModified: '2026-12-04', _collab: { ch: 'chA', pct: 0, auto: true }, _ownerDev: 'devA' }];
+    const mA2 = { tomb: {}, fts: {} }; const o1 = A2._syncDiffOps({}, A2._collabView('chA'), 'devA', mA2, clock, C5);
+    tirer(B2, o1, o1.map(() => 'devA'), mB2);
+    const shB2 = B2._collabView('chB'); const q = B2.db().pa.find((x) => x.id === 'P1'); q.viFait = false; q.cvanRemis = false; q.statutPa = 'Acceptée'; delete q.lastModified;
+    const oB2 = B2._syncDiffOps(shB2, B2._collabView('chB'), 'devB', mB2, clock, C5); tirer(A2, oB2, oB2.map(() => 'devB'), mA2);
+    const pa2 = A2.db().pa[0];
+    r3 = { vieux, neuf: JSON.stringify({ s: pa2.statutPa, vi: pa2.viFait, cv: pa2.cvanRemis, lm: pa2.lastModified }) };
+  } catch (e) { fail(L + 'essai 3 impossible : ' + e.message + ' — [COND-11]'); return; }
+  if (r3.vieux !== JSON.stringify({ s: 'CP', vi: true, cv: true, lm: '2026-12-04', n: 'n — note de B' })) { fail(L + 'un collègue resté en 0.3.55 efface VI / CVAN / lastModified ou vide le statut chez le propriétaire : ' + r3.vieux + ' — [COND-11]'); return; }
+  if (r3.neuf !== JSON.stringify({ s: 'Acceptée', vi: false, cv: false, lm: '2026-12-04' })) { fail(L + 'un collègue 0.3.56 ne peut plus vraiment décocher VI / CVAN ou changer le statut : ' + r3.neuf + ' — [COND-11]'); return; }
+  ok('Propriétaire = courtier : dossier partagé depuis l\'autre poste protégé de la suppression et des champs du propriétaire, reconnu chez le collègue (neuf, part, retrait), relais d\'un tiers sans effet ; Ctrl+Z et restauration du collègue ne renvoient rien qu\'il n\'a pas tapé ; collègue 0.3.55 sans effet sur VI / CVAN / statut, collègue 0.3.56 décoche toujours (3 essais exécutés)');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

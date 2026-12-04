@@ -3517,7 +3517,7 @@ function _collabView(chId){
       var theirs=(!r._collab)&&_collabChLocal(r,_loc)===chId; // [COND-9] canal du propriétaire → mon canal (même dossier)
       if(!mine&&!theirs)return;
       var pct,mont,owner;
-      if(mine){pct=parseFloat(r._collab.pct)||0;var base=_collabBase(r,c);mont=base>0?base*pct/100:null;owner=r._ownerDev||myDev;}
+      if(mine){pct=parseFloat(r._collab.pct)||0;var base=_collabBase(r,c);mont=base>0?base*pct/100:null;owner=r._collabCh?(r._ownerDev||myDev):myDev;} // [COND-11] ce poste signe mon dossier (voir _collabRelaisFiltre)
       else{pct=r._collabPct;mont=r._collabMontant;owner=r._ownerDev;}
       var o=_collabSanitize(r,chId,pct,mont,owner);
       if(mine){
@@ -3612,9 +3612,41 @@ function _collabChLocal(r,loc){
 // absente (elle créerait une fiche fantôme). Quand la ligne complète du propriétaire arrive, tout s'applique ; une
 // copie que j'ai supprimée reste absente tant que le propriétaire ne la republie pas en entier (repartage).
 var COLLAB_PROPRIO_SEUL=['_collabPct','_collabMontant','_ownerDev','_collabCh'];
+// [COND-11] Le propriétaire d'un dossier partagé est un COURTIER (tous ses postes), pas un poste. Trois règles :
+// 1) Mon dossier, sur n'importe lequel de mes postes : la fiche porte _collab ici (partagée sur ce poste ou sur mon autre
+//    poste, que _ownerDev nomme alors), ou son _ownerDev est ce poste. Rien de ce qu'un autre envoie ne la supprime ni ne
+//    touche _collab, la part, le montant, _ownerDev, le canal ou les commissions (COLLAB_STRIP). _collabFilterIncoming ne
+//    la protège que si _ownerDev nomme CE poste : partagée depuis l'autre poste, la suppression d'un collègue passait,
+//    et le travail à deux la recopiait sur tous mes postes.
+// 2) Une ligne SIGNÉE (elle porte _ownerDev = son propre auteur, le poste du journal) vient d'un poste du propriétaire :
+//    elle crée le dossier, change la part, le retire, quel que soit le poste du propriétaire qui l'écrit. Chaque poste du
+//    propriétaire signe toutes ses lignes (_collabView, _collabSigne). Un collègue ne signe jamais : sa copie reçue n'a
+//    pas _collab (le menu ne propose pas de la partager) et sa vue republie le _ownerDev du propriétaire, pas le sien —
+//    0.3.55 fait de même. Et ce filtre retire _ownerDev de toute ligne non signée d'un tiers : aucun collègue ne peut
+//    installer son propre nom comme propriétaire. Une ligne non signée d'un relais garde les règles de [COND-9].
+// 3) Un collègue n'efface jamais VI, CVAN ni lastModified (« __DEL__ ») et ne vide pas un statut de promesse rempli :
+//    c'est ce qu'envoie un formulaire resté en 0.3.55 (champs qu'il ne connaît pas retirés, statut inconnu devenu "").
+//    En 0.3.56 une case décochée s'écrit false (formulaire et case du tableau) : elle passe. Un statut changé pour un
+//    autre passe. Seul le statut vidé (« — ») par un collègue ne passe pas : impossible à distinguer de l'effacement
+//    par 0.3.55, le propriétaire est protégé.
 function _collabRelaisFiltre(ops,auteurs,attente){
   var myDev=_syncDeviceId(),proprio={},plein={},out=[],att=[],cand=[];
-  ops.forEach(function(o,i){if(o.op==='up'&&o.d&&o.d._ownerDev&&o.d._ownerDev===auteurs[i])proprio[o.c+'|'+o.id]=auteurs[i];});
+  var signee=function(o,i){return !!(o&&o.d&&o.d._ownerDev&&o.d._ownerDev===auteurs[i]);}; // [COND-11] 2)
+  var locale=function(o){var r=null;[o.c].concat(COLLAB_COLLS).some(function(c){(db[c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});return !!r;});return r;};
+  var aMoi=function(r){return !!(r&&(r._collab||r._ownerDev===myDev));}; // [COND-11] 1)
+  var MIEN=['_collab'].concat(COLLAB_PROPRIO_SEUL,COLLAB_STRIP),RELAIS=['_collab'].concat(COLLAB_PROPRIO_SEUL);
+  var garde=function(o,r,retire){ // copie de la ligne sans les champs retirés ni les effacements interdits ; null s'il ne reste rien
+    var d={},n=0;
+    for(var k in o.d){
+      if(!o.d.hasOwnProperty(k)||retire.indexOf(k)>=0)continue;
+      if(o.d[k]==='__DEL__'&&(k==='viFait'||k==='cvanRemis'||k==='lastModified'))continue; // [COND-11] 3)
+      if(k==='statutPa'&&o.d[k]===''&&r&&r.statutPa)continue;
+      d[k]=o.d[k];n++;
+    }
+    if(!n)return null;
+    var c={};for(var kk in o)c[kk]=o[kk];c.d=d;return c;
+  };
+  ops.forEach(function(o,i){if(o.op==='up'&&signee(o,i))proprio[o.c+'|'+o.id]=auteurs[i];});
   ops.forEach(function(o,i){
     var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
     // fiche absente ici, relayée par un collègue sans ligne du propriétaire dans ce tirage : elle attend
@@ -3623,19 +3655,19 @@ function _collabRelaisFiltre(ops,auteurs,attente){
   });
   cand.forEach(function(x){if(x.o.op==='up'&&x.o.d&&x.o.d.id)plein[x.o.c+'|'+x.o.id]=1;});
   cand.forEach(function(x){
-    var o=x.o,i=x.i,r=x.r;
+    var o=x.o,i=x.i,r=x.r,g;
     // une mise à jour de quelques champs ne crée jamais une fiche que je n'ai pas (fiche fantôme) : elle attend
     if(!r&&o.op==='up'&&o.d&&!o.d.id&&!plein[o.c+'|'+o.id]){att.push(i);return;}
-    if(r&&(r._ownerDev===myDev||(!r._ownerDev&&r._collab))){out.push(o);return;}
-    var own=(r&&!r._collab&&r._ownerDev)||proprio[o.c+'|'+o.id];
+    var m=locale(o);
+    if(aMoi(m)){ // [COND-11] 1) mon dossier : ni suppression, ni champs du propriétaire, ni effacements interdits
+      if(o.op==='up'&&o.d&&(g=garde(o,m,MIEN)))out.push(g);
+      return;
+    }
+    if(signee(o,i)){out.push(o);return;} // [COND-11] 2) un poste du propriétaire, quel qu'il soit
+    var own=(r&&r._ownerDev)||proprio[o.c+'|'+o.id];
     if(!own||own===auteurs[i]){out.push(o);return;}
     if(o.op==='del')return;
-    if(o.op==='up'&&o.d){
-      var d={},n=0;for(var k in o.d){if(COLLAB_PROPRIO_SEUL.indexOf(k)>=0)continue;d[k]=o.d[k];n++;}
-      if(!n)return;
-      var c={};for(var kk in o)c[kk]=o[kk];c.d=d;
-      out.push(c);return;
-    }
+    if(o.op==='up'&&o.d){if((g=garde(o,r,RELAIS)))out.push(g);return;}
     out.push(o);
   });
   if(attente)att.forEach(function(i){attente.push({o:ops[i],a:auteurs[i]});});
@@ -3735,6 +3767,95 @@ function _collabFlush(ch){
   },function(){_collabWriting[ch.id]=false;_collabQueues[ch.id]=chunk+(_collabQueues[ch.id]||'');});
 }
 function _collabFlushAll(){_collabConfigured().forEach(_collabFlush);}
+// [COND-11] Mes lignes portent _ownerDev = ce poste (règle 2 de _collabRelaisFiltre) : ajout, modification ET retrait.
+// _syncDiffOps n'émet que les champs changés ; _ownerDev, inchangé, n'y serait pas : il est ajouté à chaque ligne d'un de
+// mes dossiers, et à sa suppression (un 'del' n'a pas de champs : d n'y porte que la signature, le moteur l'ignore).
+function _collabSigne(ops,avant,cur){
+  var myDev=_syncDeviceId(),a={},b={};
+  COLLAB_COLLS.forEach(function(c){
+    (avant[c]||[]).forEach(function(r){if(r&&r.id&&r._ownerDev===myDev)a[c+'|'+r.id]=1;});
+    (cur[c]||[]).forEach(function(r){if(r&&r.id&&r._ownerDev===myDev)b[c+'|'+r.id]=1;});
+  });
+  ops.forEach(function(o){
+    var k=o.c+'|'+o.id;
+    if(o.op==='up'&&o.d&&b[k])o.d._ownerDev=myDev;
+    else if(o.op==='del'&&a[k])o.d={_ownerDev:myDev};
+  });
+}
+// [COND-11] Ombre écrite avant ce correctif : mes dossiers y portent le _ownerDev enregistré (peut-être mon autre poste).
+// Il devient ce poste, sans rien émettre : la signature de chaque ligne suivante (retrait compris) suffit.
+function _collabOmbreMienne(shadow){
+  var myDev=_syncDeviceId(),n=0;
+  COLLAB_COLLS.forEach(function(c){
+    var loc={};(db[c]||[]).forEach(function(r){if(r&&r.id)loc[r.id]=r;});
+    (shadow[c]||[]).forEach(function(s){
+      var r=s&&loc[s.id];
+      if(!r||_collabRecu(r)||r._collabCh||!r._ownerDev||s._ownerDev===myDev)return;
+      s._ownerDev=myDev;n++;
+    });
+  });
+  return n;
+}
+// [COND-11] Ctrl+Z chez le collègue. undo() remet tout db tel qu'à l'instantané du geste : une copie reçue y reprenait
+// l'ancienne valeur du propriétaire (500 000 au lieu de 475 000) et le retour la renvoyait chez lui comme une
+// modification du collègue. Désormais ce que le propriétaire (ou un autre courtier) publie et qui s'applique à une
+// copie reçue est aussi porté dans chaque instantané d'annulation : Ctrl+Z ne défait plus que les gestes du collègue,
+// sa copie garde les valeurs du propriétaire, et seul ce qu'il avait tapé dans le geste annulé peut repartir. Un champ
+// n'est porté que si la ligne l'a emporté (version du champ = celle de la ligne). Copie retirée par le propriétaire :
+// retirée aussi des instantanés ; copie arrivée après un instantané : ajoutée.
+function _collabAnnulSuit(ops,meta){
+  if(typeof UNDO==='undefined'||!UNDO.length||!ops||!ops.length)return 0;
+  var n=0;
+  ops.forEach(function(o){
+    if(!o||COLLAB_COLLS.indexOf(o.c)<0||!o.id)return;
+    var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
+    if(o.op==='up'){
+      if(!r||!_collabRecu(r)||!o.d)return;
+      var fts=(meta&&meta.fts&&meta.fts[o.c]&&meta.fts[o.c][o.id])||{},ks=[];
+      for(var k in o.d){if(!o.d.hasOwnProperty(k)||k==='id')continue;var f=fts[k];if(f&&f.t===o.ts&&f.d===o.dev)ks.push(k);}
+      if(!ks.length)return;
+      UNDO.forEach(function(s){
+        var arr=s[o.c];if(!Array.isArray(arr))return;
+        var j=-1;for(var i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===o.id){j=i;break;}}
+        if(j<0){arr.push(JSON.parse(JSON.stringify(r)));n++;return;}
+        if(!_collabRecu(arr[j]))return;
+        ks.forEach(function(kk){if(kk in r)arr[j][kk]=JSON.parse(JSON.stringify(r[kk]));else delete arr[j][kk];});n++;
+      });
+    } else if(o.op==='del'){
+      if(r)return; // suppression refusée par le moteur : la copie est toujours là
+      UNDO.forEach(function(s){
+        var arr=s[o.c];if(!Array.isArray(arr))return;
+        for(var i=arr.length-1;i>=0;i--){if(arr[i]&&arr[i].id===o.id&&_collabRecu(arr[i])){arr.splice(i,1);n++;}}
+      });
+    }
+  });
+  return n;
+}
+// [COND-11] Restauration (ou import) chez le collègue : une sauvegarde ancienne remettait ses copies reçues telles
+// qu'alors, et le retour renvoyait ces vieilles valeurs chez le propriétaire. Les copies reçues ne viennent jamais de la
+// sauvegarde : celles d'avant la restauration (avant = instantané pris par pushUndo) restent telles quelles. Une copie
+// reçue que seule la sauvegarde contient revient si ce poste n'a jamais vu sa suppression dans le canal (poste
+// réinstallé, canal pas encore connecté) ; elle est laissée de côté si le canal l'a retirée depuis.
+function _collabRecusRestaures(avant){
+  if(!avant)return 0;
+  var n=0;
+  COLLAB_COLLS.forEach(function(c){
+    var cur={},ordre=[];(avant[c]||[]).forEach(function(r){if(_collabRecu(r)){cur[r.id]=r;ordre.push(r.id);}});
+    var out=[],pris={};
+    (db[c]||[]).forEach(function(r){
+      if(!r||!r.id){out.push(r);return;}
+      if(cur[r.id]){if(!pris[r.id]){out.push(JSON.parse(JSON.stringify(cur[r.id])));pris[r.id]=1;if(JSON.stringify(r)!==JSON.stringify(cur[r.id]))n++;}return;}
+      if(_collabRecu(r)){
+        var ch=_collabChLocal(r),st=ch?_collabStateFor(ch):null;
+        if(st&&st.meta&&st.meta.tomb&&st.meta.tomb[c]&&st.meta.tomb[c][r.id]){n++;return;}
+      }
+      out.push(r);
+    });
+    ordre.forEach(function(id){if(!pris[id]){out.push(JSON.parse(JSON.stringify(cur[id])));n++;}});
+    db[c]=out;
+  });
+  return n;
+}
 // Hook sdb() : publie les changements des dossiers partagés vers leurs canaux
 // (PAS gardé par _syncApplyingRemote : les changements venus de l'adjoint(e) doivent aussi voyager)
 function _collabOnChange(){
@@ -3744,7 +3865,9 @@ function _collabOnChange(){
     var st=_collabStateFor(ch.id);
     var cur=_collabView(ch.id);
     _collabGraineRecus(st.shadow,cur,_collabRecusSet(),null); // [COND-10] seul ce que je change sur une fiche reçue repart
+    _collabOmbreMienne(st.shadow); // [COND-11] ombre d'avant le correctif : mes dossiers au nom de ce poste
     var ops=_syncDiffOps(st.shadow,cur,_syncDeviceId(),st.meta,_syncClock,COLLAB_COLLS);
+    _collabSigne(ops,st.shadow,cur); // [COND-11] chaque ligne d'un de mes dossiers porte le nom de ce poste
     st.shadow=cur;
     if(ops.length){_collabQueue(ch,ops);_collabSaveState(ch.id);}
   });
@@ -3785,6 +3908,7 @@ async function _collabPull(){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
         if(filtered.length){
           var touched=_syncApplyOps(db,st.meta,filtered,null,_syncClock);
+          _collabAnnulSuit(filtered,st.meta); // [COND-11] Ctrl+Z ne défait pas ce que le propriétaire a publié
           st.shadow=_collabView(ch.id); // anti-écho : à jour AVANT le sdb() qui suit
           // [COND-8] Un poste resté en 0.3.55 efface les noms en clair de MES promesses en enregistrant sa copie (son
           // formulaire ne les connaît pas) : on les retire de l'ombre, le sdb() qui suit les renvoie, plus récents.
@@ -13914,6 +14038,7 @@ async function _applyRestorePayload(payload){
   if(payload.financiers)db.financiers=payload.financiers;
   if(payload.refsh)db.refsh=payload.refsh;
   if(payload.collabChannels)db.collabChannels=payload.collabChannels;
+  _collabRecusRestaures(UNDO[UNDO.length-1]); // [COND-11] copies reçues : celles d'avant la restauration, rien ne repart chez le propriétaire
   // Migration : Acheteurs importés sans lastModified — initialiser à aujourd'hui
   try{var today=_todayStr();(db.a||[]).forEach(function(r){if(!r.lastModified)r.lastModified=today;});}catch(e){}
   // [TERM-2c] Une sauvegarde ancienne apporte d'anciennes valeurs (statuts de promesse, préqualification,
