@@ -22,9 +22,6 @@ body{font-family:"Segoe UI",Calibri,system-ui,-apple-system,sans-serif;font-size
 .sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:14px}
 .sb-section{display:flex;flex-direction:column;gap:2px}
 .sb-section-title{font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.12em;padding:6px 12px 4px}
-.sb-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;font-size:13.5px;color:#94A3B8;font-weight:500;cursor:pointer;text-align:left;background:none;border:none;font-family:inherit;width:100%;transition:all .15s}
-.sb-item.disabled{opacity:.5;cursor:not-allowed}
-.sb-item:not(.disabled):hover{background:#1E293B;color:#F1F5F9}
 .sb-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0;color:#94A3B8}
 .sb-icon svg{width:18px;height:18px;stroke-width:2}
 .tbtn:hover:not(.on) .sb-icon{color:#CBD5E1}
@@ -41,7 +38,6 @@ body{font-family:"Segoe UI",Calibri,system-ui,-apple-system,sans-serif;font-size
 
 /* Header (slim, dark slate — unifie avec le sidebar) */
 header{background:#0F172A;border-bottom:1px solid #1E293B;padding:0 24px;display:flex;align-items:center;gap:14px;height:58px;position:relative;flex-shrink:0}
-.hdr-logo{height:38px;width:38px;flex-shrink:0;object-fit:contain}
 header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font-style:italic}
 #hdate{font-size:11px;color:#94A3B8;margin-left:auto;font-weight:500}
 .hdr-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
@@ -81,9 +77,7 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .stat-rose{border-top-color:#DC2626;background:#DC2626;border-color:#B91C1C}
 .stat-rose:hover{background:#B91C1C}
 /* PA Active (data-tab pa) : rouge néon promesses (charte v2) */
-.stat-purple{border-top-color:#F43F5E}
 /* En Vente (data-tab v) : vert lime (style Architecture Pluralsight) */
-.stat-teal{border-top-color:#84CC16}
 /* Aujourd’hui (RDV + visites du jour) : état "planifié" (bleu charte, variante fond sombre) */
 .stat-blue{border-top-color:#60A5FA}
 .stat-amber{border-top-color:#F59E0B}
@@ -112,12 +106,9 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 /* En relance actif : label + valeur en blanc/clair sur fond rouge */
 .stat-rose .slbl{color:#FECACA}
 .stat-rose .sval{color:#fff}
-.stat-purple .sval{color:#F43F5E}
-.stat-teal .sval{color:#84CC16}
 .stat-blue .sval{color:#60A5FA}
 .stat-amber .sval{color:#F59E0B}
 .stat-pale .sval{color:#00B4E6}
-.smny{font-size:12px;font-weight:600;margin-top:8px;display:inline-block;color:#CBD5E1;background:rgba(255,255,255,.08);padding:3px 10px;border-radius:20px;letter-spacing:.03em}
 
 /* Card */
 .card{background:#fff;border:none;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(15,23,42,.08)}
@@ -162,7 +153,6 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .panc-row-main{flex:1;min-width:0}
 .panc-row-addr{font-size:13px;font-weight:600;color:#0F172A;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panc-row-name{font-size:11px;color:#64748B}
-.panc-row-meta{font-size:11px;color:#64748B;white-space:nowrap}
 .panc-row-actions{display:flex;gap:6px;flex-shrink:0}
 .panc-btn{font-size:11px;padding:6px 12px;background:#fff;border:1px solid #CBD5E1;border-radius:6px;color:#0F172A;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s;white-space:nowrap}
 .panc-btn:hover{background:#F1F5F9;border-color:#64748B}
@@ -172,20 +162,11 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .panc-empty{padding:24px;text-align:center;color:#94A3B8;font-size:13px;font-style:italic}
 
 /* ── PAGE DEMANDES + PA EN COURS (Étape 19) ─────────── */
-.dem-wrap,.paev-wrap{padding:24px 26px}
+.dem-wrap{padding:24px 26px}
 .dem-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .dem-head h3{font-size:18px;font-weight:700;color:#0F172A;margin:0}
 .dem-sub{font-size:12px;color:#64748B;margin-bottom:22px;max-width:780px;line-height:1.5}
 .dem-empty-prop{padding:32px 24px;text-align:center;color:#94A3B8;font-size:13px;font-style:italic;background:#fff;border:1px dashed #E2E8F0;border-radius:10px;line-height:1.6}
-.dem-group{margin-bottom:18px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.03)}
-.dem-group-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(180deg,#FAFAFC,#F8FAFC);border-bottom:1px solid #E2E8F0;gap:14px}
-.dem-group-head-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.dem-group-addr{font-size:14px;font-weight:700;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dem-group-meta{font-size:11px;color:#64748B}
-.dem-section{padding:0 14px;border-bottom:1px solid #F1F5F9}
-.dem-section:last-child{border-bottom:none}
-.dem-section-title{font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.08em;padding:12px 4px 8px;display:flex;align-items:center;gap:8px}
-.dem-section-title .dem-pill{background:#F1F5F9;color:#475569;padding:2px 8px;border-radius:10px;font-size:10px}
 /* dem-tbl hérite des styles natifs table/th/td. On override juste l'édition et les cas spéciaux. */
 .dem-tbl{width:100%;table-layout:auto;margin:6px 0;min-width:1100px}
 .dem-tbl-wrap{overflow-x:auto;margin:6px 0}
@@ -228,8 +209,6 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .dem-btn:hover{background:#F1F5F9;border-color:#64748B}
 .dem-btn.primary{background:#F59E0B;color:#fff;border-color:#F59E0B}
 .dem-btn.primary:hover{background:#D97706;border-color:#D97706}
-.dem-btn.success{background:#84CC16;color:#fff;border-color:#84CC16}
-.dem-btn.success:hover{background:#65A30D;border-color:#65A30D}
 .dem-btn.danger{background:#fff;color:#DC2626;border-color:#FECACA}
 .dem-btn.danger:hover{background:#FEF2F2;border-color:#F87171}
 .dem-btn.muted{color:#64748B}
@@ -458,8 +437,6 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .vpill-cell{white-space:nowrap}
 
 /* Intérêts acheteurs — modal (Étape 27) */
-.int-card{border:1px solid #E2E8F0;border-radius:10px;padding:12px;margin-bottom:12px;background:#FAFAFE}
-.int-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .int-stat-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 10px;border-radius:10px;color:#fff}
 /* Statuts = états universels (charte v2) : urgence / attente / planifié — sauf "offre" = promesse en jeu (rouge néon) */
 .int-stat-badge.st-traiter{background:#DC2626}
@@ -467,16 +444,12 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .int-stat-badge.st-plan{background:#DBEAFE;color:#1E40AF}
 .int-stat-badge.st-offre{background:#F43F5E}
 .int-stat-badge.st-ecartee{background:#94A3B8}
-.int-del{border:none;background:none;cursor:pointer;font-size:14px;opacity:.6;line-height:1}
-.int-del:hover{opacity:1}
 .int-fg{margin-bottom:8px}
 .int-fg label{display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:3px}
 .int-fg input,.int-fg select,.int-fg textarea{width:100%;padding:7px 9px;border:1.5px solid #CBD5E1;border-radius:6px;font-size:13px;font-family:inherit;color:#0F172A;background:#fff}
 .int-fg textarea{resize:vertical}
 .int-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .int-empty-msg{padding:20px;text-align:center;color:#94A3B8;font-style:italic;font-size:13px;line-height:1.5;background:#F8FAFC;border:1px dashed #E2E8F0;border-radius:8px}
-.int-centris-link{display:inline-block;margin-top:4px;font-size:11px;color:#00B4E6;text-decoration:none;font-weight:600}
-.int-centris-link:hover{text-decoration:underline}
 .int-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #E2E8F0}
 .int-actions .tpl-btn{font-size:11px;padding:6px 10px}
 .int-visite-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E40AF;border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:8px}
@@ -578,7 +551,6 @@ header h1{font-size:18px;font-weight:500;color:#F1F5F9;letter-spacing:.02em;font
 .acc-badge-late{background:#FEE2E2;color:#B91C1C}
 .acc-badge-purple{background:#F3E8FF;color:#7E22CE}
 .acc-badge-warn{background:#FEF3C7;color:#92400E}
-.acc-badge-orange{background:#FFEDD5;color:#9A3412}
 .acc-row.urgent .acc-row-main{color:#B91C1C}
 .acc-section-divider{margin:10px -10px 6px;padding:6px 10px;font-size:9px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.1em;border-top:1px solid #F1F5F9}
 .acc-section-divider:first-child{border-top:none;margin-top:0;padding-top:0}
@@ -713,10 +685,6 @@ tr.linked td:first-child::before{content:"\1F517";position:absolute;left:8px;top
 tr.linked td:first-child{padding-left:28px!important;position:relative}
 
 /* Marqueur PA Actif — surligneur rosé (promesse en jeu, charte v2) */
-tr.pa-actif td{background:#FFE4E6!important;font-weight:600}
-tr.pa-actif td:first-child{box-shadow:inset 5px 0 0 #F43F5E}
-tr.pa-actif td:nth-child(3){color:#E11D48;font-weight:800}
-tr.pa-actif:hover td{background:#FECDD3!important}
 
 /* Resize handle */
 th[title]{cursor:help}
@@ -731,8 +699,6 @@ tbody .c-0,tbody .c-1,tbody .c-2{background:#fff!important}
 tbody tr:nth-child(even) .c-0,tbody tr:nth-child(even) .c-1,tbody tr:nth-child(even) .c-2{background:#F8FAFC!important}
 tbody tr:hover .c-0,tbody tr:hover .c-1,tbody tr:hover .c-2{background:#E2E8F0!important}
 .c-2{box-shadow:3px 0 6px rgba(0,0,0,.08)}
-tbody tr.pa-actif .c-0,tbody tr.pa-actif .c-1,tbody tr.pa-actif .c-2{background:#FFE4E6!important}
-tbody tr.pa-actif:hover .c-0,tbody tr.pa-actif:hover .c-1,tbody tr.pa-actif:hover .c-2{background:#FECDD3!important}
 tr.v-paext td{background:#FFE4E6!important;font-weight:600}
 tr.v-paext td:first-child{box-shadow:inset 5px 0 0 #F43F5E}
 tr.v-paext:hover td{background:#FECDD3!important}
@@ -761,9 +727,9 @@ tbody tr.rl .c-0,tbody tr.rl .c-1,tbody tr.rl .c-2{background:#F8FAFC!important}
    que la ligne « rl » juste au-dessus : on requalifie la teinte au même niveau, APRÈS, sans
    toucher aux règles sticky elles-mêmes — elles font leur travail, garder les cellules opaques
    au scroll. Aucune couleur nouvelle : ce sont les deux valeurs déjà posées aux lignes 718/720. */
-#tbl-v tbody tr.v-paext .c-3,#tbl-pa tbody tr.v-paext .c-3,#tbl-pa-en-vente tbody tr.v-paext .c-3{background:#FFE4E6!important}
-#tbl-v tbody tr.v-paext-late .c-3,#tbl-pa tbody tr.v-paext-late .c-3,#tbl-pa-en-vente tbody tr.v-paext-late .c-3{background:#FECDD3!important}
-#tbl-v tbody tr.v-paext:hover .c-3,#tbl-pa tbody tr.v-paext:hover .c-3,#tbl-pa-en-vente tbody tr.v-paext:hover .c-3{background:#FECDD3!important}
+#tbl-pa tbody tr.v-paext .c-3,#tbl-pa-en-vente tbody tr.v-paext .c-3{background:#FFE4E6!important}
+#tbl-pa tbody tr.v-paext-late .c-3,#tbl-pa-en-vente tbody tr.v-paext-late .c-3{background:#FECDD3!important}
+#tbl-pa tbody tr.v-paext:hover .c-3,#tbl-pa-en-vente tbody tr.v-paext:hover .c-3{background:#FECDD3!important}
 tbody tr.rl .c-0,tbody tr.rl .c-1,tbody tr.rl .c-2{background:#F8FAFC!important}
 tbody tr.rl:hover .c-0,tbody tr.rl:hover .c-1,tbody tr.rl:hover .c-2{background:#F1F5F9!important}
 .frow .c-0,.frow .c-1,.frow .c-2{background:#F8FAFC!important;z-index:25!important}
@@ -791,12 +757,8 @@ td.emc:hover .cpb{opacity:1}
 .badge{display:inline-block;font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;letter-spacing:.03em;text-transform:uppercase}
 .bbl{background:#E2E8F0;color:#0F172A}
 .bbg{background:#D1FAE5;color:#065F46}
-.bbr{background:#FEE2E2;color:#991B1B}
 .bba{background:#FED7AA;color:#92400E}
-.bbgy{background:#E5E7EB;color:#374151}
 .bbt{background:#CFFAFE;color:#155E75}
-.bbpu{background:#E2E8F0;color:#1E293B}
-.bbor{background:#FED7AA;color:#92400E}
 
 /* Misc */
 .nm{max-width:none!important;white-space:nowrap!important;overflow:visible!important}
@@ -807,10 +769,8 @@ td.emc:hover .cpb{opacity:1}
 .nc{color:#64748B;font-size:11px}
 .chky{color:#059669;font-size:15px;font-weight:700}
 .chkn{color:#D1D5DB;font-size:15px}
-.pill{background:#E2E8F0;color:#1E293B;font-size:10px;padding:3px 8px;border-radius:20px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 
 /* Condition cell (date + check dual) */
-.cond-cell{cursor:pointer;position:relative}
 .cond-done{color:#059669;font-weight:700;font-size:13px}
 .cond-date{color:#1E293B;font-size:11px;font-weight:600}
 .cond-empty{color:#D1D5DB;font-size:13px}
@@ -848,10 +808,6 @@ td.emc:hover .cpb{opacity:1}
 /* Action buttons */
 .bsm{font-size:11px;padding:4px 10px;border:1px solid #E2E8F0;border-radius:6px;cursor:pointer;background:#fff;color:#1E293B;font-family:inherit;font-weight:600;margin-right:4px;transition:all .15s}
 .bsm:hover{background:#E2E8F0;border-color:#CBD5E1;box-shadow:0 1px 4px rgba(71,85,105,.15)}
-.bdl{color:#DC2626;border-color:#FECACA}
-.bdl:hover{background:#FEE2E2;border-color:#F87171}
-.bret{color:#059669;border-color:#A7F3D0;font-weight:700}
-.bret:hover{background:#D1FAE5;border-color:#34D399}
 /* Bouton icône-seul (compact) — utilisé pour "Marquer contacté" et autres actions discrètes */
 .bsm-ico{padding:4px 8px!important;font-size:13px;line-height:1}
 .bsm-ico.ok{background:#F0FDF4;border-color:#22C55E;color:#15803D}
@@ -862,9 +818,6 @@ td.emc:hover .cpb{opacity:1}
 .bsm-ico.alert:hover{background:#FECACA;border-color:#B91C1C}
 
 /* Save bar */
-.savebar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:#F8FAFC;border-top:1px solid #E2E8F0;gap:12px;flex-wrap:wrap;border-radius:0 0 12px 12px}
-.savebar-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.save-lbl{font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
 .btn-export{font-size:11px;padding:6px 14px;background:#1E293B;color:#fff;border:1px solid #1E293B;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;letter-spacing:.02em;transition:all .15s}
 .btn-export:hover{background:#0F172A;border-color:#0F172A}
 .btn-import{font-size:11px;padding:6px 14px;background:#fff;color:#1E293B;border:1px solid #CBD5E1;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;letter-spacing:.02em;transition:all .15s}
@@ -917,7 +870,6 @@ td.emc:hover .cpb{opacity:1}
 .fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:#10B981;background:#fff;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
 .fg textarea{height:56px;resize:none}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 .g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
 .mf{display:flex;gap:8px;justify-content:flex-end;margin:0;padding:14px 24px;border-top:1px solid #F1F5F9;background:#F8FAFC}
 .bc{padding:8px 18px;border:1.5px solid #CBD5E1;border-radius:8px;cursor:pointer;background:#fff;font-size:12px;font-family:inherit;font-weight:700;color:#1E293B;letter-spacing:.04em;transition:all .15s}
@@ -970,7 +922,6 @@ td.emc:hover .cpb{opacity:1}
 .cvis-all:hover{color:#1E293B}
 
 /* ── TABLEAU DE BORD FINANCES ──────────── */
-.stats2{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 
 /* ── WIZARD D'ONBOARDING (premier lancement) ──────────── */
 #onboardingWizard{display:none;position:fixed;inset:0;background:rgba(15,23,42,.95);backdrop-filter:blur(8px);z-index:100000;align-items:center;justify-content:center;padding:30px 20px;overflow-y:auto}
@@ -1012,8 +963,6 @@ td.emc:hover .cpb{opacity:1}
 .wiz-form-hint{font-size:12px;color:#64748B;margin-top:14px;text-align:center;line-height:1.5}
 .wiz-link{display:inline-block;margin-top:14px;font-size:13px;color:#0EA5E9;text-decoration:none;cursor:pointer;background:none;border:none;font-family:inherit;padding:4px 8px}
 .wiz-link:hover{text-decoration:underline}
-.wiz-divider{display:flex;align-items:center;gap:10px;margin:18px 0 12px;color:#94A3B8;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
-.wiz-divider::before,.wiz-divider::after{content:'';flex:1;border-top:1px solid #E2E8F0}
 .wiz-trial-badge{display:inline-flex;align-items:center;gap:6px;background:#DCFCE7;color:#15803D;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:14px}
 
 /* ── MODAL RENOUVELLEMENT LICENCE ──────────────────────── */
@@ -1096,12 +1045,6 @@ body.app-readonly .iinp{pointer-events:none;background:#F1F5F9!important}
 body.app-readonly th .rz{pointer-events:none}
 
 /* ── AVERTISSEMENT EXPORT ──────────────── */
-.exp-warn{display:none;align-items:center;gap:12px;padding:10px 16px;background:#FEF3C7;border:1px solid #FCD34D;border-left:4px solid #D97706;border-radius:8px;margin-bottom:16px;font-size:12px;color:#78350F;font-weight:500}
-.exp-warn span{flex:1}
-.exp-warn button{font-size:11px;padding:5px 14px;background:#D97706;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;white-space:nowrap;transition:all .15s}
-.exp-warn button:hover{background:#B45309}
-.exp-dismiss{background:#fff!important;color:#78350F!important;border:1px solid #FCD34D!important;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit;font-weight:600}
-.exp-dismiss:hover{background:#FEF3C7!important}
 
 /* ── VUE CALENDRIER ──────────────────────────────────────── */
 .cal-wrap{padding:18px 22px 32px}
@@ -1138,7 +1081,6 @@ body.app-readonly th .rz{pointer-events:none}
 .cal-ev-purple{background:#FAF5FF;border-left-color:#7C3AED;color:#6B21A8}
 .cal-more{font-size:10px;color:#64748B;padding:2px 5px;cursor:pointer;font-weight:600}
 .cal-more:hover{color:#0EA5E9;text-decoration:underline}
-.cal-empty{padding:40px;text-align:center;color:#94A3B8;font-style:italic}
 
 /* ── DASHBOARD ─────────────────────────────────────────── */
 .dash-wrap{padding:18px 22px 32px;max-width:1200px;margin:0 auto}
@@ -1194,14 +1136,10 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap}
 .dash-section-title{font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:8px}
 .dash-section-title::before{content:'';width:6px;height:18px;border-radius:3px;background:var(--accent,#0EA5E9)}
-.dash-section.dash-mois .dash-section-title{--accent:#00B4E6}
-.dash-section.dash-annee .dash-section-title{--accent:#F59E0B}
 .dash-section.dash-funnel .dash-section-title{--accent:#84CC16}
 .dash-section.dash-trend .dash-section-title{--accent:#7C3AED}
-.dash-section.dash-yoy .dash-section-title{--accent:#F43F5E}
 .dash-section-period{font-size:12px;color:#64748B;font-weight:500;text-transform:none;letter-spacing:0}
 
-.dash-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .dash-kpis-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .dash-decomp{display:flex;flex-direction:column;gap:8px;padding:14px 0}
 .dash-decomp-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;transition:all .15s;cursor:default}
@@ -1230,7 +1168,6 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-kpi.accent-cyan::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:#00B4E6}
 .dash-kpi.accent-amber::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:#F59E0B}
 .dash-kpi.accent-lime::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:#84CC16}
-.dash-kpi.accent-red::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:#F43F5E}
 
 .dash-funnel{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px}
 .dash-funnel-stage{margin-bottom:14px}
@@ -1256,29 +1193,8 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-bar-label{font-size:10px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.04em;margin-top:6px;text-align:center}
 .dash-bar-label.current-month{color:#0F172A;font-weight:800}
 
-.dash-yoy-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
-.dash-yoy-bar-wrap{padding:6px 0}
-.dash-yoy-bar-head{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#0F172A;margin-bottom:6px}
-.dash-yoy-bar-track{background:#F1F5F9;border-radius:6px;height:24px;overflow:hidden}
-.dash-yoy-bar{height:100%;border-radius:6px;transition:width .4s ease-out;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.2);min-width:32px}
-.dash-yoy-bar.current{background:linear-gradient(90deg,#0193BD,#00B4E6)}
-.dash-yoy-bar.previous{background:linear-gradient(90deg,#94A3B8,#64748B)}
-.dash-yoy-delta-line{font-size:13px;color:#475569;margin-top:10px;padding-top:10px;border-top:1px solid #E2E8F0;text-align:center}
-.dash-yoy-delta-line strong.pos{color:#15803D}
-.dash-yoy-delta-line strong.neg{color:#991B1B}
 
 /* Year Hero — design distinct du mois */
-.dash-year-hero{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.dash-year-block{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:22px 24px;position:relative;overflow:hidden}
-.dash-year-block::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#F59E0B,#EAB308)}
-.dash-year-block.commissions::before{background:linear-gradient(90deg,#84CC16,#65A30D)}
-.dash-year-block-label{font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
-.dash-year-block-num{font-size:42px;font-weight:900;color:#0F172A;line-height:1;margin-bottom:4px}
-.dash-year-block-unit{font-size:13px;font-weight:600;color:#64748B;margin-bottom:14px}
-.dash-year-block-delta{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:800;margin-bottom:14px}
-.dash-year-block-delta.pos{background:#DCFCE7;color:#15803D}
-.dash-year-block-delta.neg{background:#FEE2E2;color:#991B1B}
-.dash-year-block-delta.neu{background:#F1F5F9;color:#64748B}
 .dash-year-block-compare{margin-top:8px;padding-top:14px;border-top:1px solid #E2E8F0}
 .dash-year-compare-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:12px}
 .dash-year-compare-year{width:40px;font-weight:700;color:#475569;flex-shrink:0}
@@ -1286,15 +1202,9 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-year-compare-fill{height:100%;border-radius:5px;transition:width .4s ease-out;display:flex;align-items:center;padding:0 7px;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.2);min-width:24px;white-space:nowrap}
 .dash-year-compare-fill.current{background:linear-gradient(90deg,#F59E0B,#D97706)}
 .dash-year-compare-fill.previous{background:linear-gradient(90deg,#94A3B8,#64748B)}
-.dash-year-block.commissions .dash-year-compare-fill.current{background:linear-gradient(90deg,#84CC16,#65A30D)}
-.dash-year-block-detail{font-size:12px;color:#64748B;margin-top:12px;font-weight:500}
-.dash-year-block-detail strong{color:#0F172A}
 
-.dash-empty{padding:30px;text-align:center;color:#94A3B8;font-style:italic;background:#FAFAFA;border-radius:10px;border:1px dashed #E2E8F0}
 
 @media (max-width:900px){
-  .dash-kpis{grid-template-columns:repeat(2,1fr)}
-  .dash-yoy-grid{grid-template-columns:1fr}
   .dash-bar-label{font-size:9px}
 }
 @media (max-width:900px){
@@ -3060,7 +2970,6 @@ var COL_TIPS = {
   commAutre:"Rétribution de l'autre courtier",
   loi25:"Consentement — renseignements personnels (Loi 25)",
   paEcheance:"Délai d'acceptation de la promesse",
-  paExterneEcheance:"Délai d'acceptation de la promesse",
   contratVente:"Contrat de courtage exclusif – Vente" // [TERM-2a] formulaire CCVE
 };
 // Infobulle d'une colonne : dictionnaire par champ, repli sur col.title. Lue par l'en-tête ET le
@@ -3076,7 +2985,7 @@ var STICKY_COUNT = {cp:3, vp:3, a:4, pa:4, v:4, ac:3, vc:3, ca:3, "pa-en-vente":
   try{var x=localStorage.getItem('crmproflt');if(x)FLT=JSON.parse(x);}catch(e){}
   TABS_UI.forEach(function(t){SEARCH[t]='';if(!FLT[t])FLT[t]={};});
 })();
-function saveFltState(){try{localStorage.setItem('crmprosrch',JSON.stringify(SEARCH));localStorage.setItem('crmproflt',JSON.stringify(FLT));}catch(e){}}
+function saveFltState(){try{localStorage.setItem('crmproflt',JSON.stringify(FLT));}catch(e){}}
 
 // ═══════════════════════════════════════════════════════════════
 // ─── Étape 32 — SYNC 2 POSTES (courtier + adjointe) ─────────────
@@ -6130,7 +6039,7 @@ function renderTab(tab){
           else if(rec.notaireId&&_collabRecu(rec)&&rec._collabNotaireNom)notH+='<br><span style="font-size:10px;color:#0EA5E9;font-weight:600" title="Notaire inscrit chez ton collègue">⚖️ '+esc(rec._collabNotaireNom)+'</span>'; // [COND-8]
           h+=etd(col,tab,rec.id,notH);
         } else {
-          h+=etd(col,tab,rec.id,condCell(rec[col.f],col.f==='paEcheance'||col.f==='paExterneEcheance'));
+          h+=etd(col,tab,rec.id,condCell(rec[col.f],col.f==='paEcheance'));
         }
       } else if(col.f==="courriel"){
         h+=etd(col,tab,rec.id,fmEmail(rec[col.f]),' emc');
@@ -6927,7 +6836,7 @@ var COND_LABELS_FR={
   inspection:"Inspection",financement:"Financement",r21:"R2.1",r22:"R2.2",
   assurImm:"Assurance immeuble",fosseSept:"Installations septiques",testEau:"Test d'eau",
   notaire:"Notaire",photos:"Photos",mesures:"Mesures",evalVM:"ACM",
-  paExterneEcheance:"Échéance PA",paEcheance:"Échéance PA"
+  paEcheance:"Échéance PA"
 };
 // [COND-5] Les 12 champs de l'inscription qui ont quitté Mes inscriptions (vivent sur la promesse reçue).
 // Jamais effacés ni modifiés sur la fiche d'inscription : saveEntry les remplit si absents ; seuls la
@@ -7029,7 +6938,7 @@ function getConditionsDue(){
     var fields=COND_FIELDS_BY_TAB[tab]||[];
     (db[tab]||[]).forEach(function(r){
       fields.forEach(function(f){
-        if(f==='paExterneEcheance'||f==='paEcheance')return;
+        if(f==='paEcheance')return;
         var v=r[f];if(!v||v==="done")return;
         var ds=String(v).substring(0,10);
         if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))return;
@@ -8557,7 +8466,6 @@ function markContacted(tab,id){
   var rel=_dateRelance(tab,auj);
   toast('✓ Contacté : '+nom+(rel?' — prochaine relance le '+_fdCourt(rel):''));
 }
-function markAcheteurContacted(id){markContacted('a',id);} // alias historique
 function renderPancartes(){
   var installList=document.getElementById("panc-install-list");
   var venduList=document.getElementById("panc-vendu-list");
@@ -8677,7 +8585,6 @@ var _demAddOpen={};       // propertyId → bool (form ouvert)
 var _demShowArchive={};   // propertyId → bool (afficher historique converted/lost)
 
 function _vById(id){for(var i=0;i<(db.v||[]).length;i++){if(db.v[i].id===id)return db.v[i];}return null;}
-function _isFutureDateTime(s){if(!s)return false;try{var d=new Date(s);return !isNaN(d)&&d.getTime()>Date.now();}catch(e){return false;}}
 function _vPropertyLabel(v){
   var addr=v.adresse||'(adresse à compléter)';
   var name=((v.prenom||'')+' '+(v.nom||'')).trim()||'(propriétaire ?)';
@@ -9382,12 +9289,11 @@ function updateDemandesBadges(){
     var nPa=(db.pa||[]).filter(function(p){return !p.propertyId;}).length;
     // E9 — comptait _isFutureDateTime : le badge BAISSAIT au moment précis où l'échéance passait,
     // c'est-à-dire quand le dossier devenait problématique. À venir OU échue = même badge.
-    var nVPaext=0; // [COND-5] plus de « PA externe » sur l'inscription : la promesse reçue a son propre badge (sb-paev-badge)
     var setBadge=function(id,n){var b=document.getElementById(id);if(b){b.textContent=n;b.classList.toggle("zero",n===0);}};
     setBadge('sb-demandes-badge',nDem);
     setBadge('sb-paev-badge',nPaev);
     setBadge('sb-pa-badge',nPa);
-    setBadge('sb-v-badge',nVPaext);
+    setBadge('sb-v-badge',0);
     // Étape 31b — pastilles Références : SEULEMENT les relances dépassées (pastille = action requise)
     var nRea=(db.refs||[]).filter(function(r){return r.statut!=='concluded'&&_refRelanceDue(r);}).length;
     setBadge('sb-rea-badge',nRea);
@@ -12159,12 +12065,6 @@ function _pipelineParts(){
   var paUniq=_dashDedup((db.pa||[]).filter(function(p){return !(p.propertyId&&_collabRecu(p));}));
   var vUniq=_dashDedup(db.v||[]);
   var paAch=paUniq.filter(function(p){return !p.propertyId;});
-  // COR-7 — UN SEUL prédicat pour les deux sous-ensembles d'inscriptions (leçon #20 : jamais deux
-  // tests jumeaux). vWithPa = promesse INTERNE rattachée ; vExtPa = promesse d'un courtier EXTERNE
-  // (échéance PA posée sur la fiche v, truthy couvre la date ET 'done' — statut indifférent, comme
-  // pour les pa). La garde !hasPaInterne exclut TOUTE inscription à pa interne, plus forte que le
-  // seul cas double-rep (_syncDoubleRepPaToV recopie paEcheance→paExterneEcheance) : ces v-là sont
-  // déjà comptées via vWithPa — disjonction par construction, aucune ne compte deux fois.
   // [COND-9] Chez le collègue : l'inscription REÇUE qui a au moins une promesse reçue compte UNE fois, comme
   // inscription (sa part = _collabMontant, par _dashCommVend) — jamais comme promesse (exclue de paUniq ci-dessus),
   // quel que soit le nombre de promesses. C'est le compte de la 0.3.55 (vExtPa). Le propriétaire : inchangé.
@@ -12182,7 +12082,6 @@ function _pipelineParts(){
   return {paUniq:paUniq,vUniq:vUniq,paAch:paAch,vWithPa:vWithPa,refsActives:refsActives,refshActives:refshActives,
           comm:comm,nbDossiers:paAch.length+vWithPa.length+refsActives.length+refshActives.length};
 }
-function _pipelineCommEst(){return _pipelineParts().comm;}
 
 // ─── C3 — Le toast de revenu aux 3 jalons ───────────────────
 // La commission est la seule gratification que ce produit n'a pas à inventer : elle est réelle,
@@ -12199,9 +12098,6 @@ function _pipelineCommEst(){return _pipelineParts().comm;}
 // Les montants viennent TOUJOURS de _dashCommAch/_dashCommVend : elles portent les gardes de
 // collaboration de l'Étape 33 (part cédée déduite chez le propriétaire, _collabMontant chez le
 // receveur). Sa part à lui, jamais la valeur de la transaction.
-function _jalonComm(store,rec){
-  return (store==='pa'||store==='a'||store==='ac'||store==='archac')?_dashCommAch(rec):_dashCommVend(rec);
-}
 function _jalonNom(rec){return ((rec.prenom||'')+' '+(rec.nom||'')).trim()||'la fiche';}
 // Montants au dollar près, et non _dashFmtMny : sur une carte de tableau de bord « 21,3 k$ » est un
 // résumé qui va bien, mais au moment où le courtier apprend ce qu'il vient de gagner, l'abrégé
@@ -12385,15 +12281,12 @@ function renderDashboard(){
   // ─── Résumé MOIS ──────────────────────────────────────
   var monthData=_dashCommYearMonth(curYear,curMonth);
   var prevMonthData=_dashCommYearMonth(prevMonthYear,prevMonth);
-  var deltaMoisDeals=_dashFmtPct(monthData.count,prevMonthData.count);
-  var deltaMoisComm=_dashFmtPct(monthData.comm,prevMonthData.comm);
 
   // ─── Résumé ANNUEL YTD ────────────────────────────────
   var yearData=_dashCommYearMonth(curYear,null);
   // Année précédente même période (jan → mois courant)
   var prevYearData={count:0,comm:0};
   for(var pm=0;pm<=curMonth;pm++){var pd=_dashCommYearMonth(curYear-1,pm);prevYearData.count+=pd.count;prevYearData.comm+=pd.comm;}
-  var deltaAnnDeals=_dashFmtPct(yearData.count,prevYearData.count);
   var deltaAnnComm=_dashFmtPct(yearData.comm,prevYearData.comm);
 
   // Pipeline value (montants en cours) — le découpage ET la somme viennent de _pipelineParts(),
@@ -12401,7 +12294,6 @@ function renderDashboard(){
   var _pl=_pipelineParts();
   var paUniq=_pl.paUniq,vUniq=_pl.vUniq,paAch=_pl.paAch,vWithPa=_pl.vWithPa;
   var refsActives=_pl.refsActives,refshActives=_pl.refshActives;
-  var pipelineVal=paUniq.reduce(function(s,r){return s+(parseFloat(r.montant)||0);},0)+vWithPa.reduce(function(s,r){return s+(parseFloat(r.montant)||parseFloat(r.prix)||0);},0);
   var pipelineCommEst=_pl.comm;
 
   // Funnel
@@ -12422,19 +12314,15 @@ function renderDashboard(){
   var maxBars=Math.max.apply(null,bars.map(function(b){return b.count;}).concat([1]));
 
   // YoY comparison
-  var maxYoY=Math.max(yearData.count,prevYearData.count,1);
   var maxYoYComm=Math.max(yearData.comm,prevYearData.comm,1);
 
   // ─── HTML ───
-  var monthName=now.toLocaleDateString('fr-CA',{month:'long',year:'numeric'});
   var prevMonthName=new Date(prevMonthYear,prevMonth,1).toLocaleDateString('fr-CA',{month:'long'});
-  var prevPeriodLabel='Vs '+prevMonthName;
   var ytdLabel='1 janvier → '+now.toLocaleDateString('fr-CA',{day:'numeric',month:'long'});
 
   // Moyenne commission par transaction (année)
   var avgCommYTD=yearData.count>0?Math.round(yearData.comm/yearData.count):0;
   var avgCommPrev=prevYearData.count>0?Math.round(prevYearData.comm/prevYearData.count):0;
-  var deltaAvg=_dashFmtPct(avgCommYTD,avgCommPrev);
 
   // Étape 24 — Encaissé décomposé par source (commissions YTD par tab)
   var commAc=yearData.ac.reduce(function(s,r){return s+_dashCommAch(r);},0);
@@ -13691,14 +13579,6 @@ function saveEntry(){
         // telle quelle. La supprimer émettrait un __DEL__ en synchro, et la migration n'aurait plus de
         // quoi rejouer après un import du fichier partagé.
         if(oldRec.prequal2!==undefined&&entry.prequal2===undefined)entry.prequal2=oldRec.prequal2;
-        // paExterneEcheance — le plus coûteux. Échéance d'une promesse déposée sur MON inscription par
-        // un AUTRE courtier : elle s'édite en colonne, jamais au modal. La détruire éteignait la teinte,
-        // rendait _paExterneEchue aveugle, sortait la ligne de « Promesses à suivre » ET de la bande de
-        // l'Accueil, et — le pire — retirait le dossier de _pipelineParts (vExtPa filtre sur ce champ) :
-        // le travail de COR-7 annulé par un simple « Enregistrer », commission comprise. Et
-        // _syncDoubleRepPaToV ne l'aurait pas restaurée : elle n'écrit que s'il existe une pa double-rep
-        // DATÉE — précisément le cas où ce champ ne sert pas.
-        // [COND-5] (la ligne de paExterneEcheance a rejoint la liste _C5_CHAMPS_V plus bas.)
         // linkId — déjà préservé pour a, cp, vp et pa-en-vente ; v avait été oublié. Une inscription
         // à deux vendeurs liés était DÉLIÉE au premier enregistrement, même pour corriger une note.
         if(oldRec.linkId!==undefined&&entry.linkId===undefined)entry.linkId=oldRec.linkId;
@@ -13917,7 +13797,6 @@ function exportData(){
   var url=URL.createObjectURL(blob);var a=document.createElement("a");
   var ds=new Date().toISOString().slice(0,10);
   a.href=url;a.download="TRI-ANGLE-"+ds+".json";a.click();URL.revokeObjectURL(url);
-  var warn=document.getElementById("exportWarn");if(warn)warn.style.display='none';
   toast("\u2713 Donn\u00e9es export\u00e9es!");
 }
 function exportCSV(){
@@ -15675,7 +15554,6 @@ function _licComputeState(){
     // Cache dit valide. Vérifier âge du dernier check vs grace.
     var lastChecked=new Date(_license.lastChecked||0);
     var now=new Date();
-    var hoursSince=(now-lastChecked)/3600000;
     var graceMs=LICENSE_GRACE_DAYS*86400000;
     if((now-lastChecked)>graceMs){
       // Dépassement grace, doit re-valider mais on est offline
@@ -15701,8 +15579,6 @@ function _licApplyUI(){
   var bannerEl=document.getElementById('licBanner');
   var msgEl=document.getElementById('licBannerMsg');
   var statusEl=document.getElementById('licenseStatus');
-  var inputEl=document.getElementById('licenseKeyInput');
-  var actBtn=document.getElementById('btnActivateLicense');
   var rmBtn=document.getElementById('btnRemoveLicense');
 
   // Bannière en haut
