@@ -377,6 +377,43 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Retour du collègue : fiche reçue d\'un autre identifiant de canal rattachée à mon canal (essai exécuté) ; ambigu et inconnu non devinés ; apprentissage au tirage et lecture complète unique ; fiche qui entre dans la vue : aucun champ non modifié ne repart (essai exécuté)');
 })();
 
+// ── 3k. Fiches d'exemple : promesses reçues avec et sans courtier ([DEMO-2] A) ──
+// Le semis d'une installation neuve est extrait du fichier et EXÉCUTÉ (faux db, faux localStorage) : le courtier
+// d'exemple existe, les deux promesses reçues sont rattachées aux deux inscriptions d'exemple, une seule porte un
+// courtier, aucune entité HTML ni « % »/« $ » dans les données, et le nombre d'appels db.pa.push du fichier reste 5.
+(() => {
+  const L = 'Fiches d\'exemple : ';
+  const nPa = (html.match(/db\.pa\.push\(/g) || []).length;
+  if (nPa !== 5) { fail(L + 'db.pa.push( apparaît ' + nPa + ' fois (attendu 5 : les promesses d\'exemple vont DANS l\'appel existant du semis) — [DEMO-2]'); return; }
+  const i = html.indexOf('function _maybeSeedExamples(){');
+  if (i < 0) { fail(L + '_maybeSeedExamples introuvable — [DEMO-2]'); return; }
+  const src = html.slice(i, html.indexOf('\n}', i) + 2);
+  if ((src.match(/db\.pa\.push\(/g) || []).length !== 1) { fail(L + 'le semis doit garder UN seul db.pa.push( — [DEMO-2]'); return; }
+  let db, r;
+  try {
+    const store = {}, ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    db = { cp: [], vp: [], a: [], pa: [], v: [], ac: [], vc: [], ca: [], demandes: [], courtiers: [] };
+    let n = 0;
+    new Function('db', 'localStorage', 'newId', '_todayStr', 'sdb', 'console', 'window', 'SYNC_COLLS', src + '\n_maybeSeedExamples();')(
+      db, ls, () => 'id' + (++n), () => '2026-12-03', () => {}, { log() {}, warn(m) { throw new Error(String(m)); } }, {}, Object.keys(db));
+    const cou = db.courtiers.filter((c) => c.prenom === 'Carole' && c.nom === 'Collègue' && c.agence === 'Agence Exemple');
+    const pr = db.pa.filter((p) => p.propertyId);
+    const emile = pr.filter((p) => p.prenom === 'Émile' && p.nom === 'Inventé')[0];
+    const rose = pr.filter((p) => p.prenom === 'Rose' && p.nom === 'Modèle')[0];
+    const vids = db.v.map((v) => v.id);
+    const json = JSON.stringify(db);
+    r = { cou: cou.length, recues: pr.length, emile: !!emile, rose: !!rose,
+      emileOk: !!emile && !emile.courtierId && emile.statutPa === 'Présentée' && emile.viFait === true && vids.indexOf(emile.propertyId) === 0,
+      roseOk: !!rose && cou.length === 1 && rose.courtierId === cou[0].id && rose.statutPa === 'CP' && rose.prequal === 'Oui' && /^\d+$/.test(String(rose.prequalMnt)) && vids.indexOf(rose.propertyId) === 1,
+      ex: !!emile && !!rose && emile.notes.indexOf('EXEMPLE') === 0 && rose.notes.indexOf('EXEMPLE') === 0,
+      entites: /&[a-z]+;|&#\d+;/i.test(json), unites: pr.some((p) => /[%$]/.test(String(p.prequalMnt) + String(p.montant) + String(p.commission))),
+      total: Object.keys(db).reduce((s, k) => s + db[k].length, 0) };
+  } catch (e) { fail(L + 'essai du semis impossible : ' + e.message + ' — [DEMO-2]'); return; }
+  if (r.cou !== 1 || r.recues !== 2 || !r.emileOk || !r.roseOk || !r.ex) { fail(L + 'promesses reçues ou courtier d\'exemple non conformes : ' + JSON.stringify(r) + ' — [DEMO-2]'); return; }
+  if (r.entites || r.unites) { fail(L + 'entité HTML ou « % »/« $ » dans les données d\'exemple — [DEMO-1]'); return; }
+  ok('Fiches d\'exemple : courtier Carole Collègue, promesses reçues Émile Inventé (sans courtier) et Rose Modèle (avec courtier, préqualifiée) rattachées aux inscriptions d\'exemple (essai exécuté, ' + r.total + ' fiches) ; db.pa.push = 5');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

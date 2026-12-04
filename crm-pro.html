@@ -4967,7 +4967,8 @@ function submitAToPA_Modal(){
 }
 
 // ─── Seed examples (premier lancement seulement) ───────────────
-// Injecte 2 fiches exemples par onglet sur Clients pot, Vendeurs pot, Acheteurs, PA Active, En Vente.
+// Injecte 2 fiches exemples par onglet sur Clients pot, Vendeurs pot, Acheteurs, PA Active, En Vente,
+// 2 promesses reçues et 2 demandes sur les inscriptions d'exemple, et 1 courtier dans la banque ([DEMO-2]).
 // Le flag localStorage "crmpro-seeded" empêche toute ré-injection.
 function _maybeSeedExamples(){
   try{
@@ -4978,6 +4979,11 @@ function _maybeSeedExamples(){
     var today=_todayStr();
     var d=function(days){return new Date(Date.now()+days*86400000).toISOString().substring(0,10);};
     var EX='EXEMPLE — supprime cette fiche après avoir parcouru l\'app';
+    // [DEMO-2] Identifiants des deux inscriptions et du courtier fixés D'AVANCE : les promesses reçues
+    // d'exemple (poussées avant les inscriptions) s'y rattachent par propertyId / courtierId.
+    var vid1=newId(),vid2=newId(),couEx=newId();
+    if(!db.courtiers)db.courtiers=[];
+    db.courtiers.push({id:couEx,prenom:'Carole',nom:'Collègue',agence:'Agence Exemple',telephone:'418-555-0111',courriel:'carole.collegue@exemple.com',lastModified:today});
 
     db.cp.push(
       {id:newId(),prenom:'Luc',nom:'Sansnom',telephone:'514-555-0101',courriel:'luc.sansnom@exemple.com',prequal:'Oui',prequalMnt:'350000',typeBat:'Unifamiliale',prixMin:'300000',prixMax:'400000',secteur:'Plateau Mont-Royal',dateContact:d(-7),notes:EX},
@@ -4996,12 +5002,16 @@ function _maybeSeedExamples(){
 
     db.pa.push(
       {id:newId(),prenom:'Marc',nom:'Exemple',statutPa:'En cours',telephone:'450-555-0107',courriel:'marc.exemple@exemple.com',adresse:'789 av. Fictive, Sherbrooke',notes:EX,mls:true,declVend:true,inspection:d(14),financement:'',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'done',notaire:d(30),ged:false,montant:'425000',commission:'5'},
-      {id:newId(),prenom:'Lucie',nom:'Pasvraie',statutPa:'En cours',telephone:'514-555-0108',courriel:'lucie.pasvraie@exemple.com',adresse:'100 boul. du Test, Laval',notes:EX,mls:true,declVend:false,inspection:'done',financement:'done',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',notaire:d(45),ged:false,montant:'315000',commission:'5'}
+      {id:newId(),prenom:'Lucie',nom:'Pasvraie',statutPa:'En cours',telephone:'514-555-0108',courriel:'lucie.pasvraie@exemple.com',adresse:'100 boul. du Test, Laval',notes:EX,mls:true,declVend:false,inspection:'done',financement:'done',r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',notaire:d(45),ged:false,montant:'315000',commission:'5'},
+      // [DEMO-2] Deux promesses REÇUES sur les inscriptions d'exemple (onglet Promesses reçues) : un acheteur
+      // non représenté (case VI cochée) et un acheteur représenté par le courtier d'exemple, préqualifié.
+      {id:newId(),propertyId:vid1,prenom:'Émile',nom:'Inventé',statutPa:'Présentée',telephone:'514-555-0112',courriel:'emile.invente@exemple.com',courtierId:'',adresse:'200 rue Imaginaire, Longueuil',noCentris:'',notes:EX,viFait:true,cvanRemis:false,prequal:'',prequalMnt:'',mls:false,declVend:false,ged:false,inspection:d(10),financement:d(15),r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',notaire:'',paEcheance:d(4)+'T17:00',montant:'',commission:'',lastModified:today},
+      {id:newId(),propertyId:vid2,prenom:'Rose',nom:'Modèle',statutPa:'CP',telephone:'438-555-0113',courriel:'rose.modele@exemple.com',courtierId:couEx,adresse:'999 rue Bidon, Granby',noCentris:'',notes:EX,prequal:'Oui',prequalMnt:'450000',mls:true,declVend:true,ged:false,inspection:d(8),financement:d(21),r21:'',r22:'',assurImm:'',fosseSept:'',testEau:'',notaire:d(60),paEcheance:d(3)+'T20:00',montant:'',commission:'',lastModified:today}
     );
 
     db.v.push(
-      {id:newId(),prenom:'François',nom:'Fictif',telephone:'418-555-0109',courriel:'francois.fictif@exemple.com',adresse:'200 rue Imaginaire, Longueuil',prix:'475000',notes:EX,contratVente:true,declVend:true,taxesScol:true,taxesMun:true,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:true,photos:true,pancarte:true,notaire:'',pancarteRet:false,montant:'',commTot:'5',commAutre:'2.5'},
-      {id:newId(),prenom:'Nathalie',nom:'Imaginaire',telephone:'438-555-0110',courriel:'nathalie.imaginaire@exemple.com',adresse:'999 rue Bidon, Granby',prix:'525000',notes:EX,contratVente:true,declVend:false,taxesScol:false,taxesMun:false,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:false,photos:false,pancarte:false,notaire:'',pancarteRet:false,montant:'',commTot:'5',commAutre:'2.5'}
+      {id:vid1,prenom:'François',nom:'Fictif',telephone:'418-555-0109',courriel:'francois.fictif@exemple.com',adresse:'200 rue Imaginaire, Longueuil',prix:'475000',notes:EX,contratVente:true,declVend:true,taxesScol:true,taxesMun:true,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:true,photos:true,pancarte:true,notaire:'',pancarteRet:false,montant:'',commTot:'5',commAutre:'2.5'},
+      {id:vid2,prenom:'Nathalie',nom:'Imaginaire',telephone:'438-555-0110',courriel:'nathalie.imaginaire@exemple.com',adresse:'999 rue Bidon, Granby',prix:'525000',notes:EX,contratVente:true,declVend:false,taxesScol:false,taxesMun:false,zonage:false,roleEval:false,certifLoc:false,hydro:false,mesures:false,photos:false,pancarte:false,notaire:'',pancarteRet:false,montant:'',commTot:'5',commAutre:'2.5'}
     );
 
     // Étape 19 — 2 demandes d'exemple rattachées à la 1ère propriété
@@ -5015,7 +5025,7 @@ function _maybeSeedExamples(){
 
     localStorage.setItem('crmpro-seeded','1');
     sdb();
-    console.log('[seed] fiches exemples injectées (2 par onglet : cp/vp/a/pa/v + 2 demandes).');
+    console.log('[seed] fiches exemples injectées (2 par onglet : cp/vp/a/pa/v, 2 promesses reçues, 2 demandes, 1 courtier).');
   }catch(e){console.warn('[seed] error:',e.message);}
 }
 
