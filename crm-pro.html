@@ -11459,7 +11459,16 @@ function sendEmptyMail(){
 document.getElementById('tpl-pick-ov').addEventListener('click',function(e){if(e.target===this)closeTplPicker();});
 
 // Pastille click handler — switch tab + scroll to property
-function jumpToDemandes(vId){var btn=document.querySelector('.tbtn[data-tab="demandes"]');if(btn)btn.click();setTimeout(function(){var el=document.getElementById('dem-group-'+vId);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.style.boxShadow='0 0 0 3px #F59E0B';setTimeout(function(){el.style.boxShadow='';},1400);}},80);}
+// [DEM-1] L'id visé est celui que renderDemandes() fabrique (« dem-prop-<id> ») ; il cherchait « dem-group-<id> »,
+// qui n'existe plus : l'onglet s'ouvrait sans jamais amener ni surligner la fiche. Une fiche repliée est dépliée
+// AVANT le rendu (même prédicat que toggleDemProp), pour que ses demandes se voient. Propriété absente de db.v
+// (supprimée, id inconnu) : aucun état touché, l'onglet s'ouvre et rien d'autre.
+function jumpToDemandes(vId){
+  if(vId&&(db.v||[]).some(function(v){return v.id===vId;})){
+    var ouverte=_demExpanded[vId]===true||(_demExpanded[vId]===undefined&&(db.demandes||[]).some(function(d){return d.propertyId===vId&&(d.status==='new'||d.status==='en-attente'||d.status==='qualified');}));
+    if(!ouverte)_demExpanded[vId]=true;
+  }
+  var btn=document.querySelector('.tbtn[data-tab="demandes"]');if(btn)btn.click();setTimeout(function(){var el=document.getElementById('dem-prop-'+vId);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.style.boxShadow='0 0 0 3px #F59E0B';setTimeout(function(){el.style.boxShadow='';},1400);}},80);}
 function jumpToPaEnVente(vId){
   var btn=document.querySelector('.tbtn[data-tab="pa-en-vente"]');if(btn)btn.click();
   setTimeout(function(){

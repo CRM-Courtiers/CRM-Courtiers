@@ -603,6 +603,27 @@ const _essaiTardif = (() => {
   }, (e) => fail(L + 'essai impossible : ' + e.message + ' — [DEMO-3]'));
 })();
 
+// ── 3o. La pastille 📩 amène à la fiche de la propriété ([DEM-1]) ──
+// jumpToDemandes cherchait l'id « dem-group-<id> », que plus rien ne fabrique : le rendu de Demandes produit
+// « dem-prop-<id> ». L'onglet s'ouvrait, sans jamais amener ni surligner la fiche (vu en 0.3.55 et 0.3.56).
+// Contrôle : le préfixe d'id que jumpToDemandes passe à getElementById est bien un id fabriqué par renderDemandes,
+// et une fiche repliée est dépliée AVANT le clic sur l'onglet (qui déclenche le rendu).
+(() => {
+  const L = 'Saut vers Demandes : ';
+  const m = /function jumpToDemandes\s*\(vId\)\s*\{[\s\S]*?\n(?=function )/.exec(html);
+  if (!m) { fail(L + 'fonction jumpToDemandes introuvable — [DEM-1]'); return; }
+  const corps = m[0];
+  const vise = /getElementById\(\s*'([\w-]+)'\s*\+\s*vId\s*\)/.exec(corps);
+  if (!vise) { fail(L + 'jumpToDemandes ne cherche pas un élément d\'id « préfixe + vId » — [DEM-1]'); return; }
+  const r = /function renderDemandes\s*\(\)\s*\{[\s\S]*?\n\}/.exec(html);
+  if (!r) { fail(L + 'fonction renderDemandes introuvable — [DEM-1]'); return; }
+  const fabrique = new RegExp('id="' + vise[1].replace(/[-]/g, '\\-') + '\'\\s*\\+\\s*v\\.id').test(r[0]);
+  if (!fabrique) { fail(L + 'jumpToDemandes cherche l\'id « ' + vise[1] + '<id> » que renderDemandes ne fabrique pas (attendu : celui de ses fiches dem-prop) — [DEM-1]'); return; }
+  const iDeplie = corps.indexOf('_demExpanded[vId]=true'), iClic = corps.indexOf('.click()');
+  if (iDeplie < 0 || iClic < 0 || iDeplie > iClic) { fail(L + 'une fiche repliée n\'est pas dépliée avant l\'ouverture de l\'onglet — [DEM-1]'); return; }
+  ok('Saut vers Demandes : jumpToDemandes vise l\'id « ' + vise[1] + '<id> » que renderDemandes fabrique, et déplie la fiche avant le rendu');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
