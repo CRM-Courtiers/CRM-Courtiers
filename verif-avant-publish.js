@@ -414,6 +414,52 @@ const html = fs.readFileSync(HTML, 'utf8');
   ok('Fiches d\'exemple : courtier Carole Collègue, promesses reçues Émile Inventé (sans courtier) et Rose Modèle (avec courtier, préqualifiée) rattachées aux inscriptions d\'exemple (essai exécuté, ' + r.total + ' fiches) ; db.pa.push = 5');
 })();
 
+// ── 3l. Pas de semis en double au deuxième poste ([DEMO-2] B) ──
+// Un poste neuf qui rejoint un dossier déjà utilisé retire SES exemples restés intacts avant la fusion ; le premier
+// poste d'un dossier garde les siens ; une fiche modifiée n'est jamais retirée. Contrôle du code (empreinte posée au
+// semis, appel avant la fusion du fichier et avant syncEnable) ET essai : _exemplesAuDossier est extraite et exécutée.
+// L'essai est asynchrone : le verdict l'attend (_essaiSemis).
+const _essaiSemis = (() => {
+  const L = 'Semis au deuxième poste : ';
+  const fn = (debut) => { const i = html.indexOf(debut); return i < 0 ? '' : html.slice(i, html.indexOf('\n}', i) + 2); };
+  const seed = fn('function _maybeSeedExamples(){');
+  if (seed.indexOf("localStorage.setItem('crmpro-seed-ex'") < 0) { fail(L + 'le semis ne pose plus l\'empreinte des exemples de ce poste — [DEMO-2]'); return; }
+  const imp = fn('async function autoImportFromFile(){');
+  const iX = imp.indexOf('await _exemplesAuDossier(EX_COLLS.some('), iM = imp.indexOf('mergeArray(db[t],imported[t])');
+  if (iX < 0 || iM < 0 || iX > iM) { fail(L + 'autoImportFromFile ne retire plus mes exemples AVANT la fusion du fichier — [DEMO-2]'); return; }
+  const auto = fn('async function _autoSyncIfOtherPoste(){');
+  const iA = auto.indexOf('await _exemplesAuDossier(true)'), iE = auto.indexOf('syncEnable()');
+  if (iA < 0 || iE < 0 || iA > iE) { fail(L + '_autoSyncIfOtherPoste ne retire plus mes exemples avant de publier tout l\'état (syncEnable) — [DEMO-2]'); return; }
+  const lig = (() => { const i = html.indexOf('var EX_COLLS='); return i < 0 ? '' : html.slice(i, html.indexOf('\n', i)); })();
+  const f = fn('async function _exemplesAuDossier(etranger){');
+  if (!lig || !f) { fail(L + '_exemplesAuDossier ou EX_COLLS introuvable — [DEMO-2]'); return; }
+  const essai = async (kDir, etranger, journaux) => {
+    const store = {}, ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    const ex1 = { id: 'e1', prenom: 'Luc', notes: 'EXEMPLE' }, ex2 = { id: 'e2', prenom: 'Marie', notes: 'EXEMPLE' }, c1 = { id: 'k1', prenom: 'Carole' };
+    const db = { cp: [ex1, ex2, { id: 'u1', prenom: 'Fiche de l\'utilisateur' }], vp: [], a: [], pa: [], v: [], demandes: [], courtiers: [c1] };
+    ls.setItem('crmpro-seed-ex', JSON.stringify({ ids: { cp: { e1: JSON.stringify(ex1), e2: JSON.stringify(ex2) }, courtiers: { k1: JSON.stringify(c1) } }, dir: kDir }));
+    db.cp[1] = Object.assign({}, ex2, { notes: 'modifiée par l\'utilisateur' });
+    const win = { electronAPI: { getAutosavePath: async () => 'X/CRM-Pro-autosauve.json', syncList: async () => ({ ok: true, files: journaux.map((n) => ({ name: n })) }) } };
+    const t = new Function('localStorage', 'window', 'db', '_syncJournalName', 'rall', 'console', lig + '\n' + f + '\nreturn _exemplesAuDossier;')(ls, win, db, () => 'journal-moi.jsonl', () => {}, { log() {} });
+    const n = await t(etranger);
+    const cle = ls.getItem('crmpro-seed-ex');
+    return { n, cp: db.cp.map((r) => r.id).join(','), courtiers: db.courtiers.length, cle: cle ? JSON.parse(cle).dir : null };
+  };
+  return Promise.all([
+    essai(null, true, []),                               // poste neuf qui rejoint (fichier d'un autre poste)
+    essai(null, false, ['journal-moi.jsonl', 'journal-autre.jsonl']), // rejoint par le journal d'un autre poste
+    essai(null, false, ['journal-moi.jsonl']),           // seul dans son dossier : il en devient le premier poste
+    essai('X/CRM-Pro-autosauve.json', true, [])          // premier poste du dossier : un autre le rejoint
+  ]).then((r) => {
+    const [rej, jour, seul, prem] = r;
+    if (rej.n !== 2 || rej.cp !== 'e2,u1' || rej.courtiers !== 0 || rej.cle !== null) { fail(L + 'le poste qui rejoint ne retire pas exactement ses exemples intacts : ' + JSON.stringify(rej) + ' — [DEMO-2]'); return; }
+    if (jour.n !== 2 || jour.cp !== 'e2,u1') { fail(L + 'le journal d\'un autre poste n\'est pas reconnu : ' + JSON.stringify(jour) + ' — [DEMO-2]'); return; }
+    if (seul.n !== 0 || seul.cp !== 'e1,e2,u1' || seul.cle !== 'X/CRM-Pro-autosauve.json') { fail(L + 'un poste seul perd ses exemples ou ne note pas son dossier : ' + JSON.stringify(seul) + ' — [DEMO-2]'); return; }
+    if (prem.n !== 0 || prem.cp !== 'e1,e2,u1' || prem.cle !== null) { fail(L + 'le premier poste du dossier perd ses exemples quand un autre le rejoint : ' + JSON.stringify(prem) + ' — [DEMO-2]'); return; }
+    ok('Semis au deuxième poste : mes exemples intacts retirés avant la fusion et avant syncEnable quand un autre poste utilise le dossier ; fiche modifiée et fiches de l\'utilisateur gardées ; premier poste et poste seul gardent les leurs (essai exécuté, 4 cas)');
+  }, (e) => fail(L + 'essai impossible : ' + e.message + ' — [DEMO-2]'));
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -426,6 +472,7 @@ const html = fs.readFileSync(HTML, 'utf8');
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
+Promise.resolve(_essaiSemis).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');
@@ -434,3 +481,4 @@ if (errors > 0) {
   console.log('✅ Tout est bon' + (warnings ? ' (' + warnings + ' avertissement(s))' : '') + ' — publish autorisé.');
   process.exit(0);
 }
+});

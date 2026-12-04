@@ -4102,6 +4102,7 @@ async function _autoSyncIfOtherPoste(){
     var mine=_syncJournalName();
     var others=sl.files.filter(function(f){return f.name!==mine;});
     if(!others.length)return;
+    await _exemplesAuDossier(true); // [DEMO-2] B — avant que syncEnable() publie tout l'état de ce poste
     syncEnable();
     toast('\ud83d\udd04 Un autre poste utilise ce dossier \u2014 synchronisation activ\u00e9e automatiquement');
   }catch(e){}
@@ -4203,11 +4204,15 @@ async function autoImportFromFile(){
   // l'ancien import du fichier autosave entrerait en conflit (résurrections) → désactivé.
   if(_syncOn())return;
   var txt=null;
-  if(window.electronAPI){try{var res=await window.electronAPI.loadJSON();if(res.ok)txt=res.data;else return;}catch(e){return;}}
+  if(window.electronAPI){try{var res=await window.electronAPI.loadJSON();if(res.ok)txt=res.data;else{await _exemplesAuDossier(false);return;}}catch(e){return;}}
   else{if(!_autoDir)return;try{var fh=await _autoDir.getFileHandle("CRM-Pro-autosauve.json");var file=await fh.getFile();txt=await file.text();}catch(e){return;}}
-  if(!txt)return;
+  if(!txt){await _exemplesAuDossier(false);return;}
   try{
     var imported=JSON.parse(txt);var added=0,updated=0;
+    // [DEMO-2] B — le fichier porte des fiches qui ne sont pas à moi : un autre poste utilise ce dossier. Mes exemples
+    // restés intacts sont retirés AVANT la fusion (sinon les deux semis s'additionnent).
+    await _exemplesAuDossier(EX_COLLS.some(function(c){var a=imported&&imported[c];if(!Array.isArray(a))return false;
+      var mien={};(db[c]||[]).forEach(function(r){if(r)mien[r.id]=1;});return a.some(function(r){return r&&r.id&&!mien[r.id];});}));
     var mergeArray=function(localArr,importedArr){
       var existingMap={};localArr.forEach(function(r,i){existingMap[r.id]=i;});
       importedArr.forEach(function(r){
@@ -5025,8 +5030,44 @@ function _maybeSeedExamples(){
 
     localStorage.setItem('crmpro-seeded','1');
     sdb();
+    // [DEMO-2] B — empreinte des exemples de CE poste (voir _exemplesAuDossier), prise après sdb().
+    try{var emp={};EX_COLLS.forEach(function(c){(db[c]||[]).forEach(function(r){if(r&&r.id)(emp[c]=emp[c]||{})[r.id]=JSON.stringify(r);});});
+      localStorage.setItem('crmpro-seed-ex',JSON.stringify({ids:emp,dir:null}));}catch(e){}
     console.log('[seed] fiches exemples injectées (2 par onglet : cp/vp/a/pa/v, 2 promesses reçues, 2 demandes, 1 courtier).');
   }catch(e){console.warn('[seed] error:',e.message);}
+}
+// ─── [DEMO-2] B — Pas de semis en double quand un poste NEUF rejoint un dossier déjà utilisé ───
+// Chaque poste neuf sème ses exemples au premier lancement, avant de connaître le dossier de données. S'il rejoint
+// un dossier où un AUTRE poste a déjà des données (fichier de sauvegarde ou journal de travail à deux), il retire SES
+// exemples avant la fusion : ceux de l'autre poste arrivent par la fusion, une seule fois.
+// • Ne sont retirées que les fiches que CE poste a créées au semis, encore IDENTIQUES à leur empreinte : une fiche
+//   d'exemple modifiée est à l'utilisateur et reste. Les fiches de l'autre poste ne sont jamais touchées : un exemple
+//   qu'il a supprimé ne peut pas renaître d'ici (nos copies portent d'autres identifiants et partent avant d'être
+//   publiées). Retrait direct du stockage, sans pushUndo ni journal : rien n'a encore été publié.
+// • Le PREMIER poste d'un dossier y note son dossier (dir) : quand un autre poste le rejoint, il garde les siens.
+// • Une seule décision par poste : l'empreinte est effacée dès qu'un autre poste est vu. Les installations
+//   existantes n'ont pas d'empreinte : rien ne change pour elles (leurs doublons éventuels ne sont pas nettoyés).
+var EX_COLLS=['cp','vp','a','pa','v','demandes','courtiers'];
+async function _exemplesAuDossier(etranger){
+  var k=null;try{k=JSON.parse(localStorage.getItem('crmpro-seed-ex')||'null');}catch(e){k=null;}
+  if(!k||!k.ids||!window.electronAPI||!window.electronAPI.getAutosavePath)return 0;
+  var dir='';try{dir=String(await window.electronAPI.getAutosavePath()||'');}catch(e){return 0;}
+  if(!etranger&&window.electronAPI.syncList){
+    try{var sl=await window.electronAPI.syncList(),mine=_syncJournalName();
+      etranger=!!(sl&&sl.ok&&sl.files&&sl.files.some(function(f){return f.name!==mine;}));}catch(e){}
+  }
+  if(!etranger){if(k.dir!==dir){k.dir=dir;try{localStorage.setItem('crmpro-seed-ex',JSON.stringify(k));}catch(e){}}return 0;}
+  try{localStorage.removeItem('crmpro-seed-ex');}catch(e){}
+  if(k.dir===dir)return 0; // premier poste de ce dossier : c'est l'autre qui me rejoint
+  var n=0;
+  EX_COLLS.forEach(function(c){
+    var e=k.ids[c];if(!e||!db[c])return;
+    var avant=db[c].length;
+    db[c]=db[c].filter(function(r){return !(r&&e[r.id]!==undefined&&JSON.stringify(r)===e[r.id]);});
+    if(db[c].length!==avant){n+=avant-db[c].length;try{localStorage.setItem('crmpro-'+c,JSON.stringify(db[c]));}catch(e2){}}
+  });
+  if(n){console.log('[seed] dossier déjà utilisé par un autre poste : '+n+' fiche(s) d\'exemple de ce poste retirée(s)');try{rall();}catch(e){}}
+  return n;
 }
 
 var UNDO=[],UNDO_MAX=10;
