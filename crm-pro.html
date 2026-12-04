@@ -3617,10 +3617,40 @@ function _collabView(chId){
           if(r.notaireId){var _nn=_notaireById(r.notaireId);o._collabNotaireNom=_nn?_notaireFullName(_nn):'';}
         }
       } else {delete o._collabCourtierNom;delete o._collabNotaireNom;} // [COND-8] calculés par le propriétaire : le collègue ne les renvoie pas
+      COLLAB_REPERES.forEach(function(k){delete o[k];}); // [DEMO-2] C — repères de la migration : ne quittent pas ce poste
       view[c].push(o);
     });
   });
   return view;
+}
+// [DEMO-2] C — Repères internes de la migration des conditions ([COND-4] à [COND-7]) : _condMig (mémo, sur
+// l'inscription), _condVus (valeurs vues en conflit, sur l'inscription), _condConflits (dates à vérifier, sur la
+// promesse). C'est le poste du PROPRIÉTAIRE qui migre et règle ; chez le collègue ils ne servent à rien (la
+// migration ne traite pas un dossier reçu). Avant ce correctif, _condMig et _condVus partaient dans le canal : un
+// collègue resté en 0.3.55 les effaçait en enregistrant son formulaire, et à sa mise à jour le retour renvoyait
+// l'effacement → chez le propriétaire, la migration rejouait (promesse « Acheteur à préciser » supprimée qui renaît,
+// conflit réglé qui revient). Désormais : ils ne sont jamais publiés (_collabView, _collabBaseDepuis), toute ligne
+// reçue d'un canal en est nettoyée avant d'être appliquée (_collabSansReperes : rien de ce que renvoie un collègue ne
+// peut les écrire ni les effacer chez moi), et un collègue qui les avait déjà reçus les retire de sa copie sans rien
+// renvoyer (_collabReperesRecusOte, appelée par _collabNormPromesses ; ma vue ne les contient pas → aucun envoi).
+var COLLAB_REPERES=['_condMig','_condVus','_condConflits'];
+function _collabSansReperes(ops){
+  var out=[];
+  (ops||[]).forEach(function(o){
+    if(!o||o.op!=='up'||!o.d||!COLLAB_REPERES.some(function(k){return k in o.d;})){out.push(o);return;}
+    var d={},n=0;for(var k in o.d){if(!o.d.hasOwnProperty(k)||COLLAB_REPERES.indexOf(k)>=0)continue;d[k]=o.d[k];n++;}
+    if(!n)return;
+    var c={};for(var kk in o)c[kk]=o[kk];c.d=d;out.push(c);
+  });
+  return out;
+}
+function _collabReperesRecusOte(){
+  var n=0;
+  COLLAB_COLLS.forEach(function(c){(db[c]||[]).forEach(function(r){
+    if(!_collabRecu(r))return;
+    COLLAB_REPERES.forEach(function(k){if(r[k]!==undefined){delete r[k];n++;}});
+  });});
+  return n;
 }
 // [COND-8] Dossier REÇU d'un collègue (il n'est pas à moi : pas de _collab, mais un canal d'origine).
 function _collabRecu(r){return !!(r&&!r._collab&&r._collabCh);}
@@ -3748,7 +3778,9 @@ function _collabBaseDepuis(chId,ops){
   try{_syncApplyOps(sc,sm,ops.filter(function(o){return COLLAB_COLLS.indexOf(o.c)>=0;}),null,{v:0});}catch(e){return null;}
   COLLAB_COLLS.forEach(function(c){(sc[c]||[]).forEach(function(r){
     var e=_collabSanitize(r,chId,r._collabPct,r._collabMontant,r._ownerDev);
-    delete e._collabCourtierNom;delete e._collabNotaireNom;out[c][r.id]=e;
+    delete e._collabCourtierNom;delete e._collabNotaireNom;
+    COLLAB_REPERES.forEach(function(k){delete e[k];}); // [DEMO-2] C — comme ma vue : rien à renvoyer sur ces repères
+    out[c][r.id]=e;
   });});
   return out;
 }
@@ -3762,7 +3794,7 @@ function _collabBaseDepuis(chId,ops){
 // partage comme le fait removeCollabShare (une op tardive du collègue ne peut pas en faire un dossier « reçu »).
 // Idempotente : un second passage n'écrit rien. Retour = nombre d'écritures.
 function _collabNormPromesses(){
-  var n=0,vs={};
+  var n=_collabReperesRecusOte(),vs={}; // [DEMO-2] C — repères de migration retirés des dossiers reçus
   (db.v||[]).forEach(function(v){if(v&&v.id&&v._collab&&v._collab.ch)vs[v.id]=v;});
   (db.pa||[]).forEach(function(p){
     if(!p||_collabRecu(p))return;
@@ -3835,6 +3867,7 @@ async function _collabPull(){
       var _att=_collabAttentePrendre(st); // [COND-10] lignes qui attendaient (relais lu avant le propriétaire)
       if(_att.ops.length){allOps=_att.ops.concat(allOps);allAut=_att.aut.concat(allAut);}
       if(allOps.length)allOps=_collabRelaisFiltre(allOps,allAut,st.attente); // [COND-9] trois courtiers : le relais d'un collègue
+      if(allOps.length)allOps=_collabSansReperes(allOps); // [DEMO-2] C — personne n'écrit ni n'efface mes repères de migration
       if(allOps.length){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
         if(filtered.length){

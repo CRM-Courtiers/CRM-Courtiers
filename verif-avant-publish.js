@@ -460,6 +460,43 @@ const _essaiSemis = (() => {
   }, (e) => fail(L + 'essai impossible : ' + e.message + ' — [DEMO-2]'));
 })();
 
+// ── 3m. Les repères de migration ne voyagent plus entre courtiers ([DEMO-2] C) ──
+// _condMig / _condVus (et _condConflits) restent sur le poste du propriétaire : absents de la vue publiée (mes dossiers
+// ET les dossiers reçus), retirés de toute ligne reçue d'un canal avant application, retirés des copies reçues.
+// Contrôle du code ET essai : _collabView et ses aides sont extraites du fichier et exécutées sur un faux db.
+(() => {
+  const L = 'Repères de migration : ';
+  const fn = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf('\n}', i) + 2); };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf('\n', i)); };
+  const pull = fn('async function _collabPull(){') || '';
+  const iS = pull.indexOf('allOps=_collabSansReperes(allOps)'), iF = pull.indexOf('_collabFilterIncoming(allOps');
+  if (iS < 0 || iF < 0 || iS > iF) { fail(L + '_collabPull n\'enlève plus les repères des lignes reçues AVANT de les appliquer (un collègue pourrait les effacer chez le propriétaire) — [DEMO-2]'); return; }
+  if ((fn('function _collabBaseDepuis(') || '').indexOf('COLLAB_REPERES.forEach(function(k){delete e[k];})') < 0) { fail(L + '_collabBaseDepuis garde les repères : le collègue renverrait leur effacement — [DEMO-2]'); return; }
+  if ((fn('function _collabNormPromesses(){') || '').indexOf('_collabReperesRecusOte()') < 0) { fail(L + 'les copies reçues ne sont plus nettoyées des repères — [DEMO-2]'); return; }
+  const morceaux = [ligne('var COLLAB_COLLS='), ligne('var COLLAB_STRIP='), ligne('var COLLAB_REPERES='), fn('function _collabSanitize('), fn('function _collabBase('),
+    fn('function _collabView('), fn('function _collabRecu('), fn('function _collabSansReperes('), fn('function _collabReperesRecusOte(')];
+  if (morceaux.some((m) => !m)) { fail(L + 'fonctions introuvables (_collabView, _collabSansReperes, _collabReperesRecusOte, COLLAB_REPERES) — [DEMO-2]'); return; }
+  let r;
+  try {
+    const db = { a: [], pa: [], ac: [], vc: [], v: [
+      { id: 'm1', prenom: 'Mien', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA', _condMig: { inspection: '2027-01-20' }, _condVus: { inspection: '2027-01-20' }, _condConflits: { inspection: 'x' } },
+      { id: 'r1', prenom: 'Reçu', _collabCh: 'chA', _collabPct: 20, _ownerDev: 'devZ', _condMig: { inspection: '2027-02-10' }, _condVus: { r21: '2027-03-01' } }] };
+    const t = new Function('db', '_syncDeviceId', '_collabConfigured', '_collabChLocal', '_courtierById', '_notaireById', '_courtierFullName', '_notaireFullName',
+      morceaux.join('\n') + '\nreturn {vue:_collabView,sans:_collabSansReperes,ote:_collabReperesRecusOte};')(
+      db, () => 'devA', () => [{ id: 'chA' }], (rec) => rec._collabCh || null, () => null, () => null, () => '', () => '');
+    const vue = t.vue('chA');
+    const fuite = JSON.stringify(vue).match(/_cond(Mig|Vus|Conflits)/g);
+    const ops = t.sans([{ op: 'up', c: 'v', id: 'm1', ts: 2, d: { _condMig: '__DEL__', _condVus: '__DEL__' } }, { op: 'up', c: 'v', id: 'm1', ts: 3, d: { notes: 'note de B', _condMig: '__DEL__' } }, { op: 'del', c: 'v', id: 'r1', ts: 4 }]);
+    const n = t.ote();
+    r = { vue: vue.v.length, fuite: fuite ? fuite.length : 0, ops: ops.map((o) => o.op + ':' + Object.keys(o.d || {}).join('+')).join(','), ote: n,
+      mienGarde: !!(db.v[0]._condMig && db.v[0]._condVus && db.v[0]._condConflits), recuPropre: db.v[1]._condMig === undefined && db.v[1]._condVus === undefined };
+  } catch (e) { fail(L + 'essai impossible : ' + e.message + ' — [DEMO-2]'); return; }
+  if (r.vue !== 2 || r.fuite) { fail(L + 'un repère part dans la vue publiée : ' + JSON.stringify(r) + ' — [DEMO-2]'); return; }
+  if (r.ops !== 'up:notes,del:') { fail(L + 'une ligne reçue peut encore écrire ou effacer un repère : ' + JSON.stringify(r) + ' — [DEMO-2]'); return; }
+  if (r.ote !== 2 || !r.mienGarde || !r.recuPropre) { fail(L + 'nettoyage des copies reçues incorrect (ou mes propres repères touchés) : ' + JSON.stringify(r) + ' — [DEMO-2]'); return; }
+  ok('Repères de migration : _condMig / _condVus absents de la vue publiée (mes dossiers et dossiers reçus), retirés des lignes reçues avant application et des copies reçues ; les miens intacts (essai exécuté)');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
