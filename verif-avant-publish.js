@@ -1746,7 +1746,7 @@ const _essaiDiv2 = (async () => {
     const txt = ban ? ban.children.map((c) => c.textContent).join(' ') : '';
     if (/octets/.test(txt) || /Erreur sauvegarde/.test(txt) || /refusée : le fichier/.test(txt)) ko('V5 texte avec octets ou doublon');
     if (!/intact/.test(txt) || !/Ferme et rouvre/.test(txt) || !/renomme le fichier CRM-Pro-autosauve\.json/.test(txt) || !/modifications faites depuis/.test(txt)) ko('V5 le texte ne dit pas : fichier intact, quoi faire dans les deux cas, ce que la relance fait perdre');
-    if (txt.split(/\s+/).length > 70) ko('V5 texte trop long : ' + txt.split(/\s+/).length + ' mots');
+    if (txt.split(/\s+/).length > 76) ko('V5 texte trop long : ' + txt.split(/\s+/).length + ' mots'); // [SAUV-3] S5 : l exemple de nom ajoute 4 mots
     const bt = ban && ban.children.find((c) => c.attrs['data-sauv-dossier']), x = ban && ban.children.find((c) => c.attrs['data-sauv-fermer']);
     if (!bt || !x) ko('V6 bouton « Ouvrir le dossier » ou bouton Fermer absent');
     else { bt.onclick(); await new Promise((r) => setTimeout(r, 0));
@@ -1881,7 +1881,7 @@ const _essaiSauv2 = (async () => {
       E.P.pushUndo('Modifier'); E.P.db().cp[0].notes = 'x'; E.P.undo(); await E.P.w();
       const r2 = [E.fichier(), E.bandeau()];
       E.P.pushUndo('Import JSON'); E.P.db().cp = E.P.db().cp.slice(0, 5); await E.P.w();
-      const r3 = [E.fichier(), E.bandeau(), E.copies().length, E.toasts.some((t) => /Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde/.test(t))];
+      const r3 = [E.fichier(), E.bandeau(), E.copies().length, E.toasts.some((t) => /Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde/.test(t))]; // [SAUV-3] S3 : chemin complet
       if (JSON.stringify(r0) !== '[40,true]') ko('G1 base fondue par erreur non refusée : ' + JSON.stringify(r0));
       if (JSON.stringify(r1) !== '[40,true,0]') ko('G1 pendant un refus, la suppression d\'UNE fiche fait passer la base fondue : fichier, bandeau, copies = ' + JSON.stringify(r1));
       if (JSON.stringify(r2) !== '[40,true]') ko('G1 pendant un refus, un Ctrl+Z fait passer la base fondue : ' + JSON.stringify(r2));
@@ -2157,6 +2157,97 @@ const _essaiDiv3 = (async () => {
   if (!k) ok(L + 'un geste voulu fait après la ligne refusée gagne partout, dans tous les ordres d\'arrivée (travail à deux et canal) ; le renvoi bat toujours la ligne refusée ; ma version = celle des autres ; rien ne s\'écrit au repos ni à la relecture (essais exécutés)');
 })();
 
+// ── 3zc. Sauvegarde : l'effacement n'est jamais écrit sans sa copie ; copies à la seconde ; copie toujours annoncée ; bandeaux ([SAUV-3] S7) ──
+// Essais EXÉCUTÉS : vrais gestionnaires save-json et backup-now et vraie _copieAvantGeste de main.js sur un disque simulé ;
+// vraies pushUndo / writeAutoSave / _sauvRefus* de la page. S1 « Effacer » dont la copie échoue : rien n'est écrit, la
+// raison est dite, l'écriture suivante réessaie la copie ; une fois la copie possible, effacement écrit avec la copie.
+// S2 deux backup-now dans la même seconde : deux copies, aucune écrasée, toutes vues par la liste. S3 à S5 : textes.
+const _essaiSauv3 = (async () => {
+  let k = 0; const ko = (m) => { fail('Sauvegarde [SAUV-3] : ' + m); k++; };
+  const vm = require('vm');
+  const ac = (src, debut) => { const i0 = src.indexOf(debut); if (i0 < 0) return null; let i = src.indexOf('{', i0), d = 0, j = i;
+    for (; j < src.length; j++) { const ch = src[j]; if (ch === '{') d++; else if (ch === '}') { d--; if (d === 0) break; } } return src.substring(i0, j + 1); };
+  const fnS = (src, n) => { const i0 = src.indexOf('function ' + n + '('); if (i0 < 0) return ''; const a = src.substr(i0 - 6, 6) === 'async ' ? i0 - 6 : i0; return ac(src, src.substring(a, i0 + 9 + n.length)) + '\n'; };
+  const mj = fs.readFileSync(path.join(ROOT, 'electron-app', 'main.js'), 'utf8').replace(/\r\n/g, '\n');
+  const H = html.replace(/\r\n/g, '\n');
+  const monter = () => {
+    const disk = {}; let echec = false, horloge = Date.parse('2026-12-05T10:20:30');
+    const fsS = { existsSync: (p) => p in disk || p === 'DIR' || p === 'BK', mkdirSync() {}, readFileSync: (p) => disk[p].t, writeFileSync(p, t) { disk[p] = { t, m: horloge }; },
+      statSync: (p) => ({ size: Buffer.byteLength(disk[p].t), mtimeMs: disk[p].m }), unlinkSync: (p) => { delete disk[p]; }, renameSync(a, b) { disk[b] = disk[a]; delete disk[a]; disk[b].m = horloge; },
+      copyFileSync(a, b) { if (echec && b.indexOf('BK/') === 0) throw new Error('disque plein'); disk[b] = { t: disk[a].t, m: disk[a].m }; }, utimesSync() {},
+      readdirSync: () => Object.keys(disk).filter((x) => x.indexOf('BK/') === 0).map((x) => x.slice(3)) };
+    const D = function (...a) { return a.length ? new Date(...a) : new Date(horloge); }; D.now = () => horloge; D.parse = Date.parse;
+    const M = { fs: fsS, path: { join: (a, b) => a + '/' + b }, Buffer, JSON, console, Date: D, AUTOSAVE_DIR: 'DIR', AUTOSAVE_PATH: 'DIR/CRM-Pro-autosauve.json', BACKUP_DIR: 'BK',
+      CRM_TABS: ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc'], BACKUP_KEEP_DAYS: 14, _backupDoneThisSession: true, ipcMain: { handle(n, f) { M['h_' + n] = f; } } };
+    vm.createContext(M);
+    vm.runInContext((mj.match(/const EXEMPLE_NOTE = [^\n]*/) || ['var EXEMPLE_NOTE="EXEMPLE";'])[0].replace('const ', 'var ') + '\n' + ['_octetsSansExemples', '_MSG_CHUTE', '_copieAvantGeste', '_isHealthyBackupContent', '_backupBeforeOverwrite'].map((n) => fnS(mj, n)).join('') +
+      '\n' + ac(mj, "ipcMain.handle('save-json'") + ');\n' + ac(mj, "ipcMain.handle('backup-now'") + ');\n' + ac(mj, "ipcMain.handle('backup-list'") + ');', M);
+    const toasts = [], etats = [];
+    const P = { console, JSON, Date, TABS: ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc'], THR: {}, db: {}, toast(m) { toasts.push(String(m)); }, sdb() {}, rall() {},
+      showSaveStatus(s) { etats.push(s); }, document: { getElementById: () => null, createElement: () => ({ style: {}, appendChild() {}, setAttribute() {} }), body: { appendChild() {} } },
+      window: { electronAPI: { saveJSON: (j, o) => M.h_save_json_(j, o) } }, _collabRecusRestaures() {} };
+    M.h_save_json_ = (j, o) => M['h_save-json'](null, j, o);
+    vm.createContext(P);
+    const v = (n) => { const i = H.indexOf('var ' + n + '='); return i < 0 ? '' : H.substring(i, H.indexOf(';', i) + 1) + '\n'; };
+    vm.runInContext(v('_sauvVoulue') + 'var UNDO=[],UNDO_MAX=10,_sauvOkHeure=null,_sauvRefusEpisode=false;\n' + ['pushUndo', 'writeAutoSave', '_sauvRefusTexte', '_sauvRefus', '_sauvRefusFin'].map((n) => fnS(H, n)).join(''), P);
+    const fiche = (i) => ({ id: 'r' + i, prenom: 'Vraie' + i, nom: 'Fiche', telephone: '418-555-' + i, notes: 'vraie note ' + i });
+    const nb = () => { const o = JSON.parse(disk['DIR/CRM-Pro-autosauve.json'].t); return P.TABS.reduce((s, t) => s + (o[t] || []).length, 0); };
+    const copies = () => Object.keys(disk).filter((x) => x.indexOf('BK/') === 0);
+    return { M, P, disk, toasts, etats, fiche, nb, copies, panne: (b) => { echec = b; }, avance: (ms) => { horloge += ms; } };
+  };
+  // S1
+  try {
+    const E = monter(); const P = E.P;
+    P.TABS.forEach((t) => { P.db[t] = []; }); for (let i = 0; i < 20; i++) P.db.cp.push(E.fiche(i));
+    P.db.templates = []; for (let i = 0; i < 6; i++) P.db.templates.push({ id: 't' + i, corps: 'Bonjour, voici un gabarit de courriel assez long. '.repeat(40) }); // gabarits gardés : la garde de taille ne joue pas
+    await P.writeAutoSave();
+    E.panne(true);
+    P.pushUndo('Effacer les dossiers clients'); P.TABS.forEach((t) => { P.db[t] = []; }); await P.writeAutoSave();
+    const r1 = [E.nb(), E.copies().length, E.toasts.filter((t) => /Effacement pas encore écrit/.test(t)).length, /Effacement pas encore écrit/.test(E.etats.slice(-1)[0] || '')];
+    E.avance(5000); await P.writeAutoSave(); // écriture suivante, copie toujours impossible
+    const r2 = [E.nb(), E.copies().length, E.toasts.filter((t) => /Effacement pas encore écrit/.test(t)).length];
+    E.panne(false); E.avance(5000); await P.writeAutoSave();                 // copie redevenue possible
+    const r3 = [E.nb(), E.copies().length, E.copies().length ? JSON.parse(E.disk[E.copies()[0]].t).cp.length : -1, E.toasts.some((t) => /Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde/.test(t))];
+    if (JSON.stringify(r1) !== '[20,0,1,true]') ko('S1 « Effacer » dont la copie échoue : fichier, copies, avis, ligne d\'état = ' + JSON.stringify(r1) + ' (attendu [20,0,1,true] : rien d\'écrit, la raison dite)');
+    if (JSON.stringify(r2) !== '[20,0,1]') ko('S1 l\'écriture suivante, copie toujours impossible : ' + JSON.stringify(r2) + ' (attendu [20,0,1] : toujours rien d\'écrit, avis pas répété)');
+    if (JSON.stringify(r3) !== '[0,1,20,true]') ko('S1 copie redevenue possible : ' + JSON.stringify(r3) + ' (attendu [0,1,20,true] : effacement écrit, copie des 20 fiches, annoncée)');
+    // les autres gestes : un Import JSON qui ne fait pas fondre part comme avant (pas de copie demandée)
+    const F = monter(); F.P.TABS.forEach((t) => { F.P.db[t] = []; }); for (let i = 0; i < 20; i++) F.P.db.cp.push(F.fiche(i)); await F.P.writeAutoSave();
+    F.P.pushUndo('Import JSON'); F.P.db.cp.push(F.fiche(99)); await F.P.writeAutoSave(); F.P.db.cp.push(F.fiche(98)); await F.P.writeAutoSave();
+    if (F.nb() !== 22 || F.copies().length !== 0) ko('S1 les autres gestes changent : Import JSON sans fonte → fichier ' + F.nb() + ', copies ' + F.copies().length + ' (attendu 22, 0)');
+  } catch (e) { ko('S1 essai impossible : ' + e.message); }
+  // S2
+  try {
+    const E = monter(); const P = E.P;
+    P.TABS.forEach((t) => { P.db[t] = []; }); for (let i = 0; i < 10; i++) P.db.cp.push(E.fiche(i)); await P.writeAutoSave();
+    const b1 = await E.M['h_backup-now'](); P.db.cp.push(E.fiche(99)); await P.writeAutoSave(); const b2 = await E.M['h_backup-now'](); const b3 = await E.M['h_backup-now']();
+    const noms = [b1.file, b2.file, b3.file], liste = await E.M['h_backup-list']();
+    const re = /^CRM-Pro-avant-import-\d{4}-\d\d-\d\d-\d{4}-\d\d(-\d+)?\.json$/;
+    const pb = [];
+    if (new Set(noms).size !== 3 || E.copies().length !== 3) pb.push('noms ' + JSON.stringify(noms) + ', copies sur le disque ' + E.copies().length);
+    if (!noms.every((n) => re.test(n || ''))) pb.push('nom pas à la seconde : ' + JSON.stringify(noms));
+    if (b1.file && E.disk['BK/' + b1.file] && JSON.parse(E.disk['BK/' + b1.file].t).cp.length !== 10) pb.push('la 1re copie a été réécrite');
+    if (!liste.ok || liste.files.length !== 3 || !liste.files.every((f) => f.type === 'avant-import')) pb.push('liste « Restaurer » : ' + (liste.files || []).length + ' copie(s)');
+    const nomRe = (mj.match(/const BACKUP_NAME_RE = (\/[^\n]*\/);/) || [])[1];
+    if (!nomRe || !noms.every((n) => new Function('return ' + nomRe)().test(n))) pb.push('nom refusé à la lecture (BACKUP_NAME_RE)');
+    if (!/\.filter\(f => \/\^CRM-Pro-\(autosauve\|avant-import\)-\.\*\\\.json\$\/\.test\(f\)\)\s*\.forEach/.test(mj)) pb.push('la rotation de 14 jours ne prend plus toutes les copies');
+    if (pb.length) ko('S2 ' + pb.join(' ; '));
+  } catch (e) { ko('S2 essai impossible : ' + e.message); }
+  // S3 à S5, S8 (présence)
+  const COPIE = 'Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)';
+  const nCopie = H.split(COPIE).length - 1;
+  if (nCopie < 5) ko('S3 l\'annonce de la copie (chemin complet, étiquette) n\'est pas partout : ' + nCopie + ' fois (attendu 5 : sauvegarde, notes de migration, fin d\'import JSON, restauration, import de contacts)');
+  if (!/alert\("Données importées !\\n\\nMigration automatique :\\n• "\+migrNotes\.join\("\\n• "\)\+\(_restCopie\?"\\n\\nCopie de ton fichier/.test(H)) ko('S3 la fenêtre des notes de migration ne dit pas que la copie est gardée');
+  if (/Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde/.test(H)) ko('S3 il reste une annonce au chemin incomplet');
+  if (!/_impGo\(5\);\n\s*if\(_impCopie\)toast\("Copie de ton fichier/.test(H)) ko('S3 import de contacts : l\'annonce ne part pas après l\'écran de fin');
+  if (H.indexOf('(cr&eacute;&eacute;e juste avant un import, une restauration ou un effacement)') < 0) ko('S3 la description de « Restaurer une sauvegarde » ne cite pas l\'effacement');
+  const DEUX = 'Pas voulu ? Ne touche pas au fichier. Sur l’autre poste, Ctrl+Z défait le dernier geste : si c’était celui-là, les fiches reviennent ici aussi et la sauvegarde reprend ; sinon, là-bas : Paramètres → Sauvegarde → Restaurer une sauvegarde. ';
+  if (H.indexOf(DEUX) < 0 || /Sur l’autre poste, fais Ctrl\+Z/.test(H)) ko('S4 le bandeau du travail à deux promet encore sans condition');
+  if (H.split('renomme le fichier CRM-Pro-autosauve.json (par exemple en ancien-CRM-Pro-autosauve.json) : la sauvegarde reprend').length - 1 !== 2) ko('S5 les deux bandeaux ne donnent pas l\'exemple de nom');
+  if (H.indexOf('juste avant un import</strong>, une restauration ou un effacement.') < 0) ko('S8 l\'aide ne cite pas l\'effacement');
+  if (!k) ok('Sauvegarde [SAUV-3] : S1 « Effacer » jamais écrit sans sa copie, raison dite, nouvel essai à l\'écriture suivante (essai) ; S2 copies à la seconde, aucune écrasée, toutes listées (essai) ; S3 annonce complète partout, en toast long ou dans le message de fin ; S4 bandeau du travail à deux conditionnel ; S5 exemple de nom ; S8 aide alignée');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -2169,7 +2260,7 @@ const _essaiDiv3 = (async () => {
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
-Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde, _essaiDiv2, _essaiSauv2, _essaiDiv3]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
+Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde, _essaiDiv2, _essaiSauv2, _essaiDiv3, _essaiSauv3]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');

@@ -1821,7 +1821,7 @@ body.app-readonly th .rz{pointer-events:none}
 
         <div class="settings-group" id="restoreGroup" style="display:none">
           <div class="settings-group-title">&#8635; Restaurer une sauvegarde</div>
-          <div class="settings-group-desc">Reviens &agrave; une copie automatique : <strong>quotidienne</strong> (d&eacute;but de journ&eacute;e) ou <strong>avant import</strong> (cr&eacute;&eacute;e juste avant un import ou une restauration). Une copie de s&eacute;curit&eacute; est faite avant toute restauration, et Ctrl+Z reste possible.</div>
+          <div class="settings-group-desc">Reviens &agrave; une copie automatique : <strong>quotidienne</strong> (d&eacute;but de journ&eacute;e) ou <strong>avant import</strong> (cr&eacute;&eacute;e juste avant un import, une restauration ou un effacement). Une copie de s&eacute;curit&eacute; est faite avant toute restauration, et Ctrl+Z reste possible.</div>
           <div class="settings-actions">
             <button class="btn-import" onclick="openRestoreList()">&#8635; Restaurer une sauvegarde&hellip;</button>
           </div>
@@ -2379,7 +2379,7 @@ body.app-readonly th .rz{pointer-events:none}
       <button class="tpl-btn muted" onclick="closeResetModal()">✕</button>
     </div>
     <div class="tpl-modal-body">
-      <div style="font-size:13px;color:#475569;line-height:1.6">Efface tous les <strong>dossiers clients</strong> de ce poste (prospects, acheteurs, promesses, inscriptions, conclus, demandes, références, tâches). Tes <strong>banques de contacts</strong>, gabarits et signature sont <strong>conservés</strong> par défaut. <strong>Ctrl+Z / Cmd+Z</strong> permet d'annuler juste après ; ensuite, une copie de ton fichier d'avant l'effacement reste dans la liste des sauvegardes à restaurer (Paramètres).</div>
+      <div style="font-size:13px;color:#475569;line-height:1.6">Efface tous les <strong>dossiers clients</strong> de ce poste (prospects, acheteurs, promesses, inscriptions, conclus, demandes, références, tâches). Tes <strong>banques de contacts</strong>, gabarits et signature sont <strong>conservés</strong> par défaut. <strong>Ctrl+Z / Cmd+Z</strong> permet d'annuler juste après ; ensuite, une copie de ton fichier d'avant l'effacement reste dans la liste des sauvegardes à restaurer (Paramètres → Sauvegarde → Restaurer une sauvegarde, étiquette « Avant import »).</div>
       <label style="display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:13px;color:#0F172A;cursor:pointer">
         <input type="checkbox" id="reset-inc-banks" style="margin-top:2px">
         <span>Effacer aussi mes <strong>banques de contacts</strong> (courtiers, notaires, financement), <strong>gabarits</strong> de courriels et <strong>signature</strong>.</span>
@@ -4477,8 +4477,16 @@ async function writeAutoSave(){
       // \u00ab je veux cette base-l\u00e0 \u00bb : effacer les dossiers clients, restauration / Import JSON, annuler un import.
       if(_voulu&&_sauvRefusEpisode&&!/^(Effacer les dossiers clients$|Import JSON$|Annuler l'import )/.test(_voulu))_voulu=null;
       // [SAUV-2] G4 \u2014 l'effacement demande TOUJOURS la copie de l'ancien fichier (opts.copie), quelle que soit la taille.
-      var res=await window.electronAPI.saveJSON(JSON.stringify(payload,null,2),_voulu?(_voulu==='Effacer les dossiers clients'?{voulu:_voulu,copie:true}:{voulu:_voulu}):undefined);
-      if(res.ok){_sauvRefusFin();showSaveStatus("\u2705 Sauvegard\u00e9 automatiquement \u00e0 "+res.time);if(res.copie)toast("Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde");} // [SAUV-2] G3 : copie d'avant annoncée (où la retrouver), jamais alert()
+      // [SAUV-3] S1 — tant que cette copie n'est pas faite, l'effacement reste en attente (writeAutoSave.effacerDu) :
+      // chaque écriture suivante redemande la copie, et rien n'est écrit sans elle. (Propriété de la fonction : les
+      // essais qui extraient writeAutoSave seule la trouvent.)
+      if(_voulu==='Effacer les dossiers clients')writeAutoSave.effacerDu=true;
+      var res=await window.electronAPI.saveJSON(JSON.stringify(payload,null,2),writeAutoSave.effacerDu?{voulu:'Effacer les dossiers clients',copie:true}:(_voulu?{voulu:_voulu}:undefined));
+      if(res.ok){writeAutoSave.effacerDu=false;writeAutoSave.copieKoDit=false;_sauvRefusFin();showSaveStatus("✅ Sauvegardé automatiquement à "+res.time);if(res.copie)toast("Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)",{jalon:true});} // [SAUV-2] G3 [SAUV-3] S3 : copie d'avant annoncée (où la retrouver), toast long, jamais alert()
+      else if(res.copieKo){ // [SAUV-3] S1 — l'utilisateur voit pourquoi : toast long une fois par attente, la ligne d'état le redit à chaque essai
+        showSaveStatus("⚠ Effacement pas encore écrit dans ton fichier : la copie de ton fichier d’avant n’a pas pu être faite — nouvel essai à la prochaine sauvegarde");
+        if(!writeAutoSave.copieKoDit){writeAutoSave.copieKoDit=true;toast("⚠ Effacement pas encore écrit dans ton fichier de sauvegarde : la copie de ton fichier d’avant n’a pas pu être faite (disque plein ou dossier inaccessible ?). Ton fichier est gardé tel quel ; nouvel essai à la prochaine sauvegarde.",{jalon:true});}
+      }
       else if(res.chute||/^Sauvegarde refus/.test(res.error||'')){_sauvRefus();showSaveStatus("\u26a0 Sauvegarde arr\u00eat\u00e9e \u2014 voir le bandeau en haut");}
       else showSaveStatus("\u26a0 Erreur sauvegarde : "+res.error);
     }catch(e){showSaveStatus("\u26a0 Erreur sauvegarde : "+e.message);}
@@ -4519,11 +4527,11 @@ function _sauvRefusTexte(){
   // revient par là. Cas le plus probable : l'autre poste a retiré des fiches (restauration, import annulé), reçues ici.
   if(typeof _syncOn==="function"&&_syncOn())
     return "⚠ Sauvegarde arrêtée : ton fichier de sauvegarde est intact, mais l’app a maintenant beaucoup moins de données que lui — des fiches ont sans doute été retirées sur l’autre poste (restauration, import annulé). "
-      +"Pas voulu ? Sur l’autre poste, fais Ctrl+Z : les fiches reviennent ici aussi et la sauvegarde reprend. "
-      +"C’est voulu ? Ouvre le dossier et renomme le fichier CRM-Pro-autosauve.json : la sauvegarde reprend, et il te reste comme copie.";
+      +"Pas voulu ? Ne touche pas au fichier. Sur l’autre poste, Ctrl+Z défait le dernier geste : si c’était celui-là, les fiches reviennent ici aussi et la sauvegarde reprend ; sinon, là-bas : Paramètres → Sauvegarde → Restaurer une sauvegarde. " // [SAUV-3] S4 : sans promesse à vide
+      +"C’est voulu ? Ouvre le dossier et renomme le fichier CRM-Pro-autosauve.json (par exemple en ancien-CRM-Pro-autosauve.json) : la sauvegarde reprend, et il te reste comme copie."; // [SAUV-3] S5
   return "⚠ Sauvegarde arrêtée : ton fichier de sauvegarde est intact, mais l’app a maintenant beaucoup moins de données que lui. "
     +"Rien effacé ? Ferme et rouvre l’app : tes fiches reviennent du fichier (les nouvelles restent, les modifications faites depuis "+(h?h:"la dernière sauvegarde")+" sont perdues). "
-    +"C’est voulu ? Ouvre le dossier et renomme le fichier CRM-Pro-autosauve.json : la sauvegarde reprend, et il te reste comme copie.";
+    +"C’est voulu ? Ouvre le dossier et renomme le fichier CRM-Pro-autosauve.json (par exemple en ancien-CRM-Pro-autosauve.json) : la sauvegarde reprend, et il te reste comme copie."; // [SAUV-3] S5
 }
 function _sauvRefus(){
   if(_sauvRefusEpisode)return;_sauvRefusEpisode=true;
@@ -7105,7 +7113,7 @@ var TUTORIELS=[
     +'<li>\u26a0\ufe0f \u00c0 ne pas confondre avec <strong>Importer des contacts\u2026</strong>, plus bas dans la m\u00eame page : celui-l\u00e0 <strong>AJOUTE</strong> les contacts d\u2019un autre logiciel (.xlsx, .xls, .csv) sans rien effacer. Voir le tuto \u00ab Importer tes contacts depuis un autre logiciel \u00bb.</li>'
     +'</ul>'
     +'<h2>Restaurer une sauvegarde</h2>'
-    +'<p>Dans <strong>Param\u00e8tres \u2192 Sauvegarde</strong>, le bouton <strong>\u21bb Restaurer une sauvegarde\u2026</strong> liste les copies automatiques faites pour toi : les <strong>quotidiennes</strong> (une par jour, en d\u00e9but de journ\u00e9e) et celles cr\u00e9\u00e9es <strong>juste avant un import</strong> ou une restauration. Chaque copie est \u00e9tiquet\u00e9e (<strong>Quotidien</strong> / <strong>Avant import</strong>), dat\u00e9e et tri\u00e9e de la plus r\u00e9cente \u00e0 la plus ancienne. Choisis-en une et confirme : tes donn\u00e9es reviennent \u00e0 cet \u00e9tat. Une copie de s\u00e9curit\u00e9 est encore prise juste avant, et <span class="aide-kbd">Ctrl</span>+<span class="aide-kbd">Z</span> reste possible \u2014 c\u2019est ton filet de s\u00e9curit\u00e9.</p>'
+    +'<p>Dans <strong>Param\u00e8tres \u2192 Sauvegarde</strong>, le bouton <strong>\u21bb Restaurer une sauvegarde\u2026</strong> liste les copies automatiques faites pour toi : les <strong>quotidiennes</strong> (une par jour, en d\u00e9but de journ\u00e9e) et celles cr\u00e9\u00e9es <strong>juste avant un import</strong>, une restauration ou un effacement. Chaque copie est \u00e9tiquet\u00e9e (<strong>Quotidien</strong> / <strong>Avant import</strong>), dat\u00e9e et tri\u00e9e de la plus r\u00e9cente \u00e0 la plus ancienne. Choisis-en une et confirme : tes donn\u00e9es reviennent \u00e0 cet \u00e9tat. Une copie de s\u00e9curit\u00e9 est encore prise juste avant, et <span class="aide-kbd">Ctrl</span>+<span class="aide-kbd">Z</span> reste possible \u2014 c\u2019est ton filet de s\u00e9curit\u00e9.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\u2705</span><div>Bonne habitude : un export manuel de temps en temps, gard\u00e9 dans un endroit diff\u00e9rent de ta sauvegarde auto. Double protection.</div></div>'},
   {sec:'Syst\u00e8me', num:34, titre:'Synchronisation entre postes (2e ordi, adjointe) \u2014 b\u00eata', html:
     '<p>La <strong>synchronisation entre postes</strong> permet de travailler dans les <strong>m\u00eames donn\u00e9es</strong> depuis plusieurs ordinateurs \u2014 sans serveur : tout passe par votre dossier de sauvegarde partag\u00e9 (OneDrive ou Dropbox). Deux cas d\u2019usage : <strong>toi-m\u00eame sur un 2e poste</strong> (bureau + portable), ou <strong>ton adjoint(e)</strong> sur son propre poste.</p>'
@@ -14467,7 +14475,7 @@ async function _applyRestorePayload(payload){
   _migrerConditions(); // [COND-4] une sauvegarde d'avant rapporte les conditions sur l'inscription : la migration rejoue avant sdb()
   _migrerCentrisV();
   sdb();sthr();fullRender();_cond4MenageBientot();
-  if(migrNotes&&migrNotes.length>0){console.log("[import]",migrNotes);alert("Données importées !\n\nMigration automatique :\n• "+migrNotes.join("\n• "));}else{toast("✓ Données importées !"+(_restCopie?" · Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde":""));}
+  if(migrNotes&&migrNotes.length>0){console.log("[import]",migrNotes);alert("Données importées !\n\nMigration automatique :\n• "+migrNotes.join("\n• ")+(_restCopie?"\n\nCopie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)":""));}else{toast("✓ Données importées !"+(_restCopie?" · Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)":""),{jalon:true});} // [SAUV-3] S3 : copie annoncée aussi avec les notes de migration ; toast long
   return true;
 }
 function importData(input){
@@ -15150,12 +15158,13 @@ async function _impEcrire(){
     var ignorees=_imp.entetes.filter(function(h,i){return !_imp.roles[i];});
     var sautees=plan.sautees;
     // ── 2. Filet, identique à celui de la restauration ──
+    var _impCopie=false;
     if(window.electronAPI&&window.electronAPI.backupNow){
       try{
         await writeAutoSave();
         var bk=await window.electronAPI.backupNow();
         if(!bk||!bk.ok)toast("⚠ Copie de sécurité non créée — import poursuivi (Ctrl+Z reste possible)");
-        else toast("Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde"); // [SAUV-2] G3
+        else _impCopie=true; // [SAUV-2] G3 [SAUV-3] S3 : annoncée après l'écriture (voir plus bas)
       }catch(be){toast("⚠ Copie de sécurité échouée — import poursuivi (Ctrl+Z reste possible)");}
     }
     // ── 3. Écriture ──
@@ -15169,6 +15178,7 @@ async function _impEcrire(){
       modeDup:_imp.doublons||'ignorer',
       colonnesRecopiees:(_imp.copierIgnorees!==false)?_impColonnesIgnorees().length:0};
     _impGo(5);
+    if(_impCopie)toast("Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)",{jalon:true}); // [SAUV-3] S3
   }catch(e){
     alert("Import interrompu : "+e.message+"\n\nAucune fiche n'a été créée.");
     if(btn){btn.disabled=false;btn.innerHTML=libelle;}
@@ -15311,7 +15321,7 @@ async function doRestore(fileName){
     if(!res||!res.ok){alert('Restauration impossible : '+((res&&res.error)||'lecture échouée'));return;}
     var payload=JSON.parse(res.data);
     var applied=await _applyRestorePayload(payload);
-    if(applied){toast('✓ Sauvegarde restaurée'+(_restCopie?' · Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde':''));openRestoreList();} // [SAUV-2] G3
+    if(applied){toast('✓ Sauvegarde restaurée'+(_restCopie?' · Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)':''),{jalon:true});openRestoreList();} // [SAUV-2] G3 [SAUV-3] S3 : toast long
   }catch(e){alert('Erreur : '+e.message);}
 }
 function resetAllData(){

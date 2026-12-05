@@ -195,8 +195,11 @@ ipcMain.handle('backup-now', async () => {
     if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const d = new Date();
     const p2 = (n) => (n < 10 ? '0' : '') + n;
-    const stamp = d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes());
-    const name = 'CRM-Pro-avant-import-' + stamp + '.json';
+    // [SAUV-3] S2 — nommée à la seconde (même forme que _copieAvantGeste) ; un nom déjà pris n'est jamais réécrit :
+    // suffixe -2, -3… (deux restaurations dans la même seconde gardent chacune leur copie).
+    const base = 'CRM-Pro-avant-import-' + d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '-' + p2(d.getSeconds());
+    let name = base + '.json';
+    for (let i = 2; fs.existsSync(path.join(BACKUP_DIR, name)); i++) name = base + '-' + i + '.json';
     fs.copyFileSync(AUTOSAVE_PATH, path.join(BACKUP_DIR, name));
     try { fs.utimesSync(path.join(BACKUP_DIR, name), d, d); } catch (x) {} // [SAUV-2] G5 — datée de maintenant
     // [SAUV-2] G4 — cette copie EST la copie d'avant de la restauration / de l'Import JSON : l'écriture qui suit
@@ -241,7 +244,9 @@ function _copieAvantGeste() {
     if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const d = new Date();
     const p2 = (n) => (n < 10 ? '0' : '') + n;
-    const name = 'CRM-Pro-avant-import-' + d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '-' + p2(d.getSeconds()) + '.json';
+    const base = 'CRM-Pro-avant-import-' + d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '-' + p2(d.getSeconds());
+    let name = base + '.json';
+    for (let i = 2; fs.existsSync(path.join(BACKUP_DIR, name)); i++) name = base + '-' + i + '.json'; // [SAUV-3] S2 — jamais un nom déjà pris
     fs.copyFileSync(AUTOSAVE_PATH, path.join(BACKUP_DIR, name));
     try { fs.utimesSync(path.join(BACKUP_DIR, name), d, d); } catch (x) {}
     _copieAvantGeste.derniere = { emp: emp, name: name };
@@ -273,7 +278,12 @@ ipcMain.handle('save-json', async (event, jsonString, opts) => {
           const newLen = _octetsSansExemples(jsonString);
           if (oldLen > 2000 && newLen < oldLen * 0.5) {
             const voulu = !!(opts && typeof opts.voulu === 'string' && opts.voulu);
-            if (!voulu || !(copieGeste = _copieAvantGeste())) return { ok: false, chute: true, error: _MSG_CHUTE(oldLen, newLen) };
+            if (!voulu || !(copieGeste = _copieAvantGeste())) {
+              // [SAUV-3] S1 — « Effacer » (opts.copie) dont la copie d'avant échoue : refus propre à ce cas (la page garde
+              // l'effacement en attente et réessaie la copie à l'écriture suivante). Les autres gestes : comme avant.
+              if (voulu && opts.copie === true) return { ok: false, copieKo: true, error: 'copie de l\'ancien fichier impossible — rien n\'a été écrit, le fichier est gardé tel quel' };
+              return { ok: false, chute: true, error: _MSG_CHUTE(oldLen, newLen) };
+            }
           }
         }
       }
@@ -283,7 +293,7 @@ ipcMain.handle('save-json', async (event, jsonString, opts) => {
     // TOUJOURS faite avant d'écrire, que la garde ait joué ou non, quelle que soit la taille. Copie impossible : rien
     // n'est écrit (la fenêtre d'effacement promet cette copie ; le fichier reste tel quel).
     if (opts && opts.copie === true && !copieGeste && fs.existsSync(AUTOSAVE_PATH)) {
-      if (!(copieGeste = _copieAvantGeste())) return { ok: false, error: 'copie de l\'ancien fichier impossible — rien n\'a été écrit, le fichier est gardé tel quel' };
+      if (!(copieGeste = _copieAvantGeste())) return { ok: false, copieKo: true, error: 'copie de l\'ancien fichier impossible — rien n\'a été écrit, le fichier est gardé tel quel' }; // [SAUV-3] S1 : copieKo
     }
 
     const tmpPath = AUTOSAVE_PATH + '.tmp';
