@@ -3289,7 +3289,7 @@ function _mixteFiltre(ops,state){
       if(k==='statutPa')stat[key]=o.d[k];
       d[k]=o.d[k];n++;
     }
-    if(ref.length)renvoi.push({c:o.c,id:o.id,k:ref});
+    if(ref.length)renvoi.push({c:o.c,id:o.id,k:ref,t:o.ts,dv:o.dev}); // [RENV-1] avec la date de la ligne refusée
     if(!n)return;
     var c={};for(var kk in o)c[kk]=o[kk];c.d=d;out.push(c);
   });
@@ -3318,6 +3318,7 @@ function _syncOnLocalChange(){
   if(!_syncShadow)_syncShadow=_syncSnapshotDb();
   var cur=_syncSnapshotDb();
   var ops=_syncDiffOps(_syncShadow,cur,_syncDeviceId(),_syncMeta,_syncClock);
+  ops=_renvoiDater('S',ops,_syncMeta); // [RENV-1] un renvoi part à la date de la ligne refusée + 0,5 ms
   _syncShadow=cur;
   if(ops.length){_syncQueueOps(ops);_syncSaveState();}
 }
@@ -3376,6 +3377,7 @@ async function _syncPull(){
       // et le journal (chemin normal) : elle efface aussi les copies déjà reçues par les autres postes.
       try{if(localStorage.getItem('crmpro-seed-ex'))await _exemplesAuDossier(allOps.filter(function(o){return o.op==='up'&&EX_VUES.indexOf(o.c)>=0;}).map(function(o){return String(o.id);}));}catch(e){}
     }
+    if(_mrv.length&&_syncShadow)_mrv=_renvoiTrier('S',_mrv,_syncMeta,_syncShadow); // [RENV-1] ne renvoie que ce que la ligne refusée battrait, à sa date
     if(_mrv.length&&_syncShadow&&_collabRenvoiOmbre(_syncShadow,_mrv))_syncOnLocalChange(); // [MIXTE-1] M2 : ma valeur repart vers le vieux poste
     _syncSaveState();
     _syncSetStatus('ok','À jour · '+new Date().toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'}));
@@ -3736,7 +3738,7 @@ function _collabRelaisFiltre(ops,auteurs,attente,arrivees){
       if(!o.mv&&k==='statutPa'&&o.d[k]===''&&r&&r.statutPa){ref.push(k);continue;} // [MIXTE-1] M4 : un collègue à jour qui vide le statut l'obtient
       d[k]=o.d[k];n++;
     }
-    if(rv&&ref.length)renvoi.push({c:o.c,id:o.id,k:ref}); // [COND-13] N2 : ma valeur lui sera renvoyée
+    if(rv&&ref.length)renvoi.push({c:o.c,id:o.id,k:ref,t:o.ts,dv:o.dev}); // [COND-13] N2 : ma valeur lui sera renvoyée ; [RENV-1] avec la date de la ligne refusée
     if(!n)return null;
     var c={};for(var kk in o)c[kk]=o[kk];c.d=d;return c;
   };
@@ -3793,6 +3795,52 @@ function _collabRenvoiOmbre(shadow,renvoi){
     (shadow[x.c]||[]).forEach(function(r){if(r&&r.id===x.id)x.k.forEach(function(k){if(k in r){delete r[k];n++;}});});
   });
   return n;
+}
+// [RENV-1] Le renvoi ne bat que la ligne refusée. Chaque champ refusé porte la date de sa ligne (t = ts, dv = poste :
+// _mixteFiltre, _collabRelaisFiltre). _renvoiTrier, juste avant _collabRenvoiOmbre : un champ dont ma version bat déjà la
+// ligne refusée (geste plus récent reçu dans le même tirage, relecture d'un journal déjà renvoyé) n'est pas renvoyé ; pour
+// les autres, la date du renvoi est notée : celle de la ligne refusée + 0,5 ms. _renvoiDater, juste après le _syncDiffOps
+// de l'émission qui suit : ces champs partent dans leur propre ligne à cette date (pas maintenant), et ma version prend la
+// même date. Un geste voulu fait après la ligne refusée gagne donc partout, quel que soit l'ordre d'arrivée.
+// portee = 'S' (travail à deux) ou l'identifiant du canal. Mémoire seulement : l'émission suit le tirage.
+var _renvoiAttente={};
+function _renvoiTrier(portee,renvoi,meta,shadow){
+  var out=[];
+  (renvoi||[]).forEach(function(x){
+    var r=null;((shadow&&shadow[x.c])||[]).some(function(s){if(s&&s.id===x.id){r=s;return true;}return false;});
+    var fts=(((meta&&meta.fts)||{})[x.c]||{})[x.id]||{},ks=[],date=typeof x.t==='number';
+    x.k.forEach(function(k){
+      var v=fts[k];
+      if(date&&v&&(v.t>x.t||(v.t===x.t&&v.d>=x.dv)))return; // ma version gagne déjà contre la ligne refusée : rien à renvoyer
+      ks.push(k);
+      if(date&&r&&(k in r)){var a=portee+'|'+x.c+'|'+x.id+'|'+k,t=x.t+0.5;if(!(_renvoiAttente[a]>=t))_renvoiAttente[a]=t;}
+    });
+    if(ks.length)out.push({c:x.c,id:x.id,k:ks,t:x.t,dv:x.dv});
+  });
+  return out;
+}
+function _renvoiDater(portee,ops,meta){
+  var pre=portee+'|',a,vu=false;
+  for(a in _renvoiAttente){if(a.indexOf(pre)===0){vu=true;break;}}
+  if(!vu)return ops;
+  var out=[];
+  (ops||[]).forEach(function(o){
+    if(!o||o.op!=='up'||!o.d||o.d.id){out.push(o);return;} // fiche neuve (d complet) : jamais un renvoi
+    var g={},k,reste=false;
+    for(k in o.d){if(!o.d.hasOwnProperty(k))continue;var t=_renvoiAttente[pre+o.c+'|'+o.id+'|'+k];if(t)(g[t]=g[t]||{})[k]=o.d[k];else if(k!=='_ownerDev')reste=true;}
+    var dates=Object.keys(g);
+    if(!dates.length){out.push(o);return;}
+    dates.forEach(function(t){
+      var c={},kk,f=_syncMetaFts(meta,o.c,o.id);
+      for(kk in o)c[kk]=o[kk];
+      c.ts=+t;c.d=g[t];if('_ownerDev' in o.d)c.d._ownerDev=o.d._ownerDev; // [COND-11] la ligne garde la signature du dossier
+      for(kk in g[t]){f[kk]={t:+t,d:o.dev};delete o.d[kk];}
+      out.push(c);
+    });
+    if(reste)out.push(o);
+  });
+  for(a in _renvoiAttente){if(a.indexOf(pre)===0)delete _renvoiAttente[a];}
+  return out;
 }
 // [COND-10] Une fiche REÇUE n'entre jamais dans l'ombre d'un canal par une émission. Quand elle entre dans la vue de
 // retour (mise à jour vers 0.3.56, premier dossier reçu d'un propriétaire, relais à trois, canal reconnecté), elle
@@ -4069,6 +4117,7 @@ function _collabOnChange(){
     _collabSigne(ops,st.shadow,cur); // [COND-11] chaque ligne d'un de mes dossiers porte le nom de ce poste
     ops.forEach(function(o){if(_mixteVieux[ch.id+'|'+o.c+'|'+o.id])o.mv=0;}); // [MIXTE-1] écart d'avant la mise à jour
     for(var _vk in _mixteVieux){if(_vk.indexOf(ch.id+'|')===0)delete _mixteVieux[_vk];} // [MIXTE-1] une seule émission : sans écart, rien ne reste en mémoire
+    ops=_renvoiDater(ch.id,ops,st.meta); // [RENV-1] un renvoi part à la date de la ligne refusée + 0,5 ms
     st.shadow=cur;
     if(ops.length){_collabQueue(ch,ops);_collabSaveState(ch.id);}
   });
@@ -4126,6 +4175,7 @@ async function _collabPull(){
           if(touched)anyTouched=true;
         }
       }
+      if(_rv.length)_rv=_renvoiTrier(ch.id,_rv,st.meta,st.shadow); // [RENV-1] ne renvoie que ce que la ligne refusée battrait, à sa date
       if(_rv.length&&_collabRenvoiOmbre(st.shadow,_rv))renvoiNeuf=true; // [COND-13] l'émission qui suit republie ma valeur
       // [COND-9] apprendre le canal d'origine des fiches de ce dossier. [COND-10] La fiche reçue qui entre alors dans
       // ma vue entre dans l'ombre telle quelle (_collabGraineRecus) : rien ne repart que je n'aie changé.

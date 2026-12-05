@@ -1265,14 +1265,15 @@ const _essaiTardif = (() => {
     '_syncQueueOps', '_syncFlushQueue', '_syncOnLocalChange', '_syncUtf8Len', '_syncMaybeCompact', '_collabRenvoiOmbre'];
   const C_NOMS = ['_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre', '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase',
     '_collabGraineRecus', '_collabRecusSet', '_collabSigne', '_collabOmbreMienne', '_collabAnnulSuit', '_collabMesPostes', '_collabAttentePrendre', '_collabQueue', '_collabFlush'];
-  const OPT = ['_mixteMarque', '_mixteFiltre'];
+  const OPT = ['_mixteMarque', '_mixteFiltre', '_renvoiTrier', '_renvoiDater']; // [RENV-1] _syncOnLocalChange appelle _renvoiDater
   const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES='];
-  const OPTV = ['var MIXTE_MARQUE=', 'var MIXTE_INCONNUS=', 'var MIXTE_STATUTS=', 'var _mixteVieux='];
+  const OPTV = ['var MIXTE_MARQUE=', 'var MIXTE_INCONNUS=', 'var MIXTE_STATUTS=', 'var _mixteVieux=', 'var _renvoiAttente='];
   const tous = S_NOMS.concat(C_NOMS), morceaux = tous.map(fnB), vars = VARS.map(ligne), pull = fnB('_syncPull'), cpull = fnB('_collabPull'), save = fnB('saveEntry');
   const manque = tous.filter((n, k) => !morceaux[k]);
   if (manque.length || vars.some((m) => !m) || !pull || !cpull || !save) { fail(L + 'fonctions introuvables : ' + (manque.join(', ') || 'constantes, _syncPull, _collabPull ou saveEntry') + ' — [MIXTE-1]'); return; }
   const optN = OPT.filter((n) => fnB(n)), optV = OPTV.map(ligne).filter(Boolean);
   const pullFiltre = /allOps=_mixteFiltre\(allOps,db\)/.test(pull), pullRenvoi = /_collabRenvoiOmbre\(_syncShadow,_mrv\)\)_syncOnLocalChange\(\)/.test(pull);
+  const pullTrier = /_mrv=_renvoiTrier\('S',_mrv,_syncMeta,_syncShadow\)/.test(pull), cpullTrier = /_rv=_renvoiTrier\(ch\.id,_rv,st\.meta,st\.shadow\)/.test(cpull); // [RENV-1]
   const synchro = (t) => t.replace(/^async function/, 'function').replace(/await /g, '');
   const code = morceaux.map((m, k) => (tous[k] === '_syncMaybeCompact' ? synchro(m) : m)).concat(optN.map(fnB), vars, optV).join('\n');
   const noms = tous.concat(optN);
@@ -1297,9 +1298,10 @@ const _essaiTardif = (() => {
   const prendre = (P, q) => { const t = P.ecrit[q].slice(); P.ecrit[q] = []; return lignes(t); };
   // _syncPull, après lecture des journaux : filtre des lignes sans marque, application, ombre, renvoi
   const recoit = (P, ops) => {
-    let a = clone(ops); if (pullFiltre) a = P._mixteFiltre(a, P.db); const mrv = (a && a.renvoi) || [];
+    let a = clone(ops); if (pullFiltre) a = P._mixteFiltre(a, P.db); let mrv = (a && a.renvoi) || [];
     const e = P.etat(); if (!e.shadow) P.ombre(P._syncSnapshotDb());
     if (a.length) { P._syncApplyOps(P.db, P.etat().meta, a, [], P.etat().clock); P.ombre(P._syncSnapshotDb()); }
+    if (mrv.length && pullTrier && P.etat().shadow) mrv = P._renvoiTrier('S', mrv, P.etat().meta, P.etat().shadow); // [RENV-1] comme _syncPull
     if (mrv.length && pullRenvoi && P._collabRenvoiOmbre(P.etat().shadow, mrv)) P._syncOnLocalChange();
   };
   const R = (P, c, id) => (P.db[c] || []).find((r) => r.id === id);
@@ -1363,9 +1365,9 @@ const _essaiTardif = (() => {
   try {
     const C5 = ['a', 'pa', 'v', 'ac', 'vc'], clock = { v: 20000 };
     const emettre = (P) => { const st = P.st, cur = P._collabView(P.ch); P._collabGraineRecus(st.shadow, cur, P._collabRecusSet(), null); P._collabOmbreMienne(st.shadow);
-      const ops = P._syncDiffOps(st.shadow, cur, P.dev, st.meta, clock, C5); P._collabSigne(ops, st.shadow, cur); st.shadow = cur; P._collabQueue({ id: P.ch }, ops); return prendre(P, 'K'); };
+      let ops = P._syncDiffOps(st.shadow, cur, P.dev, st.meta, clock, C5); P._collabSigne(ops, st.shadow, cur); if (P._renvoiDater) ops = P._renvoiDater(P.ch, ops, st.meta); st.shadow = cur; P._collabQueue({ id: P.ch }, ops); return prendre(P, 'K'); };
     const tirer = (P, ops, aut) => { const st = P.st; let o = P._collabRelaisFiltre(clone(ops), ops.map(() => aut), st.attente); const rv = o.renvoi || []; o = P._collabSansReperes(o);
-      const f = P._collabFilterIncoming(o, P.db, P.dev); if (f.length) { P._syncApplyOps(P.db, st.meta, f, null, clock); st.shadow = P._collabView(P.ch); } if (rv.length && P._collabRenvoiOmbre) P._collabRenvoiOmbre(st.shadow, rv); };
+      const f = P._collabFilterIncoming(o, P.db, P.dev); if (f.length) { P._syncApplyOps(P.db, st.meta, f, null, clock); st.shadow = P._collabView(P.ch); } let rv2 = rv; if (rv2.length && cpullTrier) rv2 = P._renvoiTrier(P.ch, rv2, st.meta, st.shadow); if (rv2.length && P._collabRenvoiOmbre) P._collabRenvoiOmbre(st.shadow, rv2); }; // [RENV-1] comme _collabPull
     const essai = (sansMarque) => {
       const A = poste('devA', ['chA']), B = poste('devB', ['chB'], { chA: 'chB' });
       A.db.v = [{ id: 'V1', prenom: 'Vendeur', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }];
@@ -1999,6 +2001,140 @@ const _essaiDiv3 = (async () => {
     if (bon.ko || !bon.suivante || bon.vis !== '[2,6]' || bon.cw !== null || bon.drapeau !== '1') ko('D2 l\'étape cp-al1b ne décale plus les colonnes masquées comme avant : ' + JSON.stringify(bon));
   } catch (e) { ko('D2 essai impossible : ' + e.message); }
   if (!k) ok('Données [DIV-3] : D1 exemple désigné par un intérêt (courtier) ou une référence hypothécaire (fiche d\'origine) gardé, au retrait comme à la fusion du fichier ; les autres partent ; D2 étape cp-al1b sûre devant une préférence illisible, les suivantes tournent (essais exécutés)');
+})();
+
+// ── 3zb. Le renvoi d'une valeur refusée ne l'emporte plus sur un geste voulu plus récent ([RENV-1] R4) ──
+// Une ligne sans marque (poste ou collègue encore en 0.3.55) efface VI ; je la refuse et je renvoie ma valeur. Entre-temps,
+// l'autre côté, mis à jour, décoche VI exprès (ligne marquée, plus récente) ; elle m'arrive après mon renvoi, ou dans le même
+// tirage. R1 : le geste voulu gagne partout, dans tous les ordres ; le renvoi bat toujours la ligne refusée (poste resté en
+// 0.3.55). R2 : ma version = celle que les autres appliquent ; au repos et à la relecture du journal, rien ne s'écrit.
+// Essais exécutés avec les vraies fonctions extraites : émission du travail à deux = vrai _syncOnLocalChange, émission du
+// canal = vrai _collabOnChange ; les tirages suivent _syncPull et _collabPull (filtre, application, ombre, renvoi), avec
+// l'appel _renvoiTrier quand la page le fait.
+(() => {
+  const L = 'Renvoi [RENV-1] : ';
+  const H = html.replace(/\r\n/g, '\n');
+  const fnB = (nom) => {
+    let i = H.indexOf('\nfunction ' + nom + '(');
+    if (i < 0) return null; i++;
+    let j = H.indexOf('{', i), d = 0;
+    for (; j < H.length; j++) { const c = H[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) break; } }
+    return H.slice(i, j + 1);
+  };
+  const asy = (n) => { const i = H.indexOf('\nasync function ' + n + '('); return i < 0 ? '' : H.slice(i, H.indexOf('\n}', i)); };
+  const ligne = (debut) => { const i = H.indexOf('\n' + debut); return i < 0 ? null : H.slice(i + 1, H.indexOf(';', i) + 1); };
+  const NOMS = ['_syncTick', '_syncMetaFts', '_syncDiffOps', '_syncApplyOps', '_syncOn', '_syncSnapshotDb', '_syncQueueOps', '_syncOnLocalChange', '_collabRenvoiOmbre',
+    '_mixteMarque', '_mixteFiltre', '_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre', '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase',
+    '_collabGraineRecus', '_collabRecusSet', '_collabSigne', '_collabOmbreMienne', '_collabMesPostes', '_collabStateFor', '_collabOnChange', '_collabQueue'];
+  const OPT = ['_renvoiTrier', '_renvoiDater'];
+  const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES=', 'var MIXTE_MARQUE=', 'var MIXTE_INCONNUS=', 'var MIXTE_STATUTS=', 'var _mixteVieux=', 'var _renvoiAttente='];
+  const manque = NOMS.filter((n) => !fnB(n));
+  if (manque.length) { fail(L + 'fonctions introuvables : ' + manque.join(', ')); return; }
+  const optN = OPT.filter((n) => fnB(n));
+  const code = NOMS.concat(optN).map(fnB).concat(VARS.map(ligne).filter(Boolean)).join('\n');
+  const pull = asy('_syncPull'), cpull = asy('_collabPull');
+  const pullTrier = /_mrv=_renvoiTrier\('S',_mrv,_syncMeta,_syncShadow\)/.test(pull), cpullTrier = /_rv=_renvoiTrier\(ch\.id,_rv,st\.meta,st\.shadow\)/.test(cpull);
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const lignes = (arr) => { const o = []; arr.forEach((t) => t.split('\n').forEach((l) => { l = l.trim(); if (l) o.push(JSON.parse(l)); })); return o; };
+  const poste = (dev, chans, alias) => {
+    const db = { collabChannels: chans.map((id) => ({ id })) }, ecrit = { S: [], K: [] };
+    const ls = { getItem: (k) => (k === 'crmpro-sync-on' ? '1' : null), setItem: () => {} };
+    const win = { electronAPI: { syncAppend: () => {}, collabAppend: () => ({ then() {} }) } };
+    const pre = 'var db=ctx.db;var _syncShadow=null,_syncClock={v:0},_syncMeta={tomb:{},fts:{}},_syncApplyingRemote=false,_syncWriteQueue="",_collabQueues={},_collabState={},UNDO=[];\n' +
+      'function _syncFlushQueue(){ctx.ecrit.S.push(_syncWriteQueue);_syncWriteQueue="";}\nfunction _collabFlush(ch){ctx.ecrit.K.push(_collabQueues[ch.id]||"");_collabQueues[ch.id]="";}\n' +
+      'function _syncSaveState(){}\nfunction _collabSaveState(){}\nfunction _collabNormPromesses(){return 0;}\nfunction _collabPaths(){var o={};(db.collabChannels||[]).forEach(function(c){o[c.id]="K";});return o;}\n' +
+      'function _collabConfigured(){var p=_collabPaths();return (db.collabChannels||[]).filter(function(c){return !!p[c.id];});}\nfunction sdb(){}\n';
+    const f = new Function('ctx', 'console', 'window', 'localStorage', '_syncDeviceId', '_collabAliasLire', '_courtierById', '_notaireById', '_courtierFullName', '_notaireFullName',
+      pre + code + '\nSYNC_COLLS.forEach(function(c){db[c]=db[c]||[];});\nreturn {' + NOMS.concat(optN).map((n) => n + ':' + n).join(',') +
+      ',etat:function(){return {shadow:_syncShadow,meta:_syncMeta,clock:_syncClock};},ombre:function(s){_syncShadow=s;}};');
+    const P = f({ db, ecrit }, { log() {}, warn() {} }, win, ls, () => dev, () => ({ map: alias || {}, vus: {} }), () => null, () => null, () => '', () => '');
+    return Object.assign(P, { db, dev, ecrit, ch: chans[0] });
+  };
+  const prendre = (P, q) => { const t = P.ecrit[q].slice(); P.ecrit[q] = []; return lignes(t); };
+  const R = (P, c, id) => (P.db[c] || []).find((r) => r.id === id);
+  const vi = (P) => { const r = R(P, 'pa', 'P1'); return !r ? 'absente' : ('viFait' in r ? String(r.viFait) : 'effacé'); };
+  const T = Date.now() - 600000; // la ligne refusée et le geste datent d'il y a 10 minutes ; le renvoi part maintenant
+  const ver = (m) => { const x = ((m.fts.pa || {}).P1 || {}).viFait; return x ? (x.t - T) + '/' + x.d : '-'; };
+  let k = 0; const ko = (m) => { fail(L + m); k++; };
+  // ── travail à deux : _syncPull après lecture
+  const recoit = (P, ops, vieux) => {
+    let a = clone(ops); let mrv = [];
+    if (!vieux) { a = P._mixteFiltre(a, P.db); mrv = a.renvoi || []; }
+    if (!P.etat().shadow) P.ombre(P._syncSnapshotDb());
+    if (a.length) { P._syncApplyOps(P.db, P.etat().meta, a, [], P.etat().clock); P.ombre(P._syncSnapshotDb()); }
+    if (mrv.length && P.etat().shadow && pullTrier) mrv = P._renvoiTrier('S', mrv, P.etat().meta, P.etat().shadow);
+    if (mrv.length && P.etat().shadow && P._collabRenvoiOmbre(P.etat().shadow, mrv)) P._syncOnLocalChange();
+  };
+  const deux = (ordre) => {
+    const A = poste('devA', []), B = poste('devB', []), A3 = poste('devA3', []);
+    const cree = { ts: T, dev: 'devA', op: 'up', c: 'pa', id: 'P1', d: { id: 'P1', statutPa: 'CP', viFait: true, notes: 'n' }, mv: 1 };
+    [A, B, A3].forEach((P) => { P._syncApplyOps(P.db, P.etat().meta, [clone(cree)], [], P.etat().clock); P.ombre(P._syncSnapshotDb()); });
+    // B en 0.3.55 : son formulaire efface VI (ligne sans marque)
+    const L1 = { ts: T + 1000, dev: 'devB', op: 'up', c: 'pa', id: 'P1', d: { viFait: '__DEL__', notes: 'note de B' } };
+    B._syncApplyOps(B.db, B.etat().meta, [clone(L1)], [], B.etat().clock); B.ombre(B._syncSnapshotDb());
+    if (ordre === 'vieux') { // B reste en 0.3.55 : le renvoi bat toujours la ligne refusée
+      recoit(A, [L1]); const RS = prendre(A, 'S'); recoit(B, clone(RS).map((o) => { delete o.mv; return o; }), true); recoit(A3, [L1]); recoit(A3, RS);
+      return [vi(A), vi(B), vi(A3)].join('/');
+    }
+    // B se met à jour et décoche VI exprès (ligne marquée, plus récente que la ligne refusée)
+    const L2 = { ts: T + 2000, dev: 'devB', op: 'up', c: 'pa', id: 'P1', d: { viFait: false }, mv: 1 };
+    B._syncApplyOps(B.db, B.etat().meta, [clone(L2)], [], B.etat().clock); B.ombre(B._syncSnapshotDb());
+    let RS = [], vA = null;
+    const renvoi = () => { RS = prendre(A, 'S'); vA = RS.length ? ver(A.etat().meta) : null; }; // R2 : ma version juste après le renvoi
+    if (ordre === 'renvoi, puis le geste') { recoit(A, [L1]); renvoi(); recoit(B, RS); recoit(A, [L2]); }
+    else if (ordre === 'le geste avant que B ait le renvoi') { recoit(A, [L1]); renvoi(); recoit(A, [L2]); recoit(B, RS); }
+    else { recoit(A, [L1, L2]); renvoi(); recoit(B, RS); }
+    const ecritA = prendre(A, 'S').length;
+    recoit(A3, [L1]); recoit(A3, RS); recoit(A3, [L2]); const R3 = prendre(A3, 'S'); recoit(A, R3); recoit(B, R3);
+    const plus = [A, B, A3].map((P) => { recoit(P, P === A3 ? [L1] : [L1, L2]); P._syncOnLocalChange(); return prendre(P, 'S').length; }).reduce((x, y) => x + y, 0); // relecture du journal, puis repos
+    const vs = [ver(A.etat().meta), ver(B.etat().meta), ver(A3.etat().meta)];
+    return [vi(A), vi(B), vi(A3)].join('/') + ' ; versions ' + (vs.every((v) => v === vs[0]) ? 'pareilles' : 'DIFFÉRENTES ' + vs.join(' | ')) +
+      ' ; renvoi de A ' + (RS.length ? (RS.every((o) => o.ts < L2.ts && o.ts > L1.ts) ? 'entre la ligne refusée et le geste' : 'APRÈS LE GESTE') + (vA === (RS[0].ts - T) + '/devA' ? ', ma version = sa date' : ', MA VERSION ' + vA) : 'aucun') +
+      ' ; écrit ensuite ' + (ecritA + plus);
+  };
+  try {
+    const att = 'false/false/false ; versions pareilles ; renvoi de A entre la ligne refusée et le geste, ma version = sa date ; écrit ensuite 0';
+    ['renvoi, puis le geste', 'le geste avant que B ait le renvoi'].forEach((o) => { const r = deux(o); if (r !== att) ko('travail à deux, ' + o + ' : ' + r + ' (attendu ' + att + ' : VI chez A / B / A3)'); });
+    const m = deux('même tirage'), attM = 'false/false/false ; versions pareilles ; renvoi de A aucun ; écrit ensuite 0';
+    if (m !== attM) ko('travail à deux, la ligne refusée et le geste dans le même tirage : ' + m + ' (attendu ' + attM + ')');
+    const v = deux('vieux');
+    if (v !== 'true/true/true') ko('travail à deux, mon poste resté en 0.3.55 : VI ' + v + ' (attendu true/true/true : le renvoi bat la ligne refusée)');
+  } catch (e) { ko('travail à deux : essai impossible : ' + e.message); }
+  // ── canal : A propriétaire du dossier, B collègue (0.3.55, puis à jour)
+  const canal = (ordre) => {
+    const A = poste('devA', ['chA']), B = poste('devB', ['chB'], { chA: 'chB' });
+    const emettre = (P) => { P._collabOnChange(); return prendre(P, 'K'); };
+    const tirer = (P, ops, aut) => { const st = P._collabStateFor(P.ch); let o = P._collabRelaisFiltre(clone(ops), ops.map(() => aut), st.attente); let rv = o.renvoi || []; o = P._collabSansReperes(o);
+      const f = P._collabFilterIncoming(o, P.db, P.dev); if (f.length) { P._syncApplyOps(P.db, st.meta, f, null, P.etat().clock); st.shadow = P._collabView(P.ch); }
+      if (rv.length && cpullTrier) rv = P._renvoiTrier(P.ch, rv, st.meta, st.shadow);
+      if (rv.length && P._collabRenvoiOmbre(st.shadow, rv)) return emettre(P); return []; };
+    A.db.v = [{ id: 'V1', prenom: 'Vendeur', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }];
+    A.db.pa = [{ id: 'P1', propertyId: 'V1', statutPa: 'CP', viFait: true, notes: 'n', _collab: { ch: 'chA', pct: 0, auto: true }, _ownerDev: 'devA' }];
+    const e0 = emettre(A); e0.forEach((o) => { o.ts = T + (o.c === 'v' ? 0 : 1); });
+    const fa = A._collabStateFor('chA').meta.fts; Object.keys(fa).forEach((c) => Object.keys(fa[c]).forEach((id) => Object.keys(fa[c][id]).forEach((x) => { fa[c][id][x].t = T + (c === 'v' ? 0 : 1); })));
+    tirer(B, e0, 'devA'); emettre(B);
+    const bst = B._collabStateFor(B.ch);
+    const L1 = { ts: T + 1000, dev: 'devB', op: 'up', c: 'pa', id: 'P1', d: { viFait: '__DEL__', notes: 'note de B' } };
+    B._syncApplyOps(B.db, bst.meta, [clone(L1)], null, B.etat().clock); bst.shadow = B._collabView(B.ch);
+    const L2 = { ts: T + 2000, dev: 'devB', op: 'up', c: 'pa', id: 'P1', d: { viFait: false }, mv: 1 };
+    B._syncApplyOps(B.db, bst.meta, [clone(L2)], null, B.etat().clock); bst.shadow = B._collabView(B.ch);
+    let RS = [], apres = [];
+    if (ordre === 'renvoi, puis le geste') { RS = tirer(A, [L1], 'devB'); apres = apres.concat(tirer(B, RS, 'devA'), tirer(A, [L2], 'devB')); }
+    else if (ordre === 'le geste avant que B ait le renvoi') { RS = tirer(A, [L1], 'devB'); apres = apres.concat(tirer(A, [L2], 'devB'), tirer(B, RS, 'devA')); }
+    else { RS = tirer(A, [L1, L2], 'devB'); apres = apres.concat(tirer(B, RS, 'devA')); }
+    apres = apres.concat(tirer(A, [L1, L2], 'devB')); // relecture du journal de B
+    const repos = emettre(A).length + emettre(B).length;
+    const vs = [ver(A._collabStateFor('chA').meta), ver(bst.meta)];
+    return [vi(A), vi(B)].join('/') + ' ; versions ' + (vs[0] === vs[1] ? 'pareilles' : 'DIFFÉRENTES ' + vs.join(' | ')) +
+      ' ; renvoi de A ' + (RS.length ? (RS.every((o) => o.ts < L2.ts && o.ts > L1.ts) ? 'entre la ligne refusée et le geste' : 'APRÈS LE GESTE') : 'aucun') + ' ; écrit ensuite ' + (apres.length + repos);
+  };
+  try {
+    const att = 'false/false ; versions pareilles ; renvoi de A entre la ligne refusée et le geste ; écrit ensuite 0';
+    ['renvoi, puis le geste', 'le geste avant que B ait le renvoi'].forEach((o) => { const r = canal(o); if (r !== att) ko('canal, ' + o + ' : ' + r + ' (attendu ' + att + ' : VI chez A / chez le collègue B)'); });
+    const m = canal('même tirage'), attM = 'false/false ; versions pareilles ; renvoi de A aucun ; écrit ensuite 0';
+    if (m !== attM) ko('canal, la ligne refusée et le geste dans le même tirage : ' + m + ' (attendu ' + attM + ')');
+  } catch (e) { ko('canal : essai impossible : ' + e.message); }
+  if (!k) ok(L + 'un geste voulu fait après la ligne refusée gagne partout, dans tous les ordres d\'arrivée (travail à deux et canal) ; le renvoi bat toujours la ligne refusée ; ma version = celle des autres ; rien ne s\'écrit au repos ni à la relecture (essais exécutés)');
 })();
 
 // ── 4. package.json ─────────────────────────────────────────────────
