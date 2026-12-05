@@ -1929,6 +1929,78 @@ const _essaiSauv2 = (async () => {
   if (!k) ok('Sauvegarde [SAUV-2] : G1 refus tenu malgré une suppression ou un Ctrl+Z, Import JSON passe ; G2 signal effacé par une suppression reçue ; G4 effacement toujours copié et annoncé, pas de double copie à la restauration ; G5 copies datées du jour ; G7 gestes voulus et ancien appel (essais exécutés)');
 })();
 
+// ── 3za. Données : exemple désigné par un intérêt ou une référence hypothécaire ; étape de colonnes cp-al1b sûre ([DIV-3] D3) ──
+// D1 : une vraie fiche d'acheteur dont un intérêt (interets[].courtierId) nomme le courtier d'exemple, et une vraie
+// référence hypothécaire (refsh.sourceId, « Voir la fiche d'origine ») qui désigne un prospect d'exemple : ces exemples
+// restent, au retrait (_exemplesAuDossier) comme à la fusion du fichier (_exemplesFiltre). Les exemples que rien ne
+// désigne partent toujours. D2 : une valeur crmproviscp illisible ne fait plus échouer l'étape cp-al1b ni sauter les
+// suivantes. Essais exécutés avec les vraies fonctions extraites ; asynchrone : le verdict l'attend (_essaiDiv3).
+const _essaiDiv3 = (async () => {
+  let k = 0; const ko = (m) => { fail('Données [DIV-3] : ' + m); k++; };
+  const H = html.replace(/\r\n/g, '\n');
+  const fn = (debut) => { const i = H.indexOf(debut); return i < 0 ? '' : H.slice(i, H.indexOf('\n}', i) + 2); };
+  const ligne = (debut) => { const i = H.indexOf(debut); return i < 0 ? '' : H.slice(i, H.indexOf('\n', i)); };
+  // D1
+  try {
+    const parts = [ligne('var EX_COLLS='), ligne('var EX_VUES='), fn('async function _exemplesAuDossier(etranger){'), fn('function _exIdsEtrangers(imported){'), fn('function _exForme(r){'), fn('function _exemplesFiltre(imported){')];
+    if (parts.some((p) => !p)) throw new Error('fonctions des exemples introuvables');
+    const TABS = ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc', 'archac', 'archvc', 'archpa', 'ca'], COLLS = TABS.concat(['demandes', 'courtiers', 'refsh']);
+    const cp = (o) => JSON.parse(JSON.stringify(o));
+    const semis = (t) => ({ cp: [{ id: t + 'a', prenom: 'Luc', notes: 'EXEMPLE' }, { id: t + 'b', prenom: 'Sans lien', notes: 'EXEMPLE' }],
+      courtiers: [{ id: t + 'k', prenom: 'Carole', agence: 'Agence Exemple' }, { id: t + 'l', prenom: 'Personne', agence: 'Agence Exemple' }] });
+    const poste = (nom, t, sync) => {
+      const store = {}, ls = { getItem: (x) => (x in store ? store[x] : null), setItem: (x, v) => { store[x] = String(v); }, removeItem: (x) => { delete store[x]; } };
+      const db = {}; COLLS.forEach((c) => { db[c] = []; });
+      const s = semis(t), ids = {};
+      Object.keys(s).forEach((c) => { db[c] = cp(s[c]); ids[c] = {}; s[c].forEach((r) => { ids[c][r.id] = JSON.stringify(r); }); });
+      ls.setItem('crmpro-seed-ex', JSON.stringify({ ids, dir: 'D/CRM-Pro-autosauve.json' }));
+      const P = { nom, t, db, sync: !!sync };
+      const win = { electronAPI: { getAutosavePath: async () => 'D/CRM-Pro-autosauve.json', syncList: async () => ({ ok: true, files: [] }), syncRead: async () => ({ ok: true, data: '' }) } };
+      return Object.assign(P, new Function('localStorage', 'window', 'db', '_syncJournalName', 'rall', 'console', 'TABS', '_syncOn', 'sdb',
+        parts.join('\n') + '\nreturn {dec:_exemplesAuDossier, ids:_exIdsEtrangers, filtre:_exemplesFiltre};')(
+        ls, win, db, () => 'journal-' + nom + '.jsonl', () => {}, { log() {} }, TABS, () => P.sync, () => {}));
+    };
+    // vraies fiches du poste P2 qui désignent SES exemples : un acheteur (intérêt → courtier d'exemple), une référence
+    // hypothécaire (fiche d'origine → prospect d'exemple)
+    const vraies = (P) => { P.db.a.push({ id: 'm3zzzzzz1', prenom: 'Vrai acheteur', interets: [{ id: 'i1', adresse: '1 rue', courtierId: P.t + 'k' }] });
+      P.db.refsh.push({ id: 'm3zzzzzz2', prenom: 'Vraie référence', sourceTab: 'cp', sourceId: P.t + 'a' }); };
+    const etat = (P, t) => [P.db.courtiers.some((r) => r.id === t + 'k') ? 'courtier gardé' : 'COURTIER RETIRÉ', P.db.cp.some((r) => r.id === t + 'a') ? 'prospect gardé' : 'PROSPECT RETIRÉ',
+      P.db.cp.some((r) => r.id === t + 'b') ? 'sans lien GARDÉ' : 'sans lien retiré', P.db.courtiers.some((r) => r.id === t + 'l') ? 'courtier sans lien GARDÉ' : 'courtier sans lien retiré'].join(', ');
+    const att = 'courtier gardé, prospect gardé, sans lien retiré, courtier sans lien retiré';
+    // a) _exemplesAuDossier : P2 (semis plus récent) rejoint un dossier dont les fiches sont plus anciennes → il retire ses
+    //    exemples intacts, sauf ceux que ses vraies fiches désignent
+    const P2 = poste('p2', 'm2bbbbbb'); vraies(P2); await P2.dec(['m1aaaaaaz']);
+    const ra = etat(P2, 'm2bbbbbb');
+    if (ra !== att) ko('D1 retrait des exemples (_exemplesAuDossier) : ' + ra + ' (attendu ' + att + ')');
+    // b) _exemplesFiltre : P1 (semis plus ancien, garde les siens) fusionne le fichier de P2 → les exemples de P2 sont
+    //    écartés, sauf ceux que les vraies fiches du fichier désignent
+    const P1 = poste('p1', 'm1aaaaaa'), Q = poste('q2', 'm2bbbbbb'); vraies(Q);
+    const imported = cp(Q.db); await P1.dec(P1.ids(imported)); P1.filtre(imported);
+    COLLS.forEach((c) => { const chez = {}; P1.db[c].forEach((r) => { chez[r.id] = 1; }); (imported[c] || []).forEach((r) => { if (!chez[r.id]) P1.db[c].push(r); }); });
+    const rb = etat(P1, 'm2bbbbbb');
+    if (rb !== att) ko('D1 fusion du fichier (_exemplesFiltre) : ' + rb + ' (attendu ' + att + ')');
+  } catch (e) { ko('D1 essai impossible : ' + e.message); }
+  // D2
+  try {
+    const i0 = H.indexOf('try{if(!localStorage.getItem("crmpro-cols-cp-al1b"))'), i1 = H.indexOf('});}catch(e){}', i0);
+    const etape = fn('function _colEtape(drapeau,fn){');
+    if (i0 < 0 || i1 < 0 || !etape) throw new Error('étape cp-al1b ou _colEtape introuvable');
+    const al1b = H.slice(i0, i1 + '});}catch(e){}'.length);
+    const essai = (vis) => {
+      const store = { crmprocwcp: '[1,2,3]' }; if (vis !== null) store.crmproviscp = vis;
+      const ls = { getItem: (x) => (x in store ? store[x] : null), setItem: (x, v) => { store[x] = String(v); }, removeItem: (x) => { delete store[x]; } };
+      const r = new Function('localStorage', 'FLT', 'var _colEtapeKo=false;\n' + etape + '\n' + al1b +
+        '\nvar suivante=_colEtape("crmpro-cols-suivante",function(ecr){ecr("crmprovisv","[1]");});\nreturn {ko:_colEtapeKo,suivante:suivante};')(ls, {});
+      return { ko: r.ko, suivante: r.suivante, drapeau: store['crmpro-cols-cp-al1b'] || null, vis: store.crmproviscp === undefined ? null : store.crmproviscp, cw: store.crmprocwcp === undefined ? null : store.crmprocwcp };
+    };
+    const ill = essai('{illisible'), bon = essai('[2,5]'), autre = essai('"texte"');
+    if (ill.ko || !ill.suivante || ill.drapeau !== '1' || ill.vis !== '{illisible') ko('D2 une valeur crmproviscp illisible fait échouer l\'étape cp-al1b ou sauter les suivantes : ' + JSON.stringify(ill));
+    if (autre.ko || !autre.suivante || autre.drapeau !== '1') ko('D2 une valeur crmproviscp lisible mais pas une liste fait échouer l\'étape : ' + JSON.stringify(autre));
+    if (bon.ko || !bon.suivante || bon.vis !== '[2,6]' || bon.cw !== null || bon.drapeau !== '1') ko('D2 l\'étape cp-al1b ne décale plus les colonnes masquées comme avant : ' + JSON.stringify(bon));
+  } catch (e) { ko('D2 essai impossible : ' + e.message); }
+  if (!k) ok('Données [DIV-3] : D1 exemple désigné par un intérêt (courtier) ou une référence hypothécaire (fiche d\'origine) gardé, au retrait comme à la fusion du fichier ; les autres partent ; D2 étape cp-al1b sûre devant une préférence illisible, les suivantes tournent (essais exécutés)');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -1941,7 +2013,7 @@ const _essaiSauv2 = (async () => {
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
-Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde, _essaiDiv2, _essaiSauv2]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
+Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde, _essaiDiv2, _essaiSauv2, _essaiDiv3]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');

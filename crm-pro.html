@@ -5436,11 +5436,12 @@ async function _exemplesAuDossier(etranger){
   // [DIV-1] D1 — un exemple intact sur lequel l'utilisateur a saisi une vraie fiche (demande, promesse, toute fiche
   // dont propertyId ou courtierId le désigne) n'est pas retiré : il est traité comme un exemple modifié.
   var intact=function(c,r){var e=k.ids[c];return !!(e&&r&&e[r.id]!==undefined&&JSON.stringify(r)===e[r.id]);};
-  var porte={},encore=true; // [DIV-1] D1 — identifiants désignés (propertyId, courtierId) par une fiche qui reste ;
+  var porte={},encore=true; // [DIV-1] D1 — identifiants désignés (propertyId, courtierId ; [DIV-3] sourceId, interets[].courtierId) par une fiche qui reste ;
   while(encore){encore=false; // un exemple gardé parce qu'il est désigné garde à son tour ce qu'il désigne
     Object.keys(db).forEach(function(c){var a=db[c];if(!Array.isArray(a))return;
       a.forEach(function(r){if(!r||(intact(c,r)&&!porte[r.id]))return;
-        ['propertyId','courtierId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}});});});
+        ['propertyId','courtierId','sourceId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}}); // [DIV-3] D1 sourceId : référence hypothécaire → fiche d'origine
+        if(Array.isArray(r.interets))r.interets.forEach(function(it){var v=it&&it.courtierId;if(v&&!porte[v]){porte[v]=1;encore=true;}});});}); // [DIV-3] D1 intérêt d'un acheteur → courtier
   }
   EX_COLLS.forEach(function(c){
     var e=k.ids[c];if(!e||!db[c])return;
@@ -5494,11 +5495,12 @@ function _exemplesFiltre(imported){
   });
   // [DIV-1] D1 — un exemple écarté ci-dessus qui porte une vraie fiche (du fichier ou d'ici) entre quand même.
   var tout={};Object.keys(imported).forEach(function(c){tout['i'+c]=imported[c];});Object.keys(db).forEach(function(c){tout['d'+c]=db[c];});
-  var porte={},encore=true; // [DIV-1] D1 — identifiants désignés (propertyId, courtierId) par une fiche qui reste ;
+  var porte={},encore=true; // [DIV-1] D1 — identifiants désignés (propertyId, courtierId ; [DIV-3] sourceId, interets[].courtierId) par une fiche qui reste ;
   while(encore){encore=false; // un exemple gardé parce qu'il est désigné garde à son tour ce qu'il désigne
     Object.keys(tout).forEach(function(c){var a=tout[c];if(!Array.isArray(a))return;
       a.forEach(function(r){if(!r||((c.charAt(0)==='i'&&!!ote[String(r.id)])&&!porte[r.id]))return;
-        ['propertyId','courtierId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}});});});
+        ['propertyId','courtierId','sourceId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}}); // [DIV-3] D1 sourceId : référence hypothécaire → fiche d'origine
+        if(Array.isArray(r.interets))r.interets.forEach(function(it){var v=it&&it.courtierId;if(v&&!porte[v]){porte[v]=1;encore=true;}});});}); // [DIV-3] D1 intérêt d'un acheteur → courtier
   }
   EX_COLLS.forEach(function(c){
     if(!Array.isArray(imported[c]))return;
@@ -15386,7 +15388,9 @@ function _colEtape(drapeau,fn){
 try{if(!localStorage.getItem("crmpro-cols-cp-al1b"))_colEtape("crmpro-cols-cp-al1b",function(ecr){ // [DIV-1] A1
   ecr("crmprocwcp",null);
   var _vcp=localStorage.getItem("crmproviscp");
-  if(_vcp){var _h=JSON.parse(_vcp);if(_h&&_h.length)ecr("crmproviscp",JSON.stringify(_h.map(function(i){return i>=4?i+1:i;})));}
+  // [DIV-3] D2 — une valeur illisible (ou qui n'est pas une liste) ne fait plus échouer l'étape ni sauter les six suivantes :
+  // laissée telle quelle, comme avant ([PQ-1b] : un try par préférence dans les autres étapes). Une écriture qui échoue défait toujours l'étape.
+  try{if(_vcp){var _h=JSON.parse(_vcp);if(Array.isArray(_h)&&_h.length)ecr("crmproviscp",JSON.stringify(_h.map(function(i){return i>=4?i+1:i;})));}}catch(e){}
 });}catch(e){}
 // [L25-1] — Loi 25 passe devant : a échange les index 9↔10 (CCA/Loi 25), v les index 8↔9 (Éval VM/
 // Loi 25). Même piège que [AL-1b] : largeurs (crmprocw*), colonnes masquées (crmprovis*) et filtres
