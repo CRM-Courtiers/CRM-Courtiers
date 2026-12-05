@@ -920,6 +920,113 @@ const _essaiTardif = (() => {
   else ok(L + 'un dossier partagé par moi ou mon adjointe est le mien sur tous mes postes (tableau de bord = ma rétribution moins la part ; menu, apparence et conclusion testent _collabRecu) ; la copie reçue reste reçue chez le collègue et son adjointe');
 })();
 
+// ── 3r. Ctrl+Z ne défait que MES gestes ([UNDO-1]) ──
+// undo() remettait tout db tel qu'à l'instantané du geste : ce qui était arrivé d'un collègue (sa note sur mon dossier)
+// ou de mon autre poste en travail à deux (un prix changé, une fiche créée, une fiche supprimée) entre mon geste et mon
+// Ctrl+Z était défait chez moi, puis repartait comme une modification de ma part et disparaissait aussi chez l'autre.
+// Essais exécutés avec les vraies pushUndo() / undo() extraites ; le tirage du travail à deux suit _syncPull (l'appel à
+// _collabAnnulSuit n'est fait que si _syncPull le fait).
+(() => {
+  const L = 'Ctrl+Z ne défait que mes gestes : ';
+  const fnB = (nom) => {
+    let i = html.indexOf('function ' + nom + '(');
+    if (i < 0) return null;
+    if (html.substr(i - 6, 6) === 'async ') i -= 6;
+    let j = html.indexOf('{', i), d = 0;
+    for (; j < html.length; j++) { const c = html[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) break; } }
+    return html.slice(i, j + 1);
+  };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf(';', i) + 1); };
+  const NOMS = ['_syncTick', '_syncMetaFts', '_syncDiffOps', '_syncApplyOps', '_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre',
+    '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase', '_collabGraineRecus', '_collabRecusSet', '_collabSigne',
+    '_collabOmbreMienne', '_collabAnnulSuit', 'pushUndo', 'undo'];
+  const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES=', 'var TABS ='];
+  const C5 = ['a', 'pa', 'v', 'ac', 'vc'];
+  const morceaux = NOMS.map(fnB), vars = VARS.map(ligne), pull = fnB('_syncPull');
+  const manque = NOMS.filter((n, k) => !morceaux[k]);
+  if (manque.length || vars.some((m) => !m) || !pull) { fail(L + 'fonctions introuvables : ' + (manque.join(', ') || 'constantes ou _syncPull') + ' — [UNDO-1]'); return; }
+  const pullSuit = /_collabAnnulSuit\(allOps,_syncMeta,SYNC_COLLS\)/.test(pull);
+  const code = morceaux.concat(vars).join('\n') + '\nvar UNDO=[],UNDO_MAX=10;';
+  const clock = { v: 1000 };
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const poste = (dev, chans, alias) => {
+    const db = { demandes: [], templates: [], courtiers: [], refs: [], notaires: [], taches: [], financiers: [], refsh: [], collabChannels: [] };
+    const P = { dev, ch: chans[0], shadow: {}, meta: { tomb: {}, fts: {} }, pmeta: { tomb: {}, fts: {} }, envoye: null, canal: [] };
+    const f = new Function('ctx', '_syncDeviceId', '_collabConfigured', '_collabAliasLire', '_courtierById', '_notaireById', '_courtierFullName', '_notaireFullName', 'toast', 'sdb', 'rall',
+      'var db=ctx.db;\n' + code + '\nTABS.forEach(function(t){db[t]=db[t]||[];});\nreturn {' + NOMS.map((n) => n + ':' + n).join(',') + ',SYNC_COLLS:SYNC_COLLS,db:function(){return db;}};');
+    Object.assign(P, f({ db }, () => dev, () => chans.map((id) => ({ id })), () => ({ map: alias || {}, vus: {} }), () => null, () => null, () => '', () => '', () => {}, () => { P.canal.push(emettre(P)); }, () => {}));
+    return P;
+  };
+  const emettre = (P) => {
+    const cur = P._collabView(P.ch);
+    P._collabGraineRecus(P.shadow, cur, P._collabRecusSet(), null); P._collabOmbreMienne(P.shadow);
+    const ops = P._syncDiffOps(P.shadow, cur, P.dev, P.meta, clock, C5); P._collabSigne(ops, P.shadow, cur);
+    P.shadow = cur; return clone(ops);
+  };
+  const tirer = (P, ops, auteur) => {
+    let o = P._collabRelaisFiltre(clone(ops), ops.map(() => auteur), []); o = P._collabSansReperes(o); o = P._collabFilterIncoming(o, P.db(), P.dev);
+    if (o.length) { P._syncApplyOps(P.db(), P.meta, o, null, clock); P._collabAnnulSuit(o, P.meta, P.SYNC_COLLS.filter((c) => C5.indexOf(c) >= 0)); P.shadow = P._collabView(P.ch); }
+  };
+  // travail à deux : diff de ce qui a changé depuis le dernier envoi ; chez l'autre, application puis ce que fait _syncPull
+  const envoi = (de) => { const cur = {}; de.SYNC_COLLS.forEach((c) => { cur[c] = clone(de.db()[c] || []); }); const ops = de._syncDiffOps(de.envoye || {}, cur, de.dev, de.pmeta, clock, de.SYNC_COLLS); de.envoye = cur; return ops; };
+  const recoit = (vers, ops) => {
+    vers._syncApplyOps(vers.db(), vers.pmeta, clone(ops), [], clock); if (pullSuit) vers._collabAnnulSuit(ops, vers.pmeta, vers.SYNC_COLLS);
+    const cur = {}; vers.SYNC_COLLS.forEach((c) => { cur[c] = clone(vers.db()[c] || []); }); vers.envoye = cur; // _syncShadow=_syncSnapshotDb()
+  };
+  const aDeux = (de, vers) => recoit(vers, envoi(de));
+  const R = (P, c, id) => (P.db()[c] || []).find((r) => r.id === id);
+
+  // ── Essai 1 (Z1) : le propriétaire fait un geste, la note du collègue arrive, il fait Ctrl+Z
+  let r1 = '';
+  try {
+    const A = poste('devA', ['chA']), B = poste('devB', ['chB'], { chA: 'chB' });
+    A.db().v = [{ id: 'V1', prenom: 'Vendeur', prix: '500000', notes: 'n', commTot: '5', commAutre: '2', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }];
+    tirer(B, emettre(A), 'devA'); emettre(B);
+    A.pushUndo('geste de A'); A.db().demandes.push({ id: 'D1' }); A.canal.push(emettre(A));
+    R(B, 'v', 'V1').notes = 'n + note du collègue'; tirer(A, emettre(B), 'devB');
+    A.canal = []; A.undo(); const out = (A.canal[0] || []).filter((o) => o.id === 'V1'); tirer(B, out, 'devA');
+    r1 = [R(A, 'v', 'V1').notes, R(B, 'v', 'V1').notes, out.length, A.db().demandes.length].join('/');
+  } catch (e) { r1 = 'erreur ' + e.message; }
+  const a1 = 'n + note du collègue/n + note du collègue/0/0';
+  if (r1 !== a1) fail(L + 'propriétaire : après son Ctrl+Z, note chez A / note chez B / lignes renvoyées / geste annulé = ' + r1 + ' (attendu ' + a1 + ') — [UNDO-1]');
+  else ok(L + 'propriétaire — après son Ctrl+Z la note du collègue reste chez lui et chez le collègue, rien ne repart, son propre geste est annulé');
+
+  // ── Essai 2 (Z2) : A fait un geste ; A2 (travail à deux) change un prix, crée une fiche, en supprime une autre ; A fait Ctrl+Z
+  let r2 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']);
+    const base = () => ({ v: [{ id: 'V5', prenom: 'Vendeur', prix: '500000' }], ca: [{ id: 'K1', nom: 'à supprimer' }], demandes: [{ id: 'D0', texte: 'demande' }] });
+    Object.assign(A.db(), base()); Object.assign(A2.db(), base()); aDeux(A, A2); aDeux(A2, A);
+    A.pushUndo('Suppression demande'); A.db().demandes = []; aDeux(A, A2);
+    R(A2, 'v', 'V5').prix = '475000'; A2.db().cp.push({ id: 'C1', nom: 'créée sur A2' }); A2.db().ca = []; aDeux(A2, A);
+    A.undo(); aDeux(A, A2);
+    const etat = (P) => [(R(P, 'v', 'V5') || {}).prix, R(P, 'cp', 'C1') ? 'créée' : 'PERDUE', R(P, 'ca', 'K1') ? 'REVENUE' : 'supprimée', R(P, 'demandes', 'D0') ? 'demande' : 'sans demande'].join(',');
+    r2 = 'A ' + etat(A) + ' ; A2 ' + etat(A2);
+  } catch (e) { r2 = 'erreur ' + e.message; }
+  const a2 = 'A 475000,créée,supprimée,demande ; A2 475000,créée,supprimée,demande';
+  if (r2 !== a2) fail(L + 'travail à deux : après Ctrl+Z sur A — ' + r2 + ' (attendu ' + a2 + ') — [UNDO-1]');
+  else ok(L + 'travail à deux — après Ctrl+Z sur A, le prix changé, la fiche créée et la fiche supprimée par A2 tiennent sur les deux postes ; seul le geste de A est annulé');
+
+  // ── Essai 3 (Z4) : mon geste reste annulable quand l'autre change un AUTRE champ ; s'il change le MÊME champ après moi, sa valeur reste
+  let r3 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']);
+    A.db().v = [{ id: 'V4', prenom: 'Vendeur', montant: '300000', adresse: 'adresse 1' }]; aDeux(A, A2);
+    A.pushUndo('Modification'); R(A, 'v', 'V4').montant = '310000'; aDeux(A, A2);
+    R(A2, 'v', 'V4').adresse = 'adresse 2'; aDeux(A2, A);
+    A.undo(); aDeux(A, A2);
+    const x1 = [R(A, 'v', 'V4').montant, R(A, 'v', 'V4').adresse, R(A2, 'v', 'V4').montant, R(A2, 'v', 'V4').adresse].join(',');
+    A.pushUndo('Modification'); R(A, 'v', 'V4').montant = '320000'; aDeux(A, A2);
+    R(A2, 'v', 'V4').montant = '330000'; aDeux(A2, A);
+    A.undo(); aDeux(A, A2);
+    const x2 = [R(A, 'v', 'V4').montant, R(A2, 'v', 'V4').montant].join(',');
+    r3 = x1 + ' | ' + x2;
+  } catch (e) { r3 = 'erreur ' + e.message; }
+  const a3 = '300000,adresse 2,300000,adresse 2 | 330000,330000';
+  if (r3 !== a3) fail(L + 'même fiche : ' + r3 + ' (attendu ' + a3 + ' : mon montant annulé, l\'adresse de A2 gardée | le montant de A2, écrit après le mien, gardé) — [UNDO-1]');
+  else ok(L + 'même fiche — mon geste s\'annule quand l\'autre poste a changé un autre champ ; s\'il a changé le même champ après moi, sa valeur reste');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

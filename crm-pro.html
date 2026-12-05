@@ -3316,6 +3316,7 @@ async function _syncPull(){
       _syncApplyingRemote=true;
       try{
         var touched=_syncApplyOps(db,_syncMeta,allOps,rescue,_syncClock);
+        _collabAnnulSuit(allOps,_syncMeta,SYNC_COLLS); // [UNDO-1] Ctrl+Z ne défait pas ce que mon autre poste a écrit
         if(rescue.length)_syncQueueOps(_syncRescueOps(db,_syncMeta,_syncDeviceId(),_syncClock,rescue));
         _syncShadow=_syncSnapshotDb();
         if(touched){sdb();rall();}
@@ -3842,34 +3843,42 @@ function _collabOmbreMienne(shadow){
 }
 // [COND-11] Ctrl+Z chez le collègue. undo() remet tout db tel qu'à l'instantané du geste : une copie reçue y reprenait
 // l'ancienne valeur du propriétaire (500 000 au lieu de 475 000) et le retour la renvoyait chez lui comme une
-// modification du collègue. Désormais ce que le propriétaire (ou un autre courtier) publie et qui s'applique à une
-// copie reçue est aussi porté dans chaque instantané d'annulation : Ctrl+Z ne défait plus que les gestes du collègue,
-// sa copie garde les valeurs du propriétaire, et seul ce qu'il avait tapé dans le geste annulé peut repartir. Un champ
-// n'est porté que si la ligne l'a emporté (version du champ = celle de la ligne). Copie retirée par le propriétaire :
-// retirée aussi des instantanés ; copie arrivée après un instantané : ajoutée.
-function _collabAnnulSuit(ops,meta){
+// modification du collègue.
+// [UNDO-1] Généralisé : Ctrl+Z ne défait que MES gestes. Tout ce qui arrive d'un autre poste ou d'un collègue et
+// s'applique ici — par un canal (colls = COLLAB_COLLS, appel de _collabPull) ou par le travail à deux (colls =
+// SYNC_COLLS, appel de _syncPull) — est porté dans chaque instantané d'annulation, sur n'importe quelle fiche (la
+// mienne comme une copie reçue). Ctrl+Z remet alors mes données d'avant mon geste SANS défaire ce que les autres ont
+// écrit depuis : la note du collègue sur mon dossier reste, le prix changé par mon adjointe reste, la fiche qu'elle a
+// créée reste, celle qu'elle a supprimée ne revient pas. Rien de tout cela ne repart donc comme une modification de ma
+// part. Par CHAMP : un champ n'est porté que si la ligne l'a emporté (version du champ = celle de la ligne) ; un champ
+// de mon geste que l'autre n'a pas touché reste celui de l'instantané (mon geste s'annule) ; un champ que l'autre a
+// changé APRÈS moi et qui l'a emporté garde sa valeur. Fiche créée ailleurs (ligne complète, qui porte id) : ajoutée
+// aux instantanés ; une mise à jour partielle d'une fiche absente d'un instantané (créée par mon geste) ne l'y ajoute
+// pas — Ctrl+Z défait ma création. Fiche supprimée ailleurs (suppression appliquée) : retirée des instantanés.
+// Restauration : l'instantané qu'elle pousse suit de même (Ctrl+Z remet mes données d'avant, plus ce qui est arrivé).
+function _collabAnnulSuit(ops,meta,colls){
   if(typeof UNDO==='undefined'||!UNDO.length||!ops||!ops.length)return 0;
+  colls=colls||COLLAB_COLLS;
   var n=0;
   ops.forEach(function(o){
-    if(!o||COLLAB_COLLS.indexOf(o.c)<0||!o.id)return;
+    if(!o||colls.indexOf(o.c)<0||!o.id)return;
     var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
     if(o.op==='up'){
-      if(!r||!_collabRecu(r)||!o.d)return;
+      if(!r||!o.d)return;
       var fts=(meta&&meta.fts&&meta.fts[o.c]&&meta.fts[o.c][o.id])||{},ks=[];
       for(var k in o.d){if(!o.d.hasOwnProperty(k)||k==='id')continue;var f=fts[k];if(f&&f.t===o.ts&&f.d===o.dev)ks.push(k);}
       if(!ks.length)return;
       UNDO.forEach(function(s){
         var arr=s[o.c];if(!Array.isArray(arr))return;
         var j=-1;for(var i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===o.id){j=i;break;}}
-        if(j<0){arr.push(JSON.parse(JSON.stringify(r)));n++;return;}
-        if(!_collabRecu(arr[j]))return;
+        if(j<0){if(o.d.hasOwnProperty('id')){arr.push(JSON.parse(JSON.stringify(r)));n++;}return;}
         ks.forEach(function(kk){if(kk in r)arr[j][kk]=JSON.parse(JSON.stringify(r[kk]));else delete arr[j][kk];});n++;
       });
     } else if(o.op==='del'){
-      if(r)return; // suppression refusée par le moteur : la copie est toujours là
+      if(r)return; // suppression refusée par le moteur : la fiche est toujours là
       UNDO.forEach(function(s){
         var arr=s[o.c];if(!Array.isArray(arr))return;
-        for(var i=arr.length-1;i>=0;i--){if(arr[i]&&arr[i].id===o.id&&_collabRecu(arr[i])){arr.splice(i,1);n++;}}
+        for(var i=arr.length-1;i>=0;i--){if(arr[i]&&arr[i].id===o.id){arr.splice(i,1);n++;}}
       });
     }
   });
@@ -3952,7 +3961,7 @@ async function _collabPull(){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
         if(filtered.length){
           var touched=_syncApplyOps(db,st.meta,filtered,null,_syncClock);
-          _collabAnnulSuit(filtered,st.meta); // [COND-11] Ctrl+Z ne défait pas ce que le propriétaire a publié
+          _collabAnnulSuit(filtered,st.meta); // [COND-11] [UNDO-1] Ctrl+Z ne défait pas ce qu'un collègue a publié (colls par défaut : COLLAB_COLLS)
           st.shadow=_collabView(ch.id); // anti-écho : à jour AVANT le sdb() qui suit
           // [COND-8] Un poste resté en 0.3.55 efface les noms en clair de MES promesses en enregistrant sa copie (son
           // formulaire ne les connaît pas) : on les retire de l'ombre, le sdb() qui suit les renvoie, plus récents.
