@@ -3363,7 +3363,9 @@ async function _syncPull(){
       _syncApplyingRemote=true;
       try{
         var _av=_annulAvant(allOps,_syncMeta,SYNC_COLLS); // [UNDO-2] état d'avant, pour ne porter que ce que ce tirage change
+        var _sv=_sauvVoulueAvant(allOps); // [SAUV-2] G2
         var touched=_syncApplyOps(db,_syncMeta,allOps,rescue,_syncClock);
+        _sauvVoulueApres(_sv); // [SAUV-2] G2 : une suppression reçue efface le signal du geste
         _collabAnnulSuit(allOps,_syncMeta,SYNC_COLLS,_av); // [UNDO-1] Ctrl+Z ne défait pas ce que mon autre poste a écrit
         if(rescue.length)_syncQueueOps(_syncRescueOps(db,_syncMeta,_syncDeviceId(),_syncClock,rescue));
         _syncShadow=_syncSnapshotDb();
@@ -4109,7 +4111,9 @@ async function _collabPull(){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
         if(filtered.length){
           var _av=_annulAvant(filtered,st.meta); // [UNDO-2] état d'avant (colls par défaut : COLLAB_COLLS, comme l'appel qui suit)
+          var _sv=_sauvVoulueAvant(filtered); // [SAUV-2] G2
           var touched=_syncApplyOps(db,st.meta,filtered,null,_syncClock);
+          _sauvVoulueApres(_sv); // [SAUV-2] G2 : une suppression reçue efface le signal du geste
           _collabAnnulSuit(filtered,st.meta,undefined,_av); // [COND-11] [UNDO-1] Ctrl+Z ne défait pas ce qu'un collègue a publié (colls par défaut : COLLAB_COLLS)
           st.shadow=_collabView(ch.id); // anti-écho : à jour AVANT le sdb() qui suit
           // [COND-8] Un poste resté en 0.3.55 efface les noms en clair de MES promesses en enregistrant sa copie (son
@@ -4410,8 +4414,13 @@ async function writeAutoSave(){
       payload.collabChannels=db.collabChannels||[];
       payload.thresholds=THR;
       var _voulu=_sauvVoulue;_sauvVoulue=null; // [DIV-2] V2 \u2014 signal d'un geste voulu, consomm\u00e9 par UNE \u00e9criture
-      var res=await window.electronAPI.saveJSON(JSON.stringify(payload,null,2),_voulu?{voulu:_voulu}:undefined);
-      if(res.ok){_sauvRefusFin();showSaveStatus("\u2705 Sauvegard\u00e9 automatiquement \u00e0 "+res.time);}
+      // [SAUV-2] G1 \u2014 pendant un \u00e9pisode de refus, le signal dit \u00ab ce geste est voulu \u00bb, pas \u00ab cette chute est voulue \u00bb :
+      // une suppression d'UNE fiche ou un Ctrl+Z ne fait plus passer la base fondue. Seuls passent les gestes qui disent
+      // \u00ab je veux cette base-l\u00e0 \u00bb : effacer les dossiers clients, restauration / Import JSON, annuler un import.
+      if(_voulu&&_sauvRefusEpisode&&!/^(Effacer les dossiers clients$|Import JSON$|Annuler l'import )/.test(_voulu))_voulu=null;
+      // [SAUV-2] G4 \u2014 l'effacement demande TOUJOURS la copie de l'ancien fichier (opts.copie), quelle que soit la taille.
+      var res=await window.electronAPI.saveJSON(JSON.stringify(payload,null,2),_voulu?(_voulu==='Effacer les dossiers clients'?{voulu:_voulu,copie:true}:{voulu:_voulu}):undefined);
+      if(res.ok){_sauvRefusFin();showSaveStatus("\u2705 Sauvegard\u00e9 automatiquement \u00e0 "+res.time);if(res.copie)toast("Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde");} // [SAUV-2] G3 : copie d'avant annoncée (où la retrouver), jamais alert()
       else if(res.chute||/^Sauvegarde refus/.test(res.error||'')){_sauvRefus();showSaveStatus("\u26a0 Sauvegarde arr\u00eat\u00e9e \u2014 voir le bandeau en haut");}
       else showSaveStatus("\u26a0 Erreur sauvegarde : "+res.error);
     }catch(e){showSaveStatus("\u26a0 Erreur sauvegarde : "+e.message);}
@@ -4448,6 +4457,12 @@ async function writeAutoSave(){
 var _sauvOkHeure=null,_sauvRefusEpisode=false;
 function _sauvRefusTexte(){
   var h=_sauvOkHeure?_sauvOkHeure.toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit"}):"";
+  // [SAUV-2] G6 — travail à deux : la relance ne relit pas le fichier (autoImportFromFile sort tout de suite), rien ne
+  // revient par là. Cas le plus probable : l'autre poste a retiré des fiches (restauration, import annulé), reçues ici.
+  if(typeof _syncOn==="function"&&_syncOn())
+    return "⚠ Sauvegarde arrêtée : ton fichier de sauvegarde est intact, mais l’app a maintenant beaucoup moins de données que lui — des fiches ont sans doute été retirées sur l’autre poste (restauration, import annulé). "
+      +"Pas voulu ? Sur l’autre poste, fais Ctrl+Z : les fiches reviennent ici aussi et la sauvegarde reprend. "
+      +"C’est voulu ? Ouvre le dossier et renomme le fichier CRM-Pro-autosauve.json : la sauvegarde reprend, et il te reste comme copie.";
   return "⚠ Sauvegarde arrêtée : ton fichier de sauvegarde est intact, mais l’app a maintenant beaucoup moins de données que lui. "
     +"Rien effacé ? Ferme et rouvre l’app : tes fiches reviennent du fichier (les nouvelles restent, les modifications faites depuis "+(h?h:"la dernière sauvegarde")+" sont perdues). "
     +"C’est voulu ? Ouvre le dossier et renomme le fichier CRM-Pro-autosauve.json : la sauvegarde reprend, et il te reste comme copie.";
@@ -5500,6 +5515,20 @@ var UNDO=[],UNDO_MAX=10;
 // writeAutoSave le consomme à l'écriture suivante, une seule fois, et main.js garde une copie de l'ancien fichier
 // avant de l'accepter. Aucune voie automatique ne passe par ces étiquettes.
 var _sauvVoulue=null;
+// [SAUV-2] G2 — le signal d'un geste voulu ne survit pas à une suppression reçue d'un autre poste (travail à deux ou
+// canal) appliquée entre le geste et l'écriture : la chute ne serait plus seulement celle du geste. _sauvVoulueAvant
+// note, avant _syncApplyOps, les fiches visées par une suppression et encore là ; _sauvVoulueApres efface le signal si
+// l'une d'elles a été retirée. L'écriture part alors sans signal : la garde de taille juge seule (refus + bandeau si la
+// base a fondu, sauvegarde normale sinon).
+function _sauvVoulueAvant(ops){
+  if(!_sauvVoulue||!ops||!ops.length)return null;
+  var l=[];ops.forEach(function(o){if(o&&o.op==='del'&&o.c&&o.id&&Array.isArray(db[o.c])&&db[o.c].some(function(x){return x&&x.id===o.id;}))l.push(o);});
+  return l;
+}
+function _sauvVoulueApres(l){
+  if(!l||!l.length||!_sauvVoulue)return;
+  if(l.some(function(o){return !(db[o.c]||[]).some(function(x){return x&&x.id===o.id;});}))_sauvVoulue=null;
+}
 function pushUndo(label){if(/^(Suppression|Suppr |Import JSON$|Annuler l'import |Effacer les dossiers clients$)/.test(String(label||'')))_sauvVoulue=String(label);var snap={label:label};TABS.forEach(function(t){snap[t]=JSON.parse(JSON.stringify(db[t]));});snap.demandes=JSON.parse(JSON.stringify(db.demandes||[]));snap.templates=JSON.parse(JSON.stringify(db.templates||[]));snap.signature=JSON.parse(JSON.stringify(db.signature||{body:""}));snap.courtiers=JSON.parse(JSON.stringify(db.courtiers||[]));snap.refs=JSON.parse(JSON.stringify(db.refs||[]));snap.notaires=JSON.parse(JSON.stringify(db.notaires||[]));snap.taches=JSON.parse(JSON.stringify(db.taches||[]));snap.tacheCal=JSON.parse(JSON.stringify(db.tacheCal||{}));snap.financiers=JSON.parse(JSON.stringify(db.financiers||[]));snap.refsh=JSON.parse(JSON.stringify(db.refsh||[]));snap.collabChannels=JSON.parse(JSON.stringify(db.collabChannels||[]));snap.imports=JSON.parse(JSON.stringify(db.imports||[]));UNDO.push(snap);if(UNDO.length>UNDO_MAX)UNDO.shift();}
 function undo(){if(!UNDO.length){toast("Rien \u00e0 annuler");return;}var snap=UNDO.pop();_sauvVoulue='Ctrl+Z'; /* [DIV-2] V1 */TABS.forEach(function(t){db[t]=snap[t];});if(snap.demandes)db.demandes=snap.demandes;if(snap.templates)db.templates=snap.templates;if(snap.signature)db.signature=snap.signature;if(snap.courtiers)db.courtiers=snap.courtiers;if(snap.refs)db.refs=snap.refs;if(snap.notaires)db.notaires=snap.notaires;if(snap.taches)db.taches=snap.taches;if(snap.tacheCal)db.tacheCal=snap.tacheCal;if(snap.financiers)db.financiers=snap.financiers;if(snap.refsh)db.refsh=snap.refsh;if(snap.collabChannels)db.collabChannels=snap.collabChannels;if(snap.imports)db.imports=snap.imports;sdb();rall();toast("\u21a9 Annul\u00e9 : "+snap.label);}
 document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="z"&&!e.target.matches("input,textarea,select")){e.preventDefault();undo();}});
@@ -14331,6 +14360,7 @@ function _migrateImportedData(payload){
 // d'un backup. Un seul endroit à maintenir → import et restauration restent symétriques
 // (même confirm, même filet pré-écrasement, mêmes 12 collections). Retourne true si appliqué,
 // false si l'utilisateur a annulé. Peut lever (l'appelant gère le catch).
+var _restCopie=false; // [SAUV-2] G3 — la copie d'avant d'une restauration / d'un Import JSON a été faite
 async function _applyRestorePayload(payload){
   // Confirmation : REMPLACE les données de ce poste par le contenu du fichier/backup.
   var msg="⚠ Cette opération va REMPLACER les données de ce poste par le contenu de la sauvegarde.\n\nUne copie de sécurité sera créée avant. Ctrl+Z / Cmd+Z reste possible ensuite.";
@@ -14340,11 +14370,13 @@ async function _applyRestorePayload(payload){
   // Copie de sécurité AVANT d'appliquer. Le backup quotidien est bridé à 1×/session
   // → on force un snapshot horodaté dédié (IPC backup-now). Best-effort : un échec
   // ne bloque pas l'opération (pushUndo reste le filet).
+  _restCopie=false; // [SAUV-2] G3
   if(window.electronAPI&&window.electronAPI.backupNow){
     try{
       await writeAutoSave();            // photographier l'état courant sur disque D'ABORD
       var bk=await window.electronAPI.backupNow();
       if(!bk||!bk.ok)toast("⚠ Copie de sécurité non créée — opération poursuivie (Ctrl+Z reste possible)");
+      else _restCopie=true; // [SAUV-2] G3 : annoncée dans le message de fin (un toast remplace le précédent)
     }catch(be){toast("⚠ Copie de sécurité échouée — opération poursuivie (Ctrl+Z reste possible)");}
   }
   var migrNotes=_migrateImportedData(payload);
@@ -14375,7 +14407,7 @@ async function _applyRestorePayload(payload){
   _migrerConditions(); // [COND-4] une sauvegarde d'avant rapporte les conditions sur l'inscription : la migration rejoue avant sdb()
   _migrerCentrisV();
   sdb();sthr();fullRender();_cond4MenageBientot();
-  if(migrNotes&&migrNotes.length>0){console.log("[import]",migrNotes);alert("Données importées !\n\nMigration automatique :\n• "+migrNotes.join("\n• "));}else{toast("✓ Données importées !");}
+  if(migrNotes&&migrNotes.length>0){console.log("[import]",migrNotes);alert("Données importées !\n\nMigration automatique :\n• "+migrNotes.join("\n• "));}else{toast("✓ Données importées !"+(_restCopie?" · Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde":""));}
   return true;
 }
 function importData(input){
@@ -15063,6 +15095,7 @@ async function _impEcrire(){
         await writeAutoSave();
         var bk=await window.electronAPI.backupNow();
         if(!bk||!bk.ok)toast("⚠ Copie de sécurité non créée — import poursuivi (Ctrl+Z reste possible)");
+        else toast("Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde"); // [SAUV-2] G3
       }catch(be){toast("⚠ Copie de sécurité échouée — import poursuivi (Ctrl+Z reste possible)");}
     }
     // ── 3. Écriture ──
@@ -15218,7 +15251,7 @@ async function doRestore(fileName){
     if(!res||!res.ok){alert('Restauration impossible : '+((res&&res.error)||'lecture échouée'));return;}
     var payload=JSON.parse(res.data);
     var applied=await _applyRestorePayload(payload);
-    if(applied){toast('✓ Sauvegarde restaurée');openRestoreList();}
+    if(applied){toast('✓ Sauvegarde restaurée'+(_restCopie?' · Copie de ton fichier d’avant gardée : Paramètres → Restaurer une sauvegarde':''));openRestoreList();} // [SAUV-2] G3
   }catch(e){alert('Erreur : '+e.message);}
 }
 function resetAllData(){

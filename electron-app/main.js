@@ -139,7 +139,12 @@ function _backupBeforeOverwrite() {
     const dayStamp = d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate());
     // Protection 2 : 1 backup par JOUR (le premier du jour). Si déjà fait aujourd'hui, on garde celui-là.
     const dest = path.join(BACKUP_DIR, 'CRM-Pro-autosauve-' + dayStamp + '.json');
-    if (!fs.existsSync(dest)) fs.copyFileSync(AUTOSAVE_PATH, dest);
+    if (!fs.existsSync(dest)) {
+      fs.copyFileSync(AUTOSAVE_PATH, dest);
+      // [SAUV-2] G5 — la copie est datée du moment où elle est faite (copyFileSync garde la date du fichier source :
+      // après 14 jours sans ouvrir l'app, la rotation qui suit la supprimait aussitôt).
+      try { fs.utimesSync(dest, d, d); } catch (x) {}
+    }
     // Rotation : supprimer les backups de plus de BACKUP_KEEP_DAYS jours
     const cutoff = Date.now() - BACKUP_KEEP_DAYS * 86400000;
     fs.readdirSync(BACKUP_DIR)
@@ -193,6 +198,10 @@ ipcMain.handle('backup-now', async () => {
     const stamp = d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes());
     const name = 'CRM-Pro-avant-import-' + stamp + '.json';
     fs.copyFileSync(AUTOSAVE_PATH, path.join(BACKUP_DIR, name));
+    try { fs.utimesSync(path.join(BACKUP_DIR, name), d, d); } catch (x) {} // [SAUV-2] G5 — datée de maintenant
+    // [SAUV-2] G4 — cette copie EST la copie d'avant de la restauration / de l'Import JSON : l'écriture qui suit
+    // (garde de taille franchie) ne copie pas une seconde fois le même fichier.
+    try { const st = fs.statSync(AUTOSAVE_PATH); _copieAvantGeste.derniere = { emp: st.mtimeMs + ':' + st.size, name: name }; } catch (x) {}
     return { ok: true, file: name };
   } catch (e) { return { ok: false, error: e.message }; }
 });
@@ -218,13 +227,25 @@ function _MSG_CHUTE(oldLen, newLen) {
 // [DIV-2] V3 — avant qu'un geste VOULU écrase un fichier que la garde aurait protégé : copie de l'ancien fichier dans
 // userData/Backups, sous le nom des copies « avant import » (CRM-Pro-avant-import-AAAA-MM-JJ-HHMM-SS.json) — elle paraît
 // dans la liste « Restaurer » et suit la même rotation (14 jours). Retourne le nom, ou null si la copie a échoué.
+// [SAUV-2] G4 — si le fichier n'a pas changé depuis la dernière copie faite (par cette fonction ou par backup-now, juste
+// avant une restauration ou un Import JSON), cette copie-là sert : pas de double copie. _copieAvantGeste.neuve dit si
+// la copie vient d'être faite (la page l'annonce) ou si elle existait déjà (déjà annoncée par la page).
+// G5 — la copie est datée de maintenant (la rotation de 14 jours se fait sur cette date).
 function _copieAvantGeste() {
   try {
+    _copieAvantGeste.neuve = false;
+    let emp = null;
+    try { const st = fs.statSync(AUTOSAVE_PATH); emp = st.mtimeMs + ':' + st.size; } catch (x) {}
+    const der = _copieAvantGeste.derniere;
+    if (emp && der && der.emp === emp && fs.existsSync(path.join(BACKUP_DIR, der.name))) return der.name;
     if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const d = new Date();
     const p2 = (n) => (n < 10 ? '0' : '') + n;
     const name = 'CRM-Pro-avant-import-' + d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '-' + p2(d.getSeconds()) + '.json';
     fs.copyFileSync(AUTOSAVE_PATH, path.join(BACKUP_DIR, name));
+    try { fs.utimesSync(path.join(BACKUP_DIR, name), d, d); } catch (x) {}
+    _copieAvantGeste.derniere = { emp: emp, name: name };
+    _copieAvantGeste.neuve = true;
     return name;
   } catch (e) { return null; }
 }
@@ -258,6 +279,13 @@ ipcMain.handle('save-json', async (event, jsonString, opts) => {
       }
     } catch (gErr) { /* si le garde-fou échoue, on continue (ne pas bloquer une vraie sauvegarde) */ }
 
+    // [SAUV-2] G4 — opts.copie (posé par la page pour « Effacer les dossiers clients ») : la copie de l'ancien fichier est
+    // TOUJOURS faite avant d'écrire, que la garde ait joué ou non, quelle que soit la taille. Copie impossible : rien
+    // n'est écrit (la fenêtre d'effacement promet cette copie ; le fichier reste tel quel).
+    if (opts && opts.copie === true && !copieGeste && fs.existsSync(AUTOSAVE_PATH)) {
+      if (!(copieGeste = _copieAvantGeste())) return { ok: false, error: 'copie de l\'ancien fichier impossible — rien n\'a été écrit, le fichier est gardé tel quel' };
+    }
+
     const tmpPath = AUTOSAVE_PATH + '.tmp';
 
     fs.writeFileSync(tmpPath, jsonString, 'utf8');
@@ -285,7 +313,7 @@ ipcMain.handle('save-json', async (event, jsonString, opts) => {
     if (fs.existsSync(AUTOSAVE_PATH)) fs.unlinkSync(AUTOSAVE_PATH);
     fs.renameSync(tmpPath, AUTOSAVE_PATH);
     const okRes = { ok: true, time: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) };
-    if (copieGeste) okRes.copie = copieGeste; // [DIV-2] V3
+    if (copieGeste && _copieAvantGeste.neuve) okRes.copie = copieGeste; // [DIV-2] V3 — [SAUV-2] G3 : seulement une copie neuve (la page l'annonce)
     return okRes;
   } catch (e) {
     return { ok: false, error: e.message };
