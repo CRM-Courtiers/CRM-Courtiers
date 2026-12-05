@@ -1085,6 +1085,26 @@ const _essaiTardif = (() => {
   const a6 = 'A V9 ; A2 V9 ; X1 annulé';
   if (r6 !== a6) fail(L + 'canal relu en entier : après Ctrl+Z — ' + r6 + ' (attendu ' + a6 + ') — [UNDO-2]');
   else ok(L + 'canal relu en entier (ma suppression republiée par mon autre poste) — Ctrl+Z rétablit le dossier sur les deux postes');
+  // ── [UNDO-3] V3 — Essai 7 : l'autre poste crée deux fiches (une avec des champs, une sans aucun champ) ; je ne lis pas
+  // ses lignes normales (délai du nuage) mais son journal COMPACTÉ (lignes sans « id », ligne d'existence à d vide) ;
+  // puis mon Ctrl+Z d'un geste plus ancien : les deux fiches restent, sur les deux postes ; mon geste est annulé.
+  let r7 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']);
+    const b = () => ({ cp: [{ id: 'C1', prenom: 'Un', telephone: '111' }] });
+    Object.assign(A.db(), b()); Object.assign(A2.db(), b()); aDeux(A, A2); aDeux(A2, A);
+    A.pushUndo('Édition cellule'); R(A, 'cp', 'C1').telephone = '999'; aDeux(A, A2);
+    A2.db().cp.push({ id: 'C4', prenom: 'Quatre', telephone: '444' }); envoi(A2); // ligne normale, jamais lue par A
+    A2.db().cp.push({ id: 'C5' }); envoi(A2);                                      // fiche sans champ
+    const c = compacte(A2); if (!c.length) throw new Error('_syncCompactOps introuvable');
+    recoit(A, c);
+    A.undo(); aDeux(A, A2);
+    const et = (P) => ['C1:' + ((R(P, 'cp', 'C1') || {}).telephone || '(absente)'), R(P, 'cp', 'C4') ? 'C4' : 'C4 RETIRÉE', R(P, 'cp', 'C5') ? 'C5' : 'C5 RETIRÉE'].join(' ');
+    r7 = 'A ' + et(A) + ' ; A2 ' + et(A2);
+  } catch (e) { r7 = 'erreur ' + e.message; }
+  const a7 = 'A C1:111 C4 C5 ; A2 C1:111 C4 C5';
+  if (r7 !== a7) fail(L + 'fiches créées par l\'autre poste et vues d\'abord par son journal compacté : après mon Ctrl+Z — ' + r7 + ' (attendu ' + a7 + ') — [UNDO-3]');
+  else ok(L + 'fiches créées par l\'autre poste vues d\'abord par son journal compacté (sans « id », ou sans aucun champ) — mon Ctrl+Z d\'un geste plus ancien les laisse sur les deux postes');
 })();
 
 // ── 3s. Ce que je refuse d'un collègue lui est renvoyé ([COND-13]) ──

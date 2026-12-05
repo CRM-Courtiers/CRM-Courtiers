@@ -4058,6 +4058,14 @@ function _collabAnnulSuit(ops,meta,colls,avant){
     var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
     if(o.op==='up'){
       if(!r||!o.d)return;
+      // [UNDO-3] Fiche ABSENTE avant ce tirage et PRÉSENTE après : elle entre dans chaque instantané qui ne l'a pas, quelle
+      // que soit la forme de la ligne. Un journal compacté (_syncCompactOps) n'écrit jamais « id » dans d (lignes groupées
+      // par date et poste ; fiche sans champ = d vide) : l'ancien critère o.d.hasOwnProperty('id') ne la voyait pas, et
+      // mon Ctrl+Z d'un geste plus ancien la retirait ici, puis partout.
+      if(av&&!av.la)UNDO.forEach(function(s){
+        var arr=s[o.c];if(!Array.isArray(arr))return;
+        if(!arr.some(function(x){return x&&x.id===o.id;})){arr.push(JSON.parse(JSON.stringify(r)));n++;}
+      });
       var fts=(meta&&meta.fts&&meta.fts[o.c]&&meta.fts[o.c][o.id])||{},ks=[];
       for(var k in o.d){if(!o.d.hasOwnProperty(k)||k==='id')continue;var f=fts[k];if(f&&f.t===o.ts&&f.d===o.dev&&!(av&&av.v[k]===f.t+'\u0001'+f.d))ks.push(k);}
       if(!ks.length)return;
