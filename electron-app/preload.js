@@ -2,7 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   // Sauvegarde / chargement JSON
-  saveJSON: (jsonString) => ipcRenderer.invoke('save-json', jsonString),
+  // [DIV-2] opts facultatif ({voulu:'…'} après un geste voulu confirmé) ; saveJSON(jsonString) reste valide
+  saveJSON: (jsonString, opts) => ipcRenderer.invoke('save-json', jsonString, opts),
   loadJSON: () => ipcRenderer.invoke('load-json'),
   getAutosavePath: () => ipcRenderer.invoke('get-autosave-path'),
   // Snapshot horodaté avant un import (filet distinct du backup quotidien)

@@ -1590,6 +1590,103 @@ const _essaiGarde = (async () => {
   } catch (e) { ko('essai impossible : ' + e.message); }
 })();
 
+// ── 3x. Sauvegarde : un geste voulu passe la garde de taille ; le refus se voit ([DIV-2] V7) ──
+// main.js : gestionnaire « save-json » EXTRAIT et exécuté sur un disque simulé — geste voulu accepté avec copie de
+// l'ancien fichier ; cas d'origine refusé (chute:true) ; ancien appel (sans opts) inchangé ; signal mal formé ignoré.
+// Page : pushUndo + writeAutoSave EXTRAITS — le signal n'est posé que par les étiquettes des gestes voulus et
+// consommé par UNE écriture. Bandeau : _sauvRefus / _sauvRefusFin EXTRAITS sur un DOM simulé — un seul par épisode,
+// fermé = pas de rappel, retiré à la sauvegarde réussie ; texte court, sans octets ni doublon. Présence : chaque geste
+// voulu pose son étiquette APRÈS sa confirmation ; l'effacement lance une sauvegarde ; preload passe opts.
+const _essaiDiv2 = (async () => {
+  let k = 0; const ko = (m) => { fail('Sauvegarde [DIV-2] : ' + m); k++; };
+  const ac = (src, debut) => { const i0 = src.indexOf(debut); if (i0 < 0) return null; let i = src.indexOf('{', i0), d = 0, j = i;
+    for (; j < src.length; j++) { const ch = src[j]; if (ch === '{') d++; else if (ch === '}') { d--; if (d === 0) break; } } return src.substring(i0, j + 1); };
+  const li = (src, debut) => { const i0 = src.indexOf(debut); return i0 < 0 ? '' : src.substring(i0, src.indexOf('\n', i0)); };
+  // 1) main.js
+  try {
+    const src = fs.readFileSync(path.join(ROOT, 'electron-app', 'main.js'), 'utf8').replace(/\r\n/g, '\n');
+    const h = ac(src, "ipcMain.handle('save-json'");
+    const aides = [li(src, 'const CRM_TABS'), ac(src, 'function _isHealthyBackupContent('), li(src, 'const EXEMPLE_NOTE'), ac(src, 'function _octetsSansExemples('),
+      ac(src, 'function _MSG_CHUTE('), ac(src, 'function _copieAvantGeste(')].filter(Boolean).join('\n');
+    const disque = {};
+    const fsM = { existsSync: (p) => p in disque || p === 'D' || p === 'BK', mkdirSync: () => {}, readFileSync: (p) => { if (!(p in disque)) throw new Error('absent'); return disque[p]; },
+      writeFileSync: (p, t) => { disque[p] = String(t); }, statSync: (p) => ({ size: Buffer.byteLength(disque[p], 'utf8') }), copyFileSync: (a, b) => { disque[b] = disque[a]; },
+      unlinkSync: (p) => { delete disque[p]; }, renameSync: (a, b) => { disque[b] = disque[a]; delete disque[a]; } };
+    let fn = null; const ipcMain = { handle: (n, f) => { fn = f; } };
+    new Function('fs', 'ipcMain', 'AUTOSAVE_DIR', 'AUTOSAVE_PATH', 'BACKUP_DIR', 'path', '_backupBeforeOverwrite', 'Buffer', aides + '\n' + h + ');')(fsM, ipcMain, 'D', 'F', 'BK', { join: (a, b) => a + '/' + b }, () => {}, Buffer);
+    const vrai = (i) => ({ id: 'v' + i, prenom: 'Vrai' + i, nom: 'Client', telephone: '418-555-' + (1000 + i), adresse: i + ' rue des Vrais, Québec', notes: 'vraie note de suivi ' + i });
+    const base = (n) => JSON.stringify({ version: 1, cp: Array.from({ length: n }, (_, i) => vrai(i)), vp: [], a: [], pa: [], v: [], demandes: [] }, null, 2);
+    const copies = () => Object.keys(disque).filter((p) => /^BK\/CRM-Pro-avant-import-/.test(p));
+    const essai = async (n0, n1, opts) => { Object.keys(disque).forEach((p) => delete disque[p]); disque.F = base(n0); const r = await (opts === 'absent' ? fn(null, base(n1)) : fn(null, base(n1), opts));
+      return { r, fichier: JSON.parse(disque.F).cp.length, copies: copies().map((p) => JSON.parse(disque[p]).cp.length) }; };
+    let e = await essai(40, 0, { voulu: 'Effacer les dossiers clients' });
+    if (!e.r.ok || e.fichier !== 0) ko('V1 geste voulu (40 → 0) refusé ou non écrit');
+    if (e.copies.length !== 1 || e.copies[0] !== 40 || !e.r.copie) ko('V3 pas de copie de l\'ancien fichier (40 fiches) avant le geste voulu');
+    e = await essai(20, 9, { voulu: 'Import JSON' }); if (!e.r.ok || e.fichier !== 9) ko('V1 restauration / Import JSON (20 → 9) refusé');
+    e = await essai(40, 0, 'absent'); if (e.r.ok || e.fichier !== 40 || !e.r.chute || e.copies.length) ko('V2/V4 base vidée sans signal (ancien appel) non refusée, ou sans chute:true');
+    e = await essai(20, 9, undefined); if (e.r.ok || e.fichier !== 20) ko('V4 ancien appel (20 → 9) n\'est plus refusé comme avant');
+    for (const mal of [{ voulu: true }, { voulu: '' }, { voulu: 1 }, {}, null]) { e = await essai(40, 0, mal); if (e.r.ok) { ko('V2 signal mal formé accepté : ' + JSON.stringify(mal)); break; } }
+    e = await essai(20, 11, undefined); if (!e.r.ok || e.copies.length) ko('V4 baisse ordinaire (20 → 11) refusée ou copiée');
+    e = await essai(10, 30, { voulu: 'Ctrl+Z' }); if (!e.r.ok || e.copies.length) ko('V3 la base qui regrossit (Ctrl+Z) n\'est pas acceptée sans copie');
+  } catch (er) { ko('main.js : essai impossible : ' + er.message); }
+  // 2) page : signal posé par les seuls gestes voulus, consommé par UNE écriture
+  try {
+    const H = html.replace(/\r\n/g, '\n');
+    const si = li(H, 'function pushUndo(label){'), w = ac(H, 'async function writeAutoSave(');
+    if (!si || !w) throw new Error('pushUndo ou writeAutoSave introuvable');
+    const appels = [];
+    const ctx = new Function('window', 'showSaveStatus', '_sauvRefus', '_sauvRefusFin', 'var _sauvVoulue=null,_autoDir=null,TABS=["cp"],db={cp:[]},THR={},UNDO=[],UNDO_MAX=10;' + si + '\n' + w +
+      '\nreturn {si:pushUndo,w:writeAutoSave,get:function(){return _sauvVoulue;}};')(
+      { electronAPI: { saveJSON: (j, o) => { appels.push(o); return Promise.resolve({ ok: true, time: '' }); } } }, () => {}, () => {}, () => {});
+    const voulus = ['Effacer les dossiers clients', 'Import JSON', "Annuler l'import contacts.csv", 'Suppression', 'Suppression demande', 'Suppression template', 'Suppr courtier', 'Suppr tâche'];
+    const autres = ['Import Centris', 'Modifier', 'Montant/rétribution', 'Promesse retirée', 'Pancarte retirée', 'Import JSON bis', 'Effacer', '', undefined];
+    for (const l of voulus) { appels.length = 0; ctx.si(l); await ctx.w(); await ctx.w();
+      if (!appels[0] || appels[0].voulu !== l || appels[1] !== undefined) { ko('V2 « ' + l + ' » : signal non posé, ou pas consommé par une seule écriture'); break; } }
+    for (const l of autres) { appels.length = 0; ctx.si(l); await ctx.w(); if (appels[0] !== undefined) { ko('V2 « ' + l + ' » pose le signal'); break; } }
+  } catch (er) { ko('page : essai impossible : ' + er.message); }
+  // 3) bandeau
+  try {
+    const H = html.replace(/\r\n/g, '\n');
+    const code = [li(H, 'var _sauvOkHeure='), ac(H, 'function _sauvRefusTexte('), ac(H, 'function _sauvRefus('), ac(H, 'function _sauvRefusFin('), ac(H, 'function _sauvOuvrirDossier(')].join('\n');
+    const corps = [];
+    const el = (tag) => { const o = { tag, style: {}, children: [], attrs: {}, parentNode: null, textContent: '', setAttribute(a, v) { this.attrs[a] = v; },
+      appendChild(c) { c.parentNode = this; this.children.push(c); return c; }, removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; } }; return o; };
+    const body = el('body');
+    const document = { createElement: el, body, getElementById: (id) => body.children.find((c) => c.id === id) || null };
+    const ouverts = [];
+    const B = new Function('document', 'window', code + '\nreturn {r:_sauvRefus,f:_sauvRefusFin,t:_sauvRefusTexte};')(document,
+      { electronAPI: { openExternal: (u) => { ouverts.push(u); }, getAutosavePath: () => Promise.resolve('C:\\Users\\X\\Mon dossier #1\\CRM-Pro-autosauve.json') } });
+    const nb = () => body.children.filter((c) => c.id === 'save-refus-banner').length;
+    B.r(); B.r(); B.r();
+    if (nb() !== 1) ko('V5 bandeau : ' + nb() + ' au lieu d\'un seul pour un épisode');
+    const ban = document.getElementById('save-refus-banner');
+    const txt = ban ? ban.children.map((c) => c.textContent).join(' ') : '';
+    if (/octets/.test(txt) || /Erreur sauvegarde/.test(txt) || /refusée : le fichier/.test(txt)) ko('V5 texte avec octets ou doublon');
+    if (!/intact/.test(txt) || !/Ferme et rouvre/.test(txt) || !/renomme le fichier CRM-Pro-autosauve\.json/.test(txt) || !/modifications faites depuis/.test(txt)) ko('V5 le texte ne dit pas : fichier intact, quoi faire dans les deux cas, ce que la relance fait perdre');
+    if (txt.split(/\s+/).length > 70) ko('V5 texte trop long : ' + txt.split(/\s+/).length + ' mots');
+    const bt = ban && ban.children.find((c) => c.attrs['data-sauv-dossier']), x = ban && ban.children.find((c) => c.attrs['data-sauv-fermer']);
+    if (!bt || !x) ko('V6 bouton « Ouvrir le dossier » ou bouton Fermer absent');
+    else { bt.onclick(); await new Promise((r) => setTimeout(r, 0));
+      if (ouverts[0] !== 'file:///C:/Users/X/Mon%20dossier%20%231') ko('V6 le bouton n\'ouvre pas le dossier de sauvegarde : ' + ouverts[0]);
+      x.onclick(); B.r(); if (nb() !== 0) ko('V5 bandeau fermé puis réaffiché à la sauvegarde automatique suivante (rappel)'); }
+    B.f(); B.r(); if (nb() !== 1) ko('V5 après une sauvegarde réussie, un nouveau refus ne montre pas le bandeau');
+    B.f(); if (nb() !== 0) ko('V5 le bandeau reste après une sauvegarde réussie');
+  } catch (er) { ko('bandeau : essai impossible : ' + er.message); }
+  // 4) présence : étiquettes après confirm, effacement écrit, consommation dans writeAutoSave, preload
+  try {
+    const H = html.replace(/\r\n/g, '\n');
+    if (H.indexOf("function pushUndo(label){if(/^(Suppression|Suppr |Import JSON$|Annuler l'import |Effacer les dossiers clients$)/.test(String(label||'')))_sauvVoulue=String(label);") < 0) ko('V1 pushUndo ne pose pas le signal');
+    if (!/var snap=UNDO\.pop\(\);_sauvVoulue='Ctrl\+Z';/.test(H)) ko('V1 Ctrl+Z ne pose pas le signal');
+    const rc = ac(H, 'function _resetConfirm(') || ''; if (rc.indexOf('scheduleAutoSave(); // [DIV-2] V1') < 0) ko('V1 « Effacer les dossiers clients » ne lance pas de sauvegarde');
+    const apres = [['function _applyRestorePayload(', 'if(!confirm(msg))return false;', 'pushUndo("Import JSON")'], ['function _impAnnulerLot(', 'if(!confirm(msg))return;', "pushUndo(\"Annuler l'import "]];
+    apres.forEach(([f, cf, pu]) => { const b = ac(H, f) || ''; const i = b.indexOf(cf), j = b.indexOf(pu); if (i < 0 || j < 0 || j < i) ko('V2 ' + f + ' : l\'étiquette n\'est pas posée après la confirmation'); });
+    const w = ac(H, 'async function writeAutoSave(') || ''; if (w.indexOf('var _voulu=_sauvVoulue;_sauvVoulue=null;') < 0 || w.indexOf('_sauvRefus();') < 0 || w.indexOf('_sauvRefusFin();') < 0) ko('V5 writeAutoSave ne consomme pas le signal ou ne pilote pas le bandeau');
+    const pl = fs.readFileSync(path.join(ROOT, 'electron-app', 'preload.js'), 'utf8');
+    if (pl.indexOf("saveJSON: (jsonString, opts) => ipcRenderer.invoke('save-json', jsonString, opts)") < 0) ko('V4 preload ne passe pas opts (saveJSON(jsonString) doit rester valide)');
+  } catch (er) { ko('présence : ' + er.message); }
+  if (!k) ok('Sauvegarde [DIV-2] : geste voulu accepté avec copie, cas d\'origine refusé, ancien appel inchangé, signal consommé par une seule écriture, bandeau unique par épisode avec bouton du dossier');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -1602,7 +1699,7 @@ const _essaiGarde = (async () => {
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
-Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
+Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde, _essaiDiv2]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');

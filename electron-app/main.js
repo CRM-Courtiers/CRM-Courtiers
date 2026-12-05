@@ -215,7 +215,25 @@ function _MSG_CHUTE(oldLen, newLen) {
     + 'Si c\'est voulu (effacement, restauration) : renomme le fichier CRM-Pro-autosauve.json de ton dossier de sauvegarde (il te reste comme copie) ; la sauvegarde suivante repart de ce que montre l\'app.';
 }
 
-ipcMain.handle('save-json', async (event, jsonString) => {
+// [DIV-2] V3 — avant qu'un geste VOULU écrase un fichier que la garde aurait protégé : copie de l'ancien fichier dans
+// userData/Backups, sous le nom des copies « avant import » (CRM-Pro-avant-import-AAAA-MM-JJ-HHMM-SS.json) — elle paraît
+// dans la liste « Restaurer » et suit la même rotation (14 jours). Retourne le nom, ou null si la copie a échoué.
+function _copieAvantGeste() {
+  try {
+    if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const d = new Date();
+    const p2 = (n) => (n < 10 ? '0' : '') + n;
+    const name = 'CRM-Pro-avant-import-' + d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '-' + p2(d.getSeconds()) + '.json';
+    fs.copyFileSync(AUTOSAVE_PATH, path.join(BACKUP_DIR, name));
+    return name;
+  } catch (e) { return null; }
+}
+
+// [DIV-2] V1/V2/V4 — opts.voulu (texte) : posé par la page pour UNE écriture, après la confirmation d'un geste voulu
+// (effacement, restauration, Import JSON, annulation d'un import, suppression, Ctrl+Z). Sans opts (ancien appel) :
+// comportement d'avant. Refus : chute:true, pour que la page montre son bandeau.
+ipcMain.handle('save-json', async (event, jsonString, opts) => {
+  let copieGeste = null;
   try {
     if (!fs.existsSync(AUTOSAVE_DIR)) fs.mkdirSync(AUTOSAVE_DIR, { recursive: true });
 
@@ -233,7 +251,8 @@ ipcMain.handle('save-json', async (event, jsonString) => {
           const oldLen = _octetsSansExemples(oldTxt);
           const newLen = _octetsSansExemples(jsonString);
           if (oldLen > 2000 && newLen < oldLen * 0.5) {
-            return { ok: false, error: _MSG_CHUTE(oldLen, newLen) };
+            const voulu = !!(opts && typeof opts.voulu === 'string' && opts.voulu);
+            if (!voulu || !(copieGeste = _copieAvantGeste())) return { ok: false, chute: true, error: _MSG_CHUTE(oldLen, newLen) };
           }
         }
       }
@@ -265,7 +284,9 @@ ipcMain.handle('save-json', async (event, jsonString) => {
 
     if (fs.existsSync(AUTOSAVE_PATH)) fs.unlinkSync(AUTOSAVE_PATH);
     fs.renameSync(tmpPath, AUTOSAVE_PATH);
-    return { ok: true, time: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) };
+    const okRes = { ok: true, time: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) };
+    if (copieGeste) okRes.copie = copieGeste; // [DIV-2] V3
+    return okRes;
   } catch (e) {
     return { ok: false, error: e.message };
   }
