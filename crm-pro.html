@@ -5354,10 +5354,19 @@ async function _exemplesAuDossier(etranger){
   // [DEMO-3] Travail à deux actif : mes exemples sont peut-être déjà au journal → suppression par sdb() (journal,
   // effacement chez les autres). Sinon (rien de publié par le journal) : retrait direct du stockage, comme [DEMO-2].
   var publie=typeof _syncOn==='function'&&_syncOn(),n=0;
+  // [DIV-1] D1 — un exemple intact sur lequel l'utilisateur a saisi une vraie fiche (demande, promesse, toute fiche
+  // dont propertyId ou courtierId le désigne) n'est pas retiré : il est traité comme un exemple modifié.
+  var intact=function(c,r){var e=k.ids[c];return !!(e&&r&&e[r.id]!==undefined&&JSON.stringify(r)===e[r.id]);};
+  var porte={},encore=true; // [DIV-1] D1 — identifiants désignés (propertyId, courtierId) par une fiche qui reste ;
+  while(encore){encore=false; // un exemple gardé parce qu'il est désigné garde à son tour ce qu'il désigne
+    Object.keys(db).forEach(function(c){var a=db[c];if(!Array.isArray(a))return;
+      a.forEach(function(r){if(!r||(intact(c,r)&&!porte[r.id]))return;
+        ['propertyId','courtierId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}});});});
+  }
   EX_COLLS.forEach(function(c){
     var e=k.ids[c];if(!e||!db[c])return;
     var avant=db[c].length;
-    db[c]=db[c].filter(function(r){return !(r&&e[r.id]!==undefined&&JSON.stringify(r)===e[r.id]);});
+    db[c]=db[c].filter(function(r){return !(intact(c,r)&&!porte[r.id]);});
     if(db[c].length!==avant){n+=avant-db[c].length;if(!publie){try{localStorage.setItem('crmpro-'+c,JSON.stringify(db[c]));}catch(e2){}}}
   });
   if(n&&publie){try{sdb();}catch(e){}}
@@ -5388,22 +5397,33 @@ function _exemplesFiltre(imported){
     else k=JSON.parse(localStorage.getItem('crmpro-seed-ex-suite')||'null');}catch(e){k=null;}
   if(!k||!k.ids||!imported)return 0;
   var cle=null;EX_COLLS.forEach(function(c){Object.keys(k.ids[c]||{}).forEach(function(id){if(cle===null||id<cle)cle=id;});});
-  var n=0;
+  var n=0,ote={};
   EX_COLLS.forEach(function(c){
     var a=imported[c],e=k.ids[c]||{};if(!Array.isArray(a)||!a.length)return;
     var formes={};Object.keys(e).forEach(function(id){try{formes[_exForme(JSON.parse(e[id]))]=1;}catch(x){}});
     var chez={},tenu=null;(db[c]||[]).forEach(function(r){if(r&&r.id)chez[r.id]=1;});
-    imported[c]=a.filter(function(r){
-      if(!r||!r.id||chez[r.id])return true;
+    a.forEach(function(r){
+      if(!r||!r.id||chez[r.id])return;
       var id=String(r.id);
-      if(e[id]!==undefined){if(JSON.stringify(r)===e[id]){n++;return false;}return true;}
-      if(cle===null||id<=cle)return true;
-      var f=_exForme(r);if(!formes[f])return true;
-      if(k.garde){n++;return false;}
+      if(e[id]!==undefined){if(JSON.stringify(r)===e[id])ote[id]=1;return;}
+      if(cle===null||id<=cle)return;
+      var f=_exForme(r);if(!formes[f])return;
+      if(k.garde){ote[id]=1;return;}
       if(!tenu){tenu={};(db[c]||[]).forEach(function(x){if(x&&x.id){var g=_exForme(x);if(formes[g]&&(!tenu[g]||String(x.id)<tenu[g]))tenu[g]=String(x.id);}});}
-      if(tenu[f]&&tenu[f]<id){n++;return false;}
-      return true;
+      if(tenu[f]&&tenu[f]<id)ote[id]=1;
     });
+  });
+  // [DIV-1] D1 — un exemple écarté ci-dessus qui porte une vraie fiche (du fichier ou d'ici) entre quand même.
+  var tout={};Object.keys(imported).forEach(function(c){tout['i'+c]=imported[c];});Object.keys(db).forEach(function(c){tout['d'+c]=db[c];});
+  var porte={},encore=true; // [DIV-1] D1 — identifiants désignés (propertyId, courtierId) par une fiche qui reste ;
+  while(encore){encore=false; // un exemple gardé parce qu'il est désigné garde à son tour ce qu'il désigne
+    Object.keys(tout).forEach(function(c){var a=tout[c];if(!Array.isArray(a))return;
+      a.forEach(function(r){if(!r||((c.charAt(0)==='i'&&!!ote[String(r.id)])&&!porte[r.id]))return;
+        ['propertyId','courtierId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}});});});
+  }
+  EX_COLLS.forEach(function(c){
+    if(!Array.isArray(imported[c]))return;
+    imported[c]=imported[c].filter(function(r){if(r&&r.id&&ote[String(r.id)]&&!porte[r.id]){n++;return false;}return true;});
   });
   if(n)console.log('[seed] '+n+' fiche(s) d\'exemple écartée(s) de la fusion du fichier partagé');
   return n;
@@ -9338,9 +9358,10 @@ function _prRamener(id){
   });
   var st=_storeTab(src.tab);
   var fiche=JSON.parse(JSON.stringify(src.fiche));
-  // [COND-3] la préqualification mise à jour sur la promesse repart avec l'acheteur ; un champ vide ou absent
-  // sur la promesse ne remplace pas la valeur de la fiche d'origine.
-  if(rec.prequal)fiche.prequal=rec.prequal;if(rec.prequalMnt)fiche.prequalMnt=rec.prequalMnt;
+  // [COND-3] la préqualification mise à jour sur la promesse repart avec l'acheteur.
+  // [DIV-1] D2 — champ PRÉSENT sur la promesse (même vide : vidé exprès dans le formulaire) = sa valeur repart ;
+  // champ ABSENT (promesse d'avant 0.3.56 que la migration R7 n'a pas complétée) = la fiche d'origine garde la sienne.
+  if(rec.prequal!==undefined)fiche.prequal=rec.prequal;if(rec.prequalMnt!==undefined)fiche.prequalMnt=rec.prequalMnt;
   // Convention de relance de l'onglet a : la fiche se relance sur lastModified. Revenir aujourd'hui
   // remet donc le compteur à aujourd'hui — sinon elle rentrerait déjà en retard. cp se relance sur
   // dateContact, qu'on ne touche pas : le dernier contact réel n'a pas changé.
@@ -13762,6 +13783,18 @@ function _toastSave(tab,entry,isEdit,oldRec){
   }
   toast('✓ Fiche créée : '+nom+relance);
 }
+// [DIV-1] D3 / D4 — Ce qu'un formulaire ne change pas sur la fiche qu'il enregistre (le save REMPLACE l'objet entier).
+// D3 : date de modification — un formulaire qui ne la pose pas (cp, vp, pa, v, ac, vc, ca) garde celle de la fiche ;
+//      l'effacer partait au journal (« __DEL__ ») et chez les autres postes.
+// D4 : une date seule (« 2026-12-10 ») s'affiche à midi dans le champ date-heure (_toDtLocal) et revenait
+//      « 2026-12-10T12:00 » : même valeur, l'ancienne écriture reste (pas de ligne au journal, pas de mise à jour d'agenda).
+function _formGarde(oldRec,entry){
+  if(!oldRec||!entry)return entry;
+  if(oldRec.lastModified!==undefined&&entry.lastModified===undefined)entry.lastModified=oldRec.lastModified;
+  Object.keys(entry).forEach(function(k){var o=oldRec[k];
+    if(typeof o==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o)&&entry[k]===o+'T12:00')entry[k]=o;});
+  return entry;
+}
 function saveEntry(){
   var prenom=gv("fprenom");if(!prenom){alert("Le pr\u00e9nom est requis.");return;}
   var _isNew=!eid;
@@ -14022,6 +14055,7 @@ function saveEntry(){
         });
       }
     }
+    _formGarde(oldRec,entry); // [DIV-1] D3 / D4
     entry.id=eid;db[_stc]=db[_stc].map(function(x){return x.id===eid?entry:x;});
   }
   else{entry.id=newId();db[_stc].push(entry);}

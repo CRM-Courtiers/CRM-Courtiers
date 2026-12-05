@@ -1323,6 +1323,87 @@ const _essaiTardif = (() => {
   else ok(L + 'collègue à jour qui vide un statut : il l\'obtient chez le propriétaire ; la même ligne sans marque reste refusée et lui est renvoyée ; le formulaire de la promesse reçue pose la date et garde les noms (code)');
 })();
 
+// ── 3u. Données : exemple qui porte une vraie fiche, préqualification vidée, date de modification, dates à midi ([DIV-1]) ──
+// D1 : une vraie fiche (demande, promesse) saisie SUR une inscription d'exemple intacte : l'exemple n'est plus retiré
+// (_exemplesAuDossier) ni écarté de la fusion du fichier (_exemplesFiltre) — deux postes simulés, dans les deux ordres
+// d'arrivée, puis par le journal. D2 : _prRamener respecte une préqualification vidée exprès sur la promesse ; une promesse
+// qui n'a jamais porté le champ n'efface rien. D3 / D4 : _formGarde (appelée par saveEntry avant le remplacement de la
+// fiche et avant l'agenda) garde la date de modification et l'écriture « date seule » d'une date réaffichée à midi.
+// Essais exécutés avec les vraies fonctions extraites ; asynchrone : le verdict l'attend (_essaiDiv1).
+const _essaiDiv1 = (() => {
+  const L = 'Données [DIV-1] : ';
+  const fn = (debut) => { const i = html.indexOf(debut); return i < 0 ? '' : html.slice(i, html.indexOf('\n}', i) + 2); };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? '' : html.slice(i, html.indexOf('\n', i)); };
+  const parts = [ligne('var EX_COLLS='), ligne('var EX_VUES='), fn('async function _exemplesAuDossier(etranger){'), fn('function _exIdsEtrangers(imported){'), fn('function _exForme(r){'), fn('function _exemplesFiltre(imported){')];
+  const pr = fn('function _prRamener(id){'), garde = fn('function _formGarde(oldRec,entry){'), save = fn('function saveEntry(){');
+  if (parts.some((p) => !p) || !pr || !save) { fail(L + 'fonctions des exemples, _prRamener ou saveEntry introuvables — [DIV-1]'); return; }
+  const TABS = ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc', 'archac', 'archvc', 'archpa', 'ca'], COLLS = TABS.concat(['demandes', 'courtiers']);
+  const cp = (o) => JSON.parse(JSON.stringify(o));
+  const semis = (t, jour) => { const d = (n) => '2026-12-' + String(jour + n).padStart(2, '0');
+    return { cp: [{ id: t + 'a', prenom: 'Luc', dateContact: d(0), notes: 'EXEMPLE' }], v: [{ id: t + 'c', prenom: 'François', prix: '475000', notes: 'EXEMPLE' }],
+      pa: [{ id: t + 'd', propertyId: t + 'c', prenom: 'Émile', statutPa: 'Présentée', notes: 'EXEMPLE' }], demandes: [{ id: t + 'e', propertyId: t + 'c', prenom: 'Marie', date: d(0), notes: 'EXEMPLE' }] }; };
+  const poste = (nom, o) => {
+    const store = {}, ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    const db = {}; COLLS.forEach((c) => { db[c] = []; });
+    const s = semis(o.semis, o.jour), ids = {};
+    Object.keys(s).forEach((c) => { db[c] = cp(s[c]); ids[c] = {}; s[c].forEach((r) => { ids[c][r.id] = JSON.stringify(r); }); });
+    ls.setItem('crmpro-seed-ex', JSON.stringify({ ids, dir: 'D/CRM-Pro-autosauve.json' }));
+    const P = { nom, db, ls, sync: !!o.sync, sdb: 0 };
+    const win = { electronAPI: { getAutosavePath: async () => 'D/CRM-Pro-autosauve.json', syncList: async () => ({ ok: true, files: [] }), syncRead: async () => ({ ok: true, data: '' }) } };
+    return Object.assign(P, new Function('localStorage', 'window', 'db', '_syncJournalName', 'rall', 'console', 'TABS', '_syncOn', 'sdb',
+      parts.join('\n') + '\nreturn {dec:_exemplesAuDossier, ids:_exIdsEtrangers, filtre:_exemplesFiltre};')(
+      ls, win, db, () => 'journal-' + nom + '.jsonl', () => {}, { log() {} }, TABS, () => P.sync, () => { P.sdb++; }));
+  };
+  const importe = async (P, fichier) => { const imported = cp(fichier); await P.dec(P.ids(imported)); P.filtre(imported);
+    COLLS.forEach((c) => { const chez = {}; P.db[c].forEach((r) => { chez[r.id] = 1; }); (imported[c] || []).forEach((r) => { if (!chez[r.id]) P.db[c].push(r); }); }); };
+  const echange = async (A, B, premier) => { for (let i = 0; i < 3; i++) { const [x, y] = premier === 'A' ? [A, B] : [B, A]; await importe(x, cp(y.db)); await importe(y, cp(x.db)); } };
+  const vraies = (P) => { P.db.demandes.push({ id: 'm3zzzzzz1', propertyId: 'm2bbbbbbc', prenom: 'Vraie demande' }); P.db.pa.push({ id: 'm3zzzzzz2', propertyId: 'm2bbbbbbc', prenom: 'Vraie promesse' }); };
+  const orph = (P) => { const v = {}; P.db.v.forEach((x) => { v[x.id] = 1; }); return P.db.demandes.concat(P.db.pa).filter((r) => /^m3/.test(r.id) && !v[r.propertyId]).length
+    + (2 - P.db.demandes.concat(P.db.pa).filter((r) => /^m3/.test(r.id)).length); };
+  const exV = (P) => P.db.v.filter((x) => x.notes === 'EXEMPLE').length;
+  return (async () => {
+    const r = {};
+    for (const premier of ['B', 'A']) {
+      const P1 = poste('p1', { semis: 'm1aaaaaa', jour: 1 }), P2 = poste('p2', { semis: 'm2bbbbbb', jour: 3 }); vraies(P2);
+      await echange(P1, P2, premier); r['fichier' + premier] = { p1: orph(P1), p2: orph(P2), vP1: exV(P1), vP2: exV(P2) };
+    }
+    const P2 = poste('p2', { semis: 'm2bbbbbb', jour: 3, sync: true }); vraies(P2);
+    const n = await P2.dec(['m1aaaaaac']); r.journal = { n, sdb: P2.sdb, orph: orph(P2), cp: P2.db.cp.length };
+    // sans vraie fiche : les exemples partent comme avant
+    const P3 = poste('p3', { semis: 'm2bbbbbb', jour: 3, sync: true }); r.sans = { n: await P3.dec(['m1aaaaaac']), v: P3.db.v.length };
+    // D2
+    const ram = (promesse) => { const db = { pa: [promesse], a: [], cp: [], demandes: [] };
+      new Function('db', 'confirm', 'pushUndo', '_storeTab', 'sdb', 'rall', 'toast', 'setTimeout', 'window', '_todayStr', '_calDeleteEvent', pr + '\n_prRamener("P1");')(
+        db, () => true, () => {}, (t) => t, () => {}, () => {}, () => {}, () => {}, {}, () => '2026-12-05', () => Promise.resolve());
+      return db.a[0] ? [db.a[0].prequal, db.a[0].prequalMnt].join('|') : '(aucune fiche)'; };
+    const src = () => ({ tab: 'a', id: 'A1', fiche: { id: 'A1', prenom: 'Paul', prequal: 'Oui', prequalMnt: '375000' } });
+    r.d2 = { vide: ram({ id: 'P1', propertyId: 'V1', prequal: '', prequalMnt: '', _srcAcheteur: src() }), jamais: ram({ id: 'P1', propertyId: 'V1', _srcAcheteur: src() }),
+      change: ram({ id: 'P1', propertyId: 'V1', prequal: 'En attente', prequalMnt: '400000', _srcAcheteur: src() }) };
+    // D3 / D4
+    if (garde) {
+      const g = new Function(garde + '\nreturn _formGarde;')();
+      const vieux = { id: 'X', lastModified: '2026-11-20', inspection: '2026-12-10', evalVM: '2026-12-10', financement: '2026-12-20T09:00', notaire: '2027-01-04' };
+      const e1 = g(vieux, { inspection: '2026-12-10T12:00', evalVM: '2026-12-11T12:00', financement: '2026-12-20T09:00', notaire: '2027-01-04T15:00' });
+      const e2 = g(vieux, { lastModified: '2026-12-05', inspection: '' });
+      r.d34 = { lm1: e1.lastModified, insp: e1.inspection, eval: e1.evalVM, fin: e1.financement, not: e1.notaire, lm2: e2.lastModified, insp2: e2.inspection };
+    }
+    const iG = save.indexOf('_formGarde(oldRec,entry)'), iR = save.indexOf('db[_stc]=db[_stc].map('), iC = save.indexOf('syncCalendarRecord(');
+    r.appel = iG > 0 && iG < iR && iG < iC;
+    return r;
+  })().then((r) => {
+    let k = 0; const ko = (m) => { k++; fail(L + m + ' — [DIV-1]'); };
+    if (r.fichierB.p1 || r.fichierB.p2 || r.fichierA.p1 || r.fichierA.p2) ko('D1 une vraie fiche saisie sur un exemple intact pointe vers une inscription retirée (fichier, deux ordres) : ' + JSON.stringify([r.fichierB, r.fichierA]));
+    if (r.journal.orph || r.journal.n !== 3 || r.journal.sdb !== 1 || r.journal.cp) ko('D1 par le journal : ' + JSON.stringify(r.journal));
+    if (r.sans.n !== 4 || r.sans.v) ko('D1 sans vraie fiche, les exemples ne partent plus comme avant : ' + JSON.stringify(r.sans));
+    if (r.d2.vide !== '|' || r.d2.jamais !== 'Oui|375000' || r.d2.change !== 'En attente|400000') ko('D2 préqualification au retour de l\'acheteur : ' + JSON.stringify(r.d2) + ' (attendu « | », « Oui|375000 », « En attente|400000 »)');
+    const d = r.d34;
+    if (!d) ko('D3 / D4 _formGarde introuvable : les formulaires effacent la date de modification et réécrivent les dates à midi');
+    else if (d.lm1 !== '2026-11-20' || d.lm2 !== '2026-12-05' || d.insp !== '2026-12-10' || d.eval !== '2026-12-11T12:00' || d.fin !== '2026-12-20T09:00' || d.not !== '2027-01-04T15:00' || d.insp2 !== '') ko('D3 / D4 _formGarde : ' + JSON.stringify(d));
+    if (!r.appel) ko('D3 / D4 saveEntry n\'appelle pas _formGarde avant le remplacement de la fiche et l\'agenda');
+    if (!k) ok('Données [DIV-1] : D1 exemple qui porte une vraie fiche gardé (fichier dans les deux ordres, journal), les autres partent ; D2 préqualification vidée respectée, absente sans effet ; D3 date de modification gardée ; D4 date seule non réécrite à midi (essais exécutés)');
+  }, (e) => fail(L + 'essai impossible : ' + e.message + ' — [DIV-1]'));
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -1335,7 +1416,7 @@ const _essaiTardif = (() => {
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
-Promise.all([_essaiSemis, _essaiTardif]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
+Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');
