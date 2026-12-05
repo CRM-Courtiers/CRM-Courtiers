@@ -2248,6 +2248,54 @@ const _essaiSauv3 = (async () => {
   if (!k) ok('Sauvegarde [SAUV-3] : S1 « Effacer » jamais écrit sans sa copie, raison dite, nouvel essai à l\'écriture suivante (essai) ; S2 copies à la seconde, aucune écrasée, toutes listées (essai) ; S3 annonce complète partout, en toast long ou dans le message de fin ; S4 bandeau du travail à deux conditionnel ; S5 exemple de nom ; S8 aide alignée');
 })();
 
+// ── 3zd. Données : exemple (promesse) désigné par le acheteurId d'une vraie fiche ([DIV-4] D2) ──
+// Un vrai acte vendu (vc) porte le badge 👤 de la double représentation : acheteurId désigne la promesse de l'acheteur.
+// Si cette promesse est un exemple intact, elle reste, au retrait (_exemplesAuDossier) comme à la fusion du fichier
+// (_exemplesFiltre) ; l'exemple que rien ne désigne part toujours. Essais exécutés avec les vraies fonctions extraites ;
+// asynchrone : le verdict l'attend (_essaiDiv4).
+const _essaiDiv4 = (async () => {
+  let k = 0; const ko = (m) => { fail('Données [DIV-4] : ' + m); k++; };
+  const H = html.replace(/\r\n/g, '\n');
+  const fn = (debut) => { const i = H.indexOf(debut); return i < 0 ? '' : H.slice(i, H.indexOf('\n}', i) + 2); };
+  const ligne = (debut) => { const i = H.indexOf(debut); return i < 0 ? '' : H.slice(i, H.indexOf('\n', i)); };
+  try {
+    const parts = [ligne('var EX_COLLS='), ligne('var EX_VUES='), fn('async function _exemplesAuDossier(etranger){'), fn('function _exIdsEtrangers(imported){'), fn('function _exForme(r){'), fn('function _exemplesFiltre(imported){')];
+    if (parts.some((p) => !p)) throw new Error('fonctions des exemples introuvables');
+    const TABS = ['cp', 'vp', 'a', 'pa', 'v', 'ac', 'vc', 'archac', 'archvc', 'archpa', 'ca'], COLLS = TABS.concat(['demandes', 'courtiers', 'refsh']);
+    const cp = (o) => JSON.parse(JSON.stringify(o));
+    const semis = (t) => ({ pa: [{ id: t + 'p', prenom: 'Luc', nom: 'Promesse', notes: 'EXEMPLE' }, { id: t + 'q', prenom: 'Sans', nom: 'Lien', notes: 'EXEMPLE' }] });
+    const poste = (nom, t) => {
+      const store = {}, ls = { getItem: (x) => (x in store ? store[x] : null), setItem: (x, v) => { store[x] = String(v); }, removeItem: (x) => { delete store[x]; } };
+      const db = {}; COLLS.forEach((c) => { db[c] = []; });
+      const s = semis(t), ids = {};
+      Object.keys(s).forEach((c) => { db[c] = cp(s[c]); ids[c] = {}; s[c].forEach((r) => { ids[c][r.id] = JSON.stringify(r); }); });
+      ls.setItem('crmpro-seed-ex', JSON.stringify({ ids, dir: 'D/CRM-Pro-autosauve.json' }));
+      const P = { nom, t, db };
+      const win = { electronAPI: { getAutosavePath: async () => 'D/CRM-Pro-autosauve.json', syncList: async () => ({ ok: true, files: [] }), syncRead: async () => ({ ok: true, data: '' }) } };
+      return Object.assign(P, new Function('localStorage', 'window', 'db', '_syncJournalName', 'rall', 'console', 'TABS', '_syncOn', 'sdb',
+        parts.join('\n') + '\nreturn {dec:_exemplesAuDossier, ids:_exIdsEtrangers, filtre:_exemplesFiltre};')(
+        ls, win, db, () => 'journal-' + nom + '.jsonl', () => {}, { log() {} }, TABS, () => false, () => {}));
+    };
+    // vraie fiche : un acte vendu dont le badge 👤 (acheteurId) désigne la promesse d'exemple du poste
+    const vraie = (P) => { P.db.vc.push({ id: 'm3zzzzzz3', adresse: '12 rue du Vrai Acte', acheteurNom: 'Luc Promesse', acheteurId: P.t + 'p' }); };
+    const etat = (P, t) => [P.db.pa.some((r) => r.id === t + 'p') ? 'promesse désignée gardée' : 'PROMESSE DÉSIGNÉE RETIRÉE', P.db.pa.some((r) => r.id === t + 'q') ? 'promesse sans lien GARDÉE' : 'promesse sans lien retirée'].join(', ');
+    const att = 'promesse désignée gardée, promesse sans lien retirée';
+    // a) _exemplesAuDossier : P2 (semis plus récent) rejoint un dossier plus ancien → il retire ses exemples intacts,
+    //    sauf la promesse que son vrai acte désigne
+    const P2 = poste('p2', 'm2bbbbbb'); vraie(P2); await P2.dec(['m1aaaaaaz']);
+    const ra = etat(P2, 'm2bbbbbb');
+    if (ra !== att) ko('D1 retrait des exemples (_exemplesAuDossier) : ' + ra + ' (attendu ' + att + ')');
+    // b) _exemplesFiltre : P1 (semis plus ancien, garde les siens) fusionne le fichier de P2 → les exemples de P2 sont
+    //    écartés, sauf la promesse que le vrai acte du fichier désigne
+    const P1 = poste('p1', 'm1aaaaaa'), Q = poste('q2', 'm2bbbbbb'); vraie(Q);
+    const imported = cp(Q.db); await P1.dec(P1.ids(imported)); P1.filtre(imported);
+    COLLS.forEach((c) => { const chez = {}; P1.db[c].forEach((r) => { chez[r.id] = 1; }); (imported[c] || []).forEach((r) => { if (!chez[r.id]) P1.db[c].push(r); }); });
+    const rb = etat(P1, 'm2bbbbbb');
+    if (rb !== att) ko('D1 fusion du fichier (_exemplesFiltre) : ' + rb + ' (attendu ' + att + ')');
+  } catch (e) { ko('D1 essai impossible : ' + e.message); }
+  if (!k) ok('Données [DIV-4] : D1 promesse d\'exemple désignée par le acheteurId d\'un vrai acte gardée, au retrait comme à la fusion du fichier ; l\'exemple sans lien part (essais exécutés)');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -2260,7 +2308,7 @@ const _essaiSauv3 = (async () => {
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
-Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde, _essaiDiv2, _essaiSauv2, _essaiDiv3, _essaiSauv3]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
+Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde, _essaiDiv2, _essaiSauv2, _essaiDiv3, _essaiSauv3, _essaiDiv4]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');

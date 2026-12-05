@@ -5506,7 +5506,7 @@ async function _exemplesAuDossier(etranger){
   while(encore){encore=false; // un exemple gardé parce qu'il est désigné garde à son tour ce qu'il désigne
     Object.keys(db).forEach(function(c){var a=db[c];if(!Array.isArray(a))return;
       a.forEach(function(r){if(!r||(intact(c,r)&&!porte[r.id]))return;
-        ['propertyId','courtierId','sourceId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}}); // [DIV-3] D1 sourceId : référence hypothécaire → fiche d'origine
+        ['propertyId','courtierId','sourceId','acheteurId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}}); // [DIV-3] D1 sourceId : référence hypothécaire → fiche d'origine ; [DIV-4] D1 acheteurId : acte vendu → promesse de l'acheteur (👤)
         if(Array.isArray(r.interets))r.interets.forEach(function(it){var v=it&&it.courtierId;if(v&&!porte[v]){porte[v]=1;encore=true;}});});}); // [DIV-3] D1 intérêt d'un acheteur → courtier
   }
   EX_COLLS.forEach(function(c){
@@ -5565,7 +5565,7 @@ function _exemplesFiltre(imported){
   while(encore){encore=false; // un exemple gardé parce qu'il est désigné garde à son tour ce qu'il désigne
     Object.keys(tout).forEach(function(c){var a=tout[c];if(!Array.isArray(a))return;
       a.forEach(function(r){if(!r||((c.charAt(0)==='i'&&!!ote[String(r.id)])&&!porte[r.id]))return;
-        ['propertyId','courtierId','sourceId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}}); // [DIV-3] D1 sourceId : référence hypothécaire → fiche d'origine
+        ['propertyId','courtierId','sourceId','acheteurId'].forEach(function(f){var v=r[f];if(v&&!porte[v]){porte[v]=1;encore=true;}}); // [DIV-3] D1 sourceId : référence hypothécaire → fiche d'origine ; [DIV-4] D1 acheteurId : acte vendu → promesse de l'acheteur (👤)
         if(Array.isArray(r.interets))r.interets.forEach(function(it){var v=it&&it.courtierId;if(v&&!porte[v]){porte[v]=1;encore=true;}});});}); // [DIV-3] D1 intérêt d'un acheteur → courtier
   }
   EX_COLLS.forEach(function(c){
