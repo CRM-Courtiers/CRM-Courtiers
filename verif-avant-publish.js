@@ -1027,6 +1027,162 @@ const _essaiTardif = (() => {
   else ok(L + 'même fiche — mon geste s\'annule quand l\'autre poste a changé un autre champ ; s\'il a changé le même champ après moi, sa valeur reste');
 })();
 
+// ── 3s. Ce que je refuse d'un collègue lui est renvoyé ([COND-13]) ──
+// N1 : le nom en clair du courtier effacé par un collègue revient sur sa copie (jamais sur ma fiche ; ni écho ni boucle entre
+// mes deux postes). N2 : l'effacement de VI / CVAN / date et le statut vidé que je refuse sur MON dossier : ma valeur lui est
+// renvoyée, une fois. N3 : la suppression de mon dossier est signée même en toute première émission, quel que soit celui de
+// mes postes qui l'avait partagé (jamais pour une copie reçue). N4 : la file d'attente compte 60 jours depuis l'ARRIVÉE.
+// Essais exécutés avec les vraies fonctions extraites ; le tirage suit _collabPull (renvoi et heure d'arrivée seulement si
+// _collabPull les fait).
+(() => {
+  const L = 'Renvoi au collègue : ';
+  const fnB = (nom) => {
+    let i = html.indexOf('function ' + nom + '(');
+    if (i < 0) return null;
+    if (html.substr(i - 6, 6) === 'async ') i -= 6;
+    let j = html.indexOf('{', i), d = 0;
+    for (; j < html.length; j++) { const c = html[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) break; } }
+    return html.slice(i, j + 1);
+  };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf(';', i) + 1); };
+  const NOMS = ['_syncTick', '_syncMetaFts', '_syncDiffOps', '_syncApplyOps', '_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre',
+    '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase', '_collabGraineRecus', '_collabRecusSet', '_collabSigne',
+    '_collabOmbreMienne', '_collabAnnulSuit', '_collabMesPostes', '_collabAttentePrendre'];
+  const OPT = ['_collabRenvoiOmbre', '_collabNomsRepare', '_collabBaseDepuis'];
+  const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES='];
+  const morceaux = NOMS.map(fnB), vars = VARS.map(ligne), pull = fnB('_collabPull');
+  const manque = NOMS.filter((n, k) => !morceaux[k]);
+  if (manque.length || vars.some((m) => !m) || !pull) { fail(L + 'fonctions introuvables : ' + (manque.join(', ') || 'constantes ou _collabPull') + ' — [COND-13]'); return; }
+  const optN = OPT.filter((n) => fnB(n)), opt = optN.map(fnB);
+  const pullRenvoi = /_collabRenvoiOmbre\(st\.shadow,_rv\)/.test(pull) && /_rv=allOps\.renvoi/.test(pull);
+  const pullArr = /_collabRelaisFiltre\(allOps,allAut,st\.attente,_arr\)/.test(pull);
+  const pullRepare = /_collabNomsRepare\(bops\)/.test(pull);
+  const pullNoms = /\['_collabCourtierNom','_collabNotaireNom'\]\.filter/.test(pull);
+  const code = morceaux.concat(opt, vars).join('\n') + '\nvar UNDO=[];';
+  const toutes = NOMS.concat(optN);
+  const clock = { v: Date.now() };
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const C5 = ['a', 'pa', 'v', 'ac', 'vc'];
+  const poste = (dev, chans, alias, mes) => {
+    const db = { a: [], pa: [], v: [], ac: [], vc: [] }, cur = {};
+    (mes || []).forEach((d) => { cur['journal-' + d + '.jsonl'] = { c: 0, h: null }; });
+    const f = new Function('ctx', '_syncDeviceId', '_syncCursors', '_collabConfigured', '_collabAliasLire', '_courtierById', '_notaireById', '_courtierFullName', '_notaireFullName',
+      'var db=ctx.db;\n' + code + '\nreturn {' + toutes.map((n) => n + ':' + n).join(',') + '};');
+    const P = f({ db }, () => dev, cur, () => chans.map((id) => ({ id })), () => ({ map: alias || {}, vus: {} }), (id) => (id === 'C1' ? { id: 'C1' } : null), () => null, () => 'Carole Courtière', () => '');
+    Object.assign(P, { db, dev, ch: chans[0], st: { shadow: {}, meta: { tomb: {}, fts: {} }, attente: [] } });
+    return P;
+  };
+  const emettre = (P) => {
+    const st = P.st, cur = P._collabView(P.ch);
+    P._collabGraineRecus(st.shadow, cur, P._collabRecusSet(), null); P._collabOmbreMienne(st.shadow);
+    const ops = P._syncDiffOps(st.shadow, cur, P.dev, st.meta, clock, C5); P._collabSigne(ops, st.shadow, cur); st.shadow = cur; return clone(ops);
+  };
+  const tirer = (P, ops, auteur) => {
+    const st = P.st; let o = clone(ops), aut = o.map(() => auteur), arr = o.map(() => Date.now());
+    const att = P._collabAttentePrendre(st);
+    if (att.ops.length) { o = att.ops.concat(o); aut = att.aut.concat(aut); arr = (att.arr || att.ops.map(() => undefined)).concat(arr); }
+    let rv = [];
+    if (o.length) { o = pullArr ? P._collabRelaisFiltre(o, aut, st.attente, arr) : P._collabRelaisFiltre(o, aut, st.attente); rv = (pullRenvoi && o.renvoi) || []; }
+    if (o.length) o = P._collabSansReperes(o);
+    if (o.length) {
+      const f = P._collabFilterIncoming(o, P.db, P.dev);
+      if (f.length) {
+        P._syncApplyOps(P.db, st.meta, f, null, clock); P._collabAnnulSuit(f, st.meta); st.shadow = P._collabView(P.ch);
+        if (pullNoms) f.forEach((x) => { if (x.op !== 'up' || x.c !== 'pa' || !x.d) return; const nk = ['_collabCourtierNom', '_collabNotaireNom'].filter((k) => x.d[k] === '__DEL__'); (st.shadow.pa || []).forEach((r) => { if (r.id === x.id) nk.forEach((k) => { delete r[k]; }); }); });
+      }
+    }
+    if (rv.length && P._collabRenvoiOmbre) P._collabRenvoiOmbre(st.shadow, rv);
+  };
+  const R = (P, c, id) => P.db[c].find((r) => r.id === id);
+  // mon dossier sur mes deux postes (A, A2 : canal connecté sur les deux), le collègue B l'a reçu
+  const trio = () => {
+    const A = poste('devA', ['chA'], null, ['devA2']), A2 = poste('devA2', ['chA'], null, ['devA']), B = poste('devB', ['chB'], { chA: 'chB' });
+    const v = { id: 'V1', prenom: 'Vendeur', prix: '500000', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' };
+    const p = { id: 'P1', propertyId: 'V1', prenom: 'Acheteur', courtierId: 'C1', statutPa: 'CP', viFait: true, cvanRemis: true, notes: 'n', lastModified: '2026-12-04', _collab: { ch: 'chA', pct: 0, auto: true }, _ownerDev: 'devA' };
+    [A, A2].forEach((P) => { P.db.v = [clone(v)]; P.db.pa = [clone(p)]; });
+    const oA = emettre(A); emettre(A2); tirer(B, oA, 'devA'); emettre(B); A.st.pubs = oA;
+    return { A, A2, B };
+  };
+  // ── Essai 1 (N1)
+  let r1 = '';
+  try {
+    const { A, A2, B } = trio();
+    const avant = R(B, 'pa', 'P1')._collabCourtierNom || '(absent)';
+    const ob = [{ ts: clock.v + 60000, dev: 'devB', op: 'up', c: 'pa', id: 'P1', d: { notes: 'note de B', _collabCourtierNom: '__DEL__' } }];
+    delete R(B, 'pa', 'P1')._collabCourtierNom; clock.v += 60000;
+    tirer(A, ob, 'devB'); tirer(A2, ob, 'devB'); const eA = emettre(A), eA2 = emettre(A2);
+    tirer(B, eA, 'devA'); tirer(B, eA2, 'devA2'); tirer(A, eA2, 'devA2'); tirer(A2, eA, 'devA');
+    const rep = [emettre(A).length, emettre(A2).length, emettre(B).length];
+    r1 = [avant, R(B, 'pa', 'P1')._collabCourtierNom || 'PERDU', ('_collabCourtierNom' in R(A, 'pa', 'P1')) || ('_collabCourtierNom' in R(A2, 'pa', 'P1')) ? 'nom sur ma fiche' : 'pas sur ma fiche', R(A, 'pa', 'P1').notes, rep.join('+')].join('/');
+  } catch (e) { r1 = 'erreur ' + e.message; }
+  // 1b : B (0.3.55) a perdu le nom par son formulaire, puis passe en 0.3.56 : lecture complète unique du dossier
+  try {
+    const { A, B } = trio(); const bops = clone(A.st.pubs || []);
+    delete R(B, 'pa', 'P1')._collabCourtierNom; B.st.shadow = {}; // poste resté en 0.3.55 : pas d'ombre de retour
+    if (pullRepare && B._collabNomsRepare) B._collabNomsRepare(bops);
+    B._collabGraineRecus(B.st.shadow, B._collabView('chB'), B._collabRecusSet(), B._collabBaseDepuis ? B._collabBaseDepuis('chB', bops) : null);
+    const eb = emettre(B);
+    r1 += ' | mise à jour : ' + (R(B, 'pa', 'P1')._collabCourtierNom || 'PERDU') + '/' + eb.length;
+  } catch (e) { r1 += ' | erreur ' + e.message; }
+  const a1 = 'Carole Courtière/Carole Courtière/pas sur ma fiche/note de B/0+0+0 | mise à jour : Carole Courtière/0';
+  if (r1 !== a1) fail(L + 'nom du courtier effacé par un collègue : ' + r1 + ' (attendu ' + a1 + ' : reçu / chez B à la fin / ma fiche / note / émissions au repos A+A2+B | nom chez B après sa mise à jour / lignes émises) — [COND-13]');
+  else ok(L + 'nom du courtier effacé par un collègue 0.3.55 : renvoyé, revient chez lui ; perdu par son formulaire 0.3.55, repris à sa mise à jour sans rien émettre ; jamais écrit sur ma fiche ; canal sur mes deux postes : ni écho ni boucle');
+  // ── Essai 2 (N2)
+  let r2 = '';
+  try {
+    const { A, A2, B } = trio();
+    const pb = R(B, 'pa', 'P1'); pb.statutPa = ''; delete pb.viFait; delete pb.cvanRemis; delete pb.lastModified; pb.notes = 'n — note de B';
+    const ob = emettre(B);
+    tirer(A, ob, 'devB'); tirer(A2, ob, 'devB'); const eA = emettre(A), eA2 = emettre(A2);
+    tirer(B, eA, 'devA'); tirer(B, eA2, 'devA2'); tirer(A, eA2, 'devA2'); tirer(A2, eA, 'devA');
+    const rep = [emettre(A).length, emettre(A2).length, emettre(B).length];
+    const q = R(B, 'pa', 'P1'), a = R(A, 'pa', 'P1');
+    r2 = 'B ' + [q.statutPa || '(vide)', q.viFait, q.cvanRemis, q.lastModified || '(absent)', q.notes].join(',') + ' ; A ' + [a.statutPa, a.viFait, a.cvanRemis, a.notes].join(',') + ' ; repos ' + rep.join('+') + ' ; renvoi ' + (eA.length ? 1 : 0) + (eA2.length ? 1 : 0);
+  } catch (e) { r2 = 'erreur ' + e.message; }
+  const a2 = 'B CP,true,true,2026-12-04,n — note de B ; A CP,true,true,n — note de B ; repos 0+0+0 ; renvoi 11';
+  if (r2 !== a2) fail(L + 'effacement refusé sur mon dossier : ' + r2 + ' (attendu ' + a2 + ') — [COND-13]');
+  else ok(L + 'VI, CVAN, date et statut que je refuse sur mon dossier : ma valeur lui est renvoyée (sa copie redevient juste), sa note arrive, puis plus rien ne s\'écrit');
+  // ── Essai 3 (N3)
+  let r3 = '';
+  try {
+    const res = [];
+    ['devA2', 'devA'].forEach((qui) => {
+      const A = poste('devA', ['chA'], null, ['devA2']), B = poste('devB', ['chB'], { chA: 'chB' });
+      const v = { id: 'V1', prenom: 'Vendeur', _collab: { ch: 'chA', pct: 20 }, _ownerDev: qui };
+      const cop = A._collabSanitize(clone(v), 'chA', 20, null, qui);
+      A.st.shadow = { a: [], pa: [], v: [clone(cop)], ac: [], vc: [] }; B.db.v = [clone(cop)]; B.st.shadow = B._collabView('chB');
+      const oa = emettre(A); tirer(B, oa, 'devA'); res.push('partagé par ' + qui + ' : ' + (R(B, 'v', 'V1') ? 'COPIE PÉRIMÉE' : 'retirée'));
+    });
+    { // retrait du partage en toute première émission, partagé depuis A2 (la fiche reste chez moi, sans _collab)
+      const A = poste('devA', ['chA'], null, ['devA2']), B = poste('devB', ['chB'], { chA: 'chB' });
+      const v = { id: 'V1', prenom: 'Vendeur', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA2' };
+      const cop = A._collabSanitize(clone(v), 'chA', 20, null, 'devA2');
+      A.db.v = [{ id: 'V1', prenom: 'Vendeur', _ownerDev: 'devA2' }]; A.st.shadow = { a: [], pa: [], v: [clone(cop)], ac: [], vc: [] }; B.db.v = [clone(cop)]; B.st.shadow = B._collabView('chB');
+      const oa = emettre(A); tirer(B, oa, 'devA'); res.push('retrait : ' + (R(B, 'v', 'V1') ? 'COPIE PÉRIMÉE' : 'retirée') + (R(A, 'v', 'V1') ? '' : ' MAIS SUPPRIMÉE CHEZ MOI'));
+    }
+    const B2 = poste('devB', ['chB'], { chA: 'chB' }, ['devB2']), cop2 = { id: 'V9', prenom: 'Reçue', _collabCh: 'chA', _collabPct: 20, _ownerDev: 'devA' };
+    B2.st.shadow = { a: [], pa: [], v: [clone(cop2)], ac: [], vc: [] }; const ob = emettre(B2);
+    res.push('copie reçue supprimée : ' + (ob.length && ob[0].d && ob[0].d._ownerDev ? 'SIGNÉE' : 'non signée'));
+    r3 = res.join(' ; ');
+  } catch (e) { r3 = 'erreur ' + e.message; }
+  const a3 = 'partagé par devA2 : retirée ; partagé par devA : retirée ; retrait : retirée ; copie reçue supprimée : non signée';
+  if (r3 !== a3) fail(L + 'suppression en toute première émission : ' + r3 + ' (attendu ' + a3 + ') — [COND-13]');
+  else ok(L + 'suppression de mon dossier (et retrait du partage) en toute première émission : signée, le collègue la reçoit, quel que soit le poste qui avait partagé ; une copie reçue n\'est jamais signée');
+  // ── Essai 4 (N4)
+  let r4 = '';
+  try {
+    const j = 86400000, B = poste('devB', ['chB'], { chA: 'chB' });
+    const proprio = [{ ts: Date.now() - 90 * j, dev: 'devA', op: 'up', c: 'v', id: 'V1', d: { id: 'V1', prenom: 'Vendeur', notes: 'n', _collabCh: 'chA', _collabPct: 20, _ownerDev: 'devA' } }];
+    const relais = [{ ts: Date.now() - 70 * j, dev: 'devC', op: 'up', c: 'v', id: 'V1', d: { notes: 'n + note du relais', _ownerDev: 'devA', _collabCh: 'chA' } }];
+    tirer(B, relais, 'devC'); const enAtt = B.st.attente.length; tirer(B, proprio, 'devA');
+    const s1 = { attente: [{ o: relais[0], a: 'devC', t: Date.now() - 61 * j }] }, s2 = { attente: [{ o: relais[0], a: 'devC' }] };
+    r4 = [enAtt, (R(B, 'v', 'V1') || {}).notes, B._collabAttentePrendre(s1).ops.length, B._collabAttentePrendre(s2).ops.length].join('/');
+  } catch (e) { r4 = 'erreur ' + e.message; }
+  const a4 = '1/n + note du relais/0/1';
+  if (r4 !== a4) fail(L + 'file d\'attente : ' + r4 + ' (attendu ' + a4 + ' : en attente / note chez B / arrivée il y a 61 jours reprise / ligne sans heure d\'arrivée reprise) — [COND-13]');
+  else ok(L + 'file d\'attente — 60 jours comptés depuis l\'arrivée : la modification d\'un relais vieille de 70 jours, lue avant le propriétaire, s\'applique ; une ligne déjà en attente sans heure d\'arrivée repart pour 60 jours');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

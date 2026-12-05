@@ -3655,21 +3655,35 @@ var COLLAB_PROPRIO_SEUL=['_collabPct','_collabMontant','_ownerDev','_collabCh'];
 //    postes (_collabMesPostes) sur un dossier dont il est propriétaire ne la crée pas — le travail à deux l'apporte,
 //    complète. Poste inconnu ici : la copie « reçue » se crée comme avant, et devient hybride à l'arrivée du travail
 //    à deux ; _collabNormPromesses la répare alors (ce poste est connu à ce moment-là).
-function _collabRelaisFiltre(ops,auteurs,attente){
+// [COND-13] Ce que je REFUSE d'un collègue sur MON dossier lui est RENVOYÉ. Sa copie gardait sinon l'effacement chez lui
+// (VI, CVAN, date de modification, statut vidé — ce qu'efface un formulaire resté en 0.3.55). Le filtre note chaque champ
+// refusé (out.renvoi = [{c,id,k:[champs]}]) ; _collabPull les retire de l'ombre du canal (_collabRenvoiOmbre) et
+// l'émission suivante republie MA valeur, plus récente que son effacement : sa copie redevient juste, une fois. Jamais
+// pour une ligne d'un de mes postes (signée, ou auteur dans _collabMesPostes) : deux de mes postes ne se renvoient rien.
+// Noms en clair du courtier et du notaire : ils restent dans MIEN — une valeur venue d'ailleurs ne s'écrit jamais sur
+// ma fiche, et la ligne de mon autre poste qui les porte (canal connecté sur mes deux postes) ne fait ni écho ni boucle :
+// c'est pour cela que [COND-12] les y avait mis, et ce bénéfice reste. Mais leur EFFACEMENT par un collègue passe de
+// nouveau (sans effet sur ma fiche, qui ne les porte pas) : le bloc [COND-8] de _collabPull le voit, retire les noms de
+// l'ombre, et l'émission suivante les renvoie — comme avant [COND-12].
+// arrivees (facultatif) : heure d'arrivée de chaque ligne dans la file (voir _collabAttentePrendre).
+function _collabRelaisFiltre(ops,auteurs,attente,arrivees){
   var myDev=_syncDeviceId(),proprio={},plein={},out=[],att=[],cand=[];
   var signee=function(o,i){return !!(o&&o.d&&o.d._ownerDev&&o.d._ownerDev===auteurs[i]);}; // [COND-11] 2)
   var locale=function(o){var r=null;[o.c].concat(COLLAB_COLLS).some(function(c){(db[c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});return !!r;});return r;};
   var aMoi=function(r){return !!(r&&(r._collab||r._ownerDev===myDev||!r._collabCh));}; // [COND-11] 1) [COND-12] a) b) : pas une copie reçue
   var mes=typeof _collabMesPostes==='function'?_collabMesPostes():{}; // [COND-12] b)
   var MIEN=['_collab','_collabCourtierNom','_collabNotaireNom'].concat(COLLAB_PROPRIO_SEUL,COLLAB_STRIP),RELAIS=['_collab'].concat(COLLAB_PROPRIO_SEUL);
-  var garde=function(o,r,retire){ // copie de la ligne sans les champs retirés ni les effacements interdits ; null s'il ne reste rien
-    var d={},n=0;
+  var renvoi=[]; // [COND-13]
+  var garde=function(o,r,retire,rv){ // copie de la ligne sans les champs retirés ni les effacements interdits ; null s'il ne reste rien
+    var d={},n=0,ref=[];
     for(var k in o.d){
-      if(!o.d.hasOwnProperty(k)||retire.indexOf(k)>=0)continue;
-      if(o.d[k]==='__DEL__'&&(k==='viFait'||k==='cvanRemis'||k==='lastModified'))continue; // [COND-11] 3)
-      if(k==='statutPa'&&o.d[k]===''&&r&&r.statutPa)continue;
+      if(!o.d.hasOwnProperty(k))continue;
+      if(retire.indexOf(k)>=0){if(rv&&o.d[k]==='__DEL__'&&(k==='_collabCourtierNom'||k==='_collabNotaireNom')){d[k]=o.d[k];n++;}continue;} // [COND-13] N1 : l'effacement passe, le bloc [COND-8] de _collabPull renvoie le nom
+      if(o.d[k]==='__DEL__'&&(k==='viFait'||k==='cvanRemis'||k==='lastModified')){ref.push(k);continue;} // [COND-11] 3)
+      if(k==='statutPa'&&o.d[k]===''&&r&&r.statutPa){ref.push(k);continue;}
       d[k]=o.d[k];n++;
     }
+    if(rv&&ref.length)renvoi.push({c:o.c,id:o.id,k:ref}); // [COND-13] N2 : ma valeur lui sera renvoyée
     if(!n)return null;
     var c={};for(var kk in o)c[kk]=o[kk];c.d=d;return c;
   };
@@ -3689,7 +3703,8 @@ function _collabRelaisFiltre(ops,auteurs,attente){
     if(!r&&o.op==='up'&&o.d&&!o.d.id&&!plein[o.c+'|'+o.id]){att.push(i);return;}
     var m=locale(o);
     if(aMoi(m)){ // [COND-11] 1) mon dossier : ni suppression, ni champs du propriétaire, ni effacements interdits
-      if(o.op==='up'&&o.d&&(g=garde(o,m,MIEN)))out.push(g);
+      var deMoi=signee(o,i)||auteurs[i]===myDev||!!mes[auteurs[i]]; // [COND-13] un de mes postes : rien à lui renvoyer
+      if(o.op==='up'&&o.d&&(g=garde(o,m,MIEN,!deMoi)))out.push(g);
       return;
     }
     if(signee(o,i)){out.push(o);return;} // [COND-11] 2) un poste du propriétaire, quel qu'il soit
@@ -3699,16 +3714,32 @@ function _collabRelaisFiltre(ops,auteurs,attente){
     if(o.op==='up'&&o.d){if((g=garde(o,r,RELAIS)))out.push(g);return;}
     out.push(o);
   });
-  if(attente)att.forEach(function(i){attente.push({o:ops[i],a:auteurs[i]});});
+  var maint=Date.now();
+  if(attente)att.forEach(function(i){attente.push({o:ops[i],a:auteurs[i],t:(arrivees&&typeof arrivees[i]==='number')?arrivees[i]:maint});}); // [COND-13] N4
+  out.renvoi=renvoi;
   return out;
 }
 // [COND-10] File d'attente d'un canal : reprise en tête du tirage (60 jours, 2 000 lignes au plus).
+// [COND-13] Les 60 jours se comptent à partir de l'ARRIVÉE de la ligne dans la file (x.t), plus de l'heure de la ligne :
+// un poste qui rejoint tard et lit le journal d'un relais avant celui du propriétaire jetait d'emblée les lignes de plus
+// de 60 jours. L'heure d'arrivée suit la ligne d'un tirage à l'autre (arr, rendu à _collabRelaisFiltre). Une ligne déjà
+// en attente avant la mise à jour n'a pas d'heure d'arrivée : elle reçoit celle de ce tirage (60 jours de plus ; elle
+// avait déjà passé l'ancien tri). La limite de 2 000 lignes ne change pas.
 function _collabAttentePrendre(st){
-  var lim=Date.now()-60*86400000;
-  var a=(st.attente||[]).filter(function(x){return x&&x.o&&x.o.ts>lim;});
+  var maint=Date.now(),lim=maint-60*86400000;
+  var a=(st.attente||[]).filter(function(x){if(!x||!x.o)return false;if(typeof x.t!=='number')x.t=maint;return x.t>lim;});
   if(a.length>2000)a=a.slice(a.length-2000);
   st.attente=[];
-  return {ops:a.map(function(x){return x.o;}),aut:a.map(function(x){return x.a;})};
+  return {ops:a.map(function(x){return x.o;}),aut:a.map(function(x){return x.a;}),arr:a.map(function(x){return x.t;})};
+}
+// [COND-13] Renvoi : les champs refusés (out.renvoi de _collabRelaisFiltre) sont retirés de MA fiche dans l'ombre du canal ;
+// _syncDiffOps les republie alors à l'émission suivante, avec ma valeur et une version neuve. Retour = champs retirés.
+function _collabRenvoiOmbre(shadow,renvoi){
+  var n=0;
+  (renvoi||[]).forEach(function(x){
+    (shadow[x.c]||[]).forEach(function(r){if(r&&r.id===x.id)x.k.forEach(function(k){if(k in r){delete r[k];n++;}});});
+  });
+  return n;
 }
 // [COND-10] Une fiche REÇUE n'entre jamais dans l'ombre d'un canal par une émission. Quand elle entre dans la vue de
 // retour (mise à jour vers 0.3.56, premier dossier reçu d'un propriétaire, relais à trois, canal reconnecté), elle
@@ -3744,6 +3775,22 @@ function _collabLignesLues(data,lim){
     try{var o=JSON.parse(t);if(o&&o.op&&o.c&&o.id&&o.ts)out.push(o);}catch(e){}
   }
   return out;
+}
+// [COND-13] N1 — Noms en clair du courtier et du notaire PERDUS sur ma copie reçue. Mon formulaire 0.3.55 les effaçait (il
+// ne les connaît pas) ; en 0.3.56 ma vue ne les republie jamais (calculés par le propriétaire) : personne n'apprenait
+// l'effacement, le nom restait perdu chez moi. À la lecture complète unique d'un dossier (mise à jour, canal reconnecté),
+// l'état publié par les autres (ops lues jusqu'au curseur) dit le nom : il est remis sur ma copie reçue qui ne l'a plus.
+// Rien ne part (ma vue ne contient pas ces champs). Un nom que le propriétaire a retiré n'est pas dans l'état publié :
+// rien n'est remis. Jamais sur une fiche à moi. Retour = nombre de noms remis.
+function _collabNomsRepare(ops){
+  var sc={pa:[]},sm={tomb:{},fts:{}},n=0;
+  try{_syncApplyOps(sc,sm,(ops||[]).filter(function(o){return o&&o.c==='pa';}),null,{v:0});}catch(e){return 0;}
+  (sc.pa||[]).forEach(function(r){
+    var loc=null;(db.pa||[]).some(function(x){if(x&&x.id===r.id){loc=x;return true;}return false;});
+    if(!loc||!_collabRecu(loc))return;
+    ['_collabCourtierNom','_collabNotaireNom'].forEach(function(k){if(typeof r[k]==='string'&&r[k]&&loc[k]===undefined){loc[k]=r[k];n++;}});
+  });
+  return n;
 }
 // État publié par les autres postes d'un dossier (moteur appliqué à vide, sur une copie), au format de ma vue.
 function _collabBaseDepuis(chId,ops){
@@ -3829,12 +3876,18 @@ function _collabSigne(ops,avant,cur){
 }
 // [COND-11] Ombre écrite avant ce correctif : mes dossiers y portent le _ownerDev enregistré (peut-être mon autre poste).
 // Il devient ce poste, sans rien émettre : la signature de chaque ligne suivante (retrait compris) suffit.
+// [COND-13] Fiche SUPPRIMÉE ici (absente de db) : rien ne disait plus qu'elle était à moi, et sa suppression partait non
+// signée si c'était la toute première émission après la mise à jour → le collègue qui la connaissait sous le nom de mon
+// autre poste gardait une copie périmée. Son ombre porte le _ownerDev publié : s'il nomme un de MES postes
+// (_collabMesPostes), c'est mon dossier, et il devient ce poste → la suppression est signée. Une copie REÇUE porte le
+// poste du collègue propriétaire, jamais un des miens : elle n'est jamais signée.
 function _collabOmbreMienne(shadow){
-  var myDev=_syncDeviceId(),n=0;
+  var myDev=_syncDeviceId(),n=0,mes=typeof _collabMesPostes==='function'?_collabMesPostes():{};
   COLLAB_COLLS.forEach(function(c){
     var loc={};(db[c]||[]).forEach(function(r){if(r&&r.id)loc[r.id]=r;});
     (shadow[c]||[]).forEach(function(s){
       var r=s&&loc[s.id];
+      if(s&&s.id&&!r){if(s._ownerDev&&s._ownerDev!==myDev&&mes[s._ownerDev]){s._ownerDev=myDev;n++;}return;} // [COND-13] N3
       if(!r||_collabRecu(r)||r._collabCh||!r._ownerDev||s._ownerDev===myDev)return;
       s._ownerDev=myDev;n++;
     });
@@ -3933,7 +3986,7 @@ async function _collabPull(){
   if(!(window.electronAPI&&window.electronAPI.collabList))return;
   _collabBusy=true;
   try{
-    var mine=_syncJournalName();var anyTouched=false;var aliasNeuf=false; // [COND-9]
+    var mine=_syncJournalName();var anyTouched=false;var aliasNeuf=false;var renvoiNeuf=false;var nomsRepares=false; // [COND-9] [COND-13]
     for(var ci=0;ci<chans.length;ci++){
       var ch=chans[ci];var p=_collabPaths()[ch.id];if(!p)continue;
       var st=_collabStateFor(ch.id);
@@ -3953,9 +4006,11 @@ async function _collabPull(){
         complete.split('\n').forEach(function(line){line=line.trim();if(!line)return;try{var o=JSON.parse(line);if(o&&o.op&&o.c&&o.id&&o.ts){allOps.push(o);allAut.push(aut);}}catch(e){}});
         st.cursors[f.name]=cursor+_syncUtf8Len(complete);
       }
+      var _arr=allOps.map(function(){return Date.now();}); // [COND-13] N4 : arrivée de chaque ligne
       var _att=_collabAttentePrendre(st); // [COND-10] lignes qui attendaient (relais lu avant le propriétaire)
-      if(_att.ops.length){allOps=_att.ops.concat(allOps);allAut=_att.aut.concat(allAut);}
-      if(allOps.length)allOps=_collabRelaisFiltre(allOps,allAut,st.attente); // [COND-9] trois courtiers : le relais d'un collègue
+      if(_att.ops.length){allOps=_att.ops.concat(allOps);allAut=_att.aut.concat(allAut);_arr=_att.arr.concat(_arr);}
+      var _rv=[]; // [COND-13] N2 : champs refusés sur mes dossiers, à renvoyer
+      if(allOps.length){allOps=_collabRelaisFiltre(allOps,allAut,st.attente,_arr);_rv=allOps.renvoi||[];} // [COND-9] trois courtiers : le relais d'un collègue
       if(allOps.length)allOps=_collabSansReperes(allOps); // [DEMO-2] C — personne n'écrit ni n'efface mes repères de migration
       if(allOps.length){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
@@ -3973,6 +4028,7 @@ async function _collabPull(){
           if(touched)anyTouched=true;
         }
       }
+      if(_rv.length&&_collabRenvoiOmbre(st.shadow,_rv))renvoiNeuf=true; // [COND-13] l'émission qui suit republie ma valeur
       // [COND-9] apprendre le canal d'origine des fiches de ce dossier. [COND-10] La fiche reçue qui entre alors dans
       // ma vue entre dans l'ombre telle quelle (_collabGraineRecus) : rien ne repart que je n'aie changé.
       if(_collabAliasApprendre(ch.id,allOps))aliasNeuf=true;
@@ -3988,13 +4044,14 @@ async function _collabPull(){
         }
         // [COND-10] fiches reçues AVANT la mise à jour : elles entrent dans l'ombre avec l'état publié par les autres ;
         // seuls mes écarts (ce que j'y avais modifié) repartent, datés de maintenant
+        if(_collabNomsRepare(bops))nomsRepares=true; // [COND-13] N1 : noms perdus sur mes copies reçues, repris de l'état publié
         _collabGraineRecus(st.shadow,_collabView(ch.id),_collabRecusSet(),_collabBaseDepuis(ch.id,bops));
         _al.vus[ch.id]=p;_collabAliasEcrire();
       }
       _collabSaveState(ch.id);
     }
-    if(anyTouched){sdb();rall();}
-    else if(aliasNeuf)_collabOnChange(); // [COND-9] des fiches reçues entrent dans ma vue ; [COND-10] seuls mes écarts repartent
+    if(anyTouched||nomsRepares){sdb();rall();}
+    else if(aliasNeuf||renvoiNeuf)_collabOnChange(); // [COND-9] des fiches reçues entrent dans ma vue ; [COND-10] seuls mes écarts repartent ; [COND-13] renvoi
     // [COND-4] un dossier reçu n'est pas migré ici (c'est le poste de son propriétaire qui le fait) ; mes dossiers, oui
     if(anyTouched&&!_cond4Attente){if(_migrerConditions()){sdb();rall();}_cond4MenageBientot();}
   }catch(e){console.warn('[collab]',e&&e.message);}
