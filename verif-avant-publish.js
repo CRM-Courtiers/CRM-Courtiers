@@ -1183,6 +1183,146 @@ const _essaiTardif = (() => {
   else ok(L + 'file d\'attente — 60 jours comptés depuis l\'arrivée : la modification d\'un relais vieille de 70 jours, lue avant le propriétaire, s\'applique ; une ligne déjà en attente sans heure d\'arrivée repart pour 60 jours');
 })();
 
+// ── 3t. Chaque ligne dit sa version ([MIXTE-1]) ──
+// M1 : toute ligne écrite par cette version porte la marque (travail à deux : émission, activation, sauvetage, compaction ;
+// canaux), sauf l'écart d'avant la mise à jour d'un collègue. M2 : mon poste resté en 0.3.55 (ligne SANS marque) n'efface
+// plus chez mon poste à jour ce qu'il ne connaît pas, ne vide pas un statut qu'il ne connaît pas ; le reste s'applique ;
+// ma valeur lui revient. M3 : entre mes postes à jour (ligne marquée), tout s'applique comme avant. M4 : un collègue à
+// jour qui vide un statut l'obtient ; sans marque, encore refusé et renvoyé. Essais exécutés avec les vraies fonctions
+// extraites (_syncMaybeCompact rendue synchrone pour l'essai : ses appels à l'app sont simulés sans attente).
+(() => {
+  const L = 'Version des lignes : ';
+  const fnB = (nom) => {
+    let i = html.indexOf('function ' + nom + '(');
+    if (i < 0) return null;
+    if (html.substr(i - 6, 6) === 'async ') i -= 6;
+    let j = html.indexOf('{', i), d = 0;
+    for (; j < html.length; j++) { const c = html[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) break; } }
+    return html.slice(i, j + 1);
+  };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? null : html.slice(i, html.indexOf(';', i) + 1); };
+  const S_NOMS = ['_syncTick', '_syncMetaFts', '_syncDiffOps', '_syncApplyOps', '_syncCompactOps', '_syncRescueOps', '_syncOn', '_syncJournalName', '_syncSnapshotDb',
+    '_syncQueueOps', '_syncFlushQueue', '_syncOnLocalChange', '_syncUtf8Len', '_syncMaybeCompact', '_collabRenvoiOmbre'];
+  const C_NOMS = ['_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre', '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase',
+    '_collabGraineRecus', '_collabRecusSet', '_collabSigne', '_collabOmbreMienne', '_collabAnnulSuit', '_collabMesPostes', '_collabAttentePrendre', '_collabQueue', '_collabFlush'];
+  const OPT = ['_mixteMarque', '_mixteFiltre'];
+  const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES='];
+  const OPTV = ['var MIXTE_MARQUE=', 'var MIXTE_INCONNUS=', 'var MIXTE_STATUTS=', 'var _mixteVieux='];
+  const tous = S_NOMS.concat(C_NOMS), morceaux = tous.map(fnB), vars = VARS.map(ligne), pull = fnB('_syncPull'), cpull = fnB('_collabPull'), save = fnB('saveEntry');
+  const manque = tous.filter((n, k) => !morceaux[k]);
+  if (manque.length || vars.some((m) => !m) || !pull || !cpull || !save) { fail(L + 'fonctions introuvables : ' + (manque.join(', ') || 'constantes, _syncPull, _collabPull ou saveEntry') + ' — [MIXTE-1]'); return; }
+  const optN = OPT.filter((n) => fnB(n)), optV = OPTV.map(ligne).filter(Boolean);
+  const pullFiltre = /allOps=_mixteFiltre\(allOps,db\)/.test(pull), pullRenvoi = /_collabRenvoiOmbre\(_syncShadow,_mrv\)\)_syncOnLocalChange\(\)/.test(pull);
+  const synchro = (t) => t.replace(/^async function/, 'function').replace(/await /g, '');
+  const code = morceaux.map((m, k) => (tous[k] === '_syncMaybeCompact' ? synchro(m) : m)).concat(optN.map(fnB), vars, optV).join('\n');
+  const noms = tous.concat(optN);
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const ok1 = (v) => ({ then: (f) => { f(v); } }); // promesse résolue sur-le-champ
+  const poste = (dev, chans, alias, mes) => {
+    const db = {}, ecrit = { S: [], K: [] }, cur = {};
+    (mes || []).forEach((d) => { cur['journal-' + d + '.jsonl'] = { c: 0, h: null }; });
+    const win = { electronAPI: {
+      syncAppend: (f, t) => { ecrit.S.push(t); return ok1({ ok: true }); }, collabAppend: (p, f, t) => { ecrit.K.push(t); return ok1({ ok: true }); },
+      syncList: () => ({ ok: true, files: [{ name: 'journal-' + dev + '.jsonl', size: 9e9 }] }), syncRewrite: (f, t) => { ecrit.S.push(t); return { ok: true }; } } };
+    const ls = { getItem: (k) => (k === 'crmpro-sync-on' ? '1' : null), setItem: () => {} };
+    const f = new Function('ctx', 'console', 'window', 'localStorage', '_syncDeviceId', '_syncCursors', '_collabConfigured', '_collabAliasLire', '_collabPaths', '_courtierById', '_notaireById', '_courtierFullName', '_notaireFullName', '_syncSetStatus', '_syncSaveState',
+      'var db=ctx.db;var _syncShadow=null,_syncClock={v:5000},_syncMeta={tomb:{},fts:{}},_syncApplyingRemote=false,_syncWriteQueue="",_syncWriting=false,_collabQueues={},_collabWriting={},SYNC_COMPACT_SEUIL=10,UNDO=[];\n' + code +
+      '\nSYNC_COLLS.forEach(function(c){db[c]=db[c]||[];});\nreturn {' + noms.map((n) => n + ':' + n).join(',') + ',SYNC_COLLS:SYNC_COLLS,etat:function(){return {shadow:_syncShadow,meta:_syncMeta,clock:_syncClock};},ombre:function(s){_syncShadow=s;}};');
+    const P = f({ db }, { log: () => {}, warn: () => {} }, win, ls, () => dev, cur, () => chans.map((id) => ({ id })), () => ({ map: alias || {}, vus: {} }), () => { const o = {}; chans.forEach((c) => { o[c] = 'K'; }); return o; },
+      (id) => (id === 'C1' ? { id: 'C1' } : null), () => null, () => 'Carole Courtière', () => '', () => {}, () => {});
+    Object.assign(P, { db, dev, ecrit, ch: chans[0], st: { shadow: {}, meta: { tomb: {}, fts: {} }, attente: [] } });
+    return P;
+  };
+  const lignes = (arr) => { const o = []; arr.forEach((t) => t.split('\n').forEach((l) => { l = l.trim(); if (!l) return; try { const x = JSON.parse(l); if (x && x.op && x.c && x.id && x.ts) o.push(x); } catch (e) {} })); return o; };
+  const prendre = (P, q) => { const t = P.ecrit[q].slice(); P.ecrit[q] = []; return lignes(t); };
+  // _syncPull, après lecture des journaux : filtre des lignes sans marque, application, ombre, renvoi
+  const recoit = (P, ops) => {
+    let a = clone(ops); if (pullFiltre) a = P._mixteFiltre(a, P.db); const mrv = (a && a.renvoi) || [];
+    const e = P.etat(); if (!e.shadow) P.ombre(P._syncSnapshotDb());
+    if (a.length) { P._syncApplyOps(P.db, P.etat().meta, a, [], P.etat().clock); P.ombre(P._syncSnapshotDb()); }
+    if (mrv.length && pullRenvoi && P._collabRenvoiOmbre(P.etat().shadow, mrv)) P._syncOnLocalChange();
+  };
+  const R = (P, c, id) => (P.db[c] || []).find((r) => r.id === id);
+  // ── Essai 1 (M1) : toutes les voies d'écriture
+  let r1 = '';
+  try {
+    const A = poste('devA', ['chA']); A.db.v = [{ id: 'V1', prenom: 'Vendeur' }];
+    const m = (q) => { const x = prendre(A, q); return x.length ? (x.every((o) => o.mv === 1) ? 'marquées' : x.filter((o) => !o.mv).length + ' SANS marque') : 'rien'; };
+    A.ombre({}); A._syncOnLocalChange(); const act = m('S');
+    R(A, 'v', 'V1').prix = '1'; A._syncOnLocalChange(); const emi = m('S');
+    A._syncQueueOps(A._syncRescueOps(A.db, A.etat().meta, 'devA', A.etat().clock, [{ c: 'v', id: 'V1' }])); const sauv = m('S');
+    A._syncMaybeCompact(); const comp = m('S');
+    A._collabQueue({ id: 'chA' }, [{ ts: 9, dev: 'devA', op: 'up', c: 'v', id: 'V1', d: { notes: 'x' } }]); const can = m('K');
+    A._collabQueue({ id: 'chA' }, [{ ts: 9, dev: 'devA', op: 'up', c: 'v', id: 'V1', d: { notes: 'x' }, mv: 0 }]); const vieux = prendre(A, 'K').map((o) => ('mv' in o ? 'mv=' + o.mv : 'sans marque')).join();
+    r1 = ['activation ' + act, 'émission ' + emi, 'sauvetage ' + sauv, 'compaction ' + comp, 'canal ' + can, 'écart d\'avant la mise à jour ' + vieux].join(' ; ');
+  } catch (e) { r1 = 'erreur ' + e.message; }
+  const a1 = 'activation marquées ; émission marquées ; sauvetage marquées ; compaction marquées ; canal marquées ; écart d\'avant la mise à jour sans marque';
+  if (r1 !== a1) fail(L + 'voies d\'écriture : ' + r1 + ' (attendu ' + a1 + ') — [MIXTE-1]');
+  else ok(L + 'marque posée sur toutes les voies d\'écriture (activation, émission, sauvetage, compaction, canal) ; l\'écart d\'avant la mise à jour d\'un collègue part sans marque');
+  // ── Essai 2 (M2) : mon poste resté en 0.3.55 enregistre ses formulaires (lignes constatées dans l'app, sans marque)
+  let r2 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']);
+    const base = () => ({ pa: [{ id: 'P1', propertyId: 'V1', statutPa: 'CP', viFait: true, cvanRemis: true, notes: 'n', lastModified: '2026-12-01', _condConflits: { inspection: '2027-01-10' } },
+      { id: 'P2', statutPa: 'En cours', notes: 'n2' }],
+      v: [{ id: 'V1', prenom: 'Vendeur', inspection: '2027-01-10', lastModified: '2026-12-01', _condVus: { inspection: '2027-01-10' }, _condMig: { notaire: 'x' } }], refsh: [{ id: 'H1', divulgFaite: true, notes: 'r' }] });
+    Object.assign(A.db, base()); Object.assign(A2.db, base()); A.ombre(A._syncSnapshotDb());
+    const t = 9000, v55 = [
+      { ts: t, dev: 'devA2', op: 'up', c: 'pa', id: 'P1', d: { statutPa: '', notes: 'n — A2', viFait: '__DEL__', cvanRemis: '__DEL__', lastModified: '__DEL__', _condConflits: '__DEL__' } },
+      { ts: t, dev: 'devA2', op: 'up', c: 'v', id: 'V1', d: { inspection: '2027-01-11', lastModified: '__DEL__', _condVus: '__DEL__', _condMig: '__DEL__' } },
+      { ts: t, dev: 'devA2', op: 'up', c: 'refsh', id: 'H1', d: { divulgFaite: '__DEL__', notes: 'r — A2' } },
+      { ts: t, dev: 'devA2', op: 'up', c: 'pa', id: 'P2', d: { statutPa: '' } }];
+    v55.forEach((o) => { const x = R(A2, o.c, o.id); for (const k in o.d) { if (o.d[k] === '__DEL__') delete x[k]; else x[k] = o.d[k]; } });
+    recoit(A, v55);
+    const p = R(A, 'pa', 'P1'), v = R(A, 'v', 'V1'), h = R(A, 'refsh', 'H1');
+    const chezA = [p.statutPa, p.viFait, p.cvanRemis, p.lastModified, !!p._condConflits, p.notes, v.inspection, v.lastModified, !!v._condVus, !!v._condMig, h.divulgFaite, h.notes, R(A, 'pa', 'P2').statutPa || '(vide)'].join(',');
+    const rv = prendre(A, 'S'); A2._syncApplyOps(A2.db, A2.etat().meta, clone(rv).map((o) => { delete o.mv; return o; }), [], A2.etat().clock);
+    const q = R(A2, 'pa', 'P1'), w = R(A2, 'v', 'V1');
+    const chezA2 = [q.statutPa, q.viFait, q.cvanRemis, q.lastModified, !!q._condConflits, !!w._condVus, R(A2, 'refsh', 'H1').divulgFaite].join(',');
+    r2 = 'A ' + chezA + ' ; renvoi ' + rv.length + (rv.every((o) => o.mv === 1) ? ' marquées' : ' NON marquées') + ' ; A2 ' + chezA2;
+  } catch (e) { r2 = 'erreur ' + e.message; }
+  const a2 = 'A CP,true,true,2026-12-01,true,n — A2,2027-01-11,2026-12-01,true,true,true,r — A2,(vide) ; renvoi 3 marquées ; A2 CP,true,true,2026-12-01,true,true,true';
+  if (r2 !== a2) fail(L + 'mon poste resté en 0.3.55 : ' + r2 + ' (attendu ' + a2 + ' : promesse, inscription, référence chez A — sa note arrive, sa date d\'inscription aussi, « En cours » vidé passe | ce qui repart | chez A2 ensuite) — [MIXTE-1]');
+  else ok(L + 'mon poste resté en 0.3.55 : ses effacements de champs inconnus et son statut vidé sur « CP » ne s\'appliquent pas ; sa note et sa date arrivent ; un statut qu\'il connaît, vidé, passe ; mes valeurs lui reviennent');
+  // ── Essai 3 (M3) : entre mes postes à jour, tout s'applique (lignes marquées)
+  let r3 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']);
+    const base = () => ({ pa: [{ id: 'P1', statutPa: 'CP', viFait: true, cvanRemis: true, notes: 'n', _condConflits: { inspection: '2027-01-10' } }], v: [{ id: 'V1', _condVus: { inspection: '2027-01-10' }, _condMig: { notaire: 'x' } }], refsh: [{ id: 'H1', divulgFaite: true }] });
+    Object.assign(A.db, base()); Object.assign(A2.db, base()); A.ombre(A._syncSnapshotDb()); A2.ombre(A2._syncSnapshotDb());
+    const p = R(A2, 'pa', 'P1'); p.viFait = false; p.cvanRemis = false; p.statutPa = ''; delete p._condConflits; delete R(A2, 'v', 'V1')._condVus; delete R(A2, 'v', 'V1')._condMig; delete R(A2, 'refsh', 'H1').divulgFaite;
+    A2._syncOnLocalChange(); const l = prendre(A2, 'S'); recoit(A, l);
+    const q = R(A, 'pa', 'P1');
+    r3 = [l.length && l.every((o) => o.mv === 1) ? 'marquées' : 'SANS marque', q.viFait, q.cvanRemis, q.statutPa || '(vide)', '_condConflits' in q, '_condVus' in R(A, 'v', 'V1'), '_condMig' in R(A, 'v', 'V1'), 'divulgFaite' in R(A, 'refsh', 'H1'), prendre(A, 'S').length].join(',');
+  } catch (e) { r3 = 'erreur ' + e.message; }
+  const a3 = 'marquées,false,false,(vide),false,false,false,false,0';
+  if (r3 !== a3) fail(L + 'entre mes postes à jour : ' + r3 + ' (attendu ' + a3 + ' : lignes / VI / CVAN / statut / repères et Divulg. retirés / rien renvoyé) — [MIXTE-1]');
+  else ok(L + 'entre mes postes à jour (lignes marquées) : VI et CVAN décochées, statut vidé, repères de la migration et Divulg. retirés — tout s\'applique, rien n\'est renvoyé');
+  // ── Essai 4 (M4) : collègue à jour qui vide un statut ; sans marque, refusé
+  let r4 = '';
+  try {
+    const C5 = ['a', 'pa', 'v', 'ac', 'vc'], clock = { v: 20000 };
+    const emettre = (P) => { const st = P.st, cur = P._collabView(P.ch); P._collabGraineRecus(st.shadow, cur, P._collabRecusSet(), null); P._collabOmbreMienne(st.shadow);
+      const ops = P._syncDiffOps(st.shadow, cur, P.dev, st.meta, clock, C5); P._collabSigne(ops, st.shadow, cur); st.shadow = cur; P._collabQueue({ id: P.ch }, ops); return prendre(P, 'K'); };
+    const tirer = (P, ops, aut) => { const st = P.st; let o = P._collabRelaisFiltre(clone(ops), ops.map(() => aut), st.attente); const rv = o.renvoi || []; o = P._collabSansReperes(o);
+      const f = P._collabFilterIncoming(o, P.db, P.dev); if (f.length) { P._syncApplyOps(P.db, st.meta, f, null, clock); st.shadow = P._collabView(P.ch); } if (rv.length && P._collabRenvoiOmbre) P._collabRenvoiOmbre(st.shadow, rv); };
+    const essai = (sansMarque) => {
+      const A = poste('devA', ['chA']), B = poste('devB', ['chB'], { chA: 'chB' });
+      A.db.v = [{ id: 'V1', prenom: 'Vendeur', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }];
+      A.db.pa = [{ id: 'P1', propertyId: 'V1', statutPa: 'CP', notes: 'n', _collab: { ch: 'chA', pct: 0, auto: true }, _ownerDev: 'devA' }];
+      tirer(B, emettre(A), 'devA'); emettre(B);
+      R(B, 'pa', 'P1').statutPa = ''; let ob = emettre(B); if (sansMarque) ob = ob.map((o) => { delete o.mv; return o; });
+      tirer(A, ob, 'devB'); const ea = emettre(A); tirer(B, ea, 'devA');
+      return [ob.every((o) => o.mv === 1) ? 'marquée' : 'sans marque', R(A, 'pa', 'P1').statutPa || '(vide)', R(B, 'pa', 'P1').statutPa || '(vide)'].join('/');
+    };
+    const formu = /entry\.lastModified=_todayStr\(\);/.test(save.slice(save.indexOf('ctab==="pa-en-vente"'), save.indexOf('else if(ctab==="vp")'))) && /'_collabMontant','_collabCourtierNom','_collabNotaireNom'\]/.test(save);
+    r4 = 'à jour ' + essai(false) + ' ; sans marque ' + essai(true) + ' ; formulaire promesse reçue garde date et noms : ' + (formu ? 'oui' : 'NON');
+  } catch (e) { r4 = 'erreur ' + e.message; }
+  const a4 = 'à jour marquée/(vide)/(vide) ; sans marque sans marque/CP/CP ; formulaire promesse reçue garde date et noms : oui';
+  if (r4 !== a4) fail(L + 'collègue qui vide un statut : ' + r4 + ' (attendu ' + a4 + ' : ligne / chez le propriétaire / chez le collègue ensuite) — [MIXTE-1]');
+  else ok(L + 'collègue à jour qui vide un statut : il l\'obtient chez le propriétaire ; la même ligne sans marque reste refusée et lui est renvoyée ; le formulaire de la promesse reçue pose la date et garde les noms (code)');
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);

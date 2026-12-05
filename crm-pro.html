@@ -3250,10 +3250,56 @@ function _syncSetStatus(mode,msg){
   if(dot){dot.style.background=cc[0];dot.style.boxShadow='0 0 6px '+cc[0];}
   if(txt)txt.textContent=msg||cc[1];
 }
+// ── [MIXTE-1] Chaque ligne dit sa version ──
+// Toute ligne écrite par cette version porte une marque (mv = MIXTE_MARQUE), posée ICI, hors du bloc moteur, au moment
+// d'écrire : journal du travail à deux (_syncQueueOps : émission normale, activation, sauvetage ; _syncMaybeCompact :
+// compaction) et journaux des canaux (_collabQueue). Le moteur ignore ce champ (il ne lit que ts, dev, op, c, id, d), la
+// 0.3.55 aussi (même moteur) : une ligne marquée s'applique partout comme avant. Une ligne SANS marque vient d'un poste
+// plus ancien : c'est à elle seule que s'appliquent les protections « poste pas à jour ».
+// Travail à deux avec MON poste resté en 0.3.55 : son formulaire efface les champs qu'il ne connaît pas et vide un
+// statut qu'il ne connaît pas. Liste CONSTATÉE dans l'app (formulaires 0.3.55 de 2d75b72, lignes de son journal) :
+// promesse reçue : statutPa « CP » / « Présentée » → "", viFait, cvanRemis, lastModified, _condConflits ; inscription :
+// lastModified, _condVus, _condMig ; référence hypothécaire : divulgFaite ; copie reçue d'un collègue : _collabCourtierNom,
+// _collabNotaireNom. Venant d'une ligne sans marque, ces effacements et ce statut vidé ne s'appliquent pas (le reste de
+// la ligne, oui : une note arrive) ; ma valeur lui est renvoyée (_collabRenvoiOmbre sur l'ombre du travail à deux, puis
+// émission), le vieux poste la retrouve. Venant d'une ligne marquée, tout s'applique comme avant.
+var MIXTE_MARQUE=1;
+var MIXTE_INCONNUS=['viFait','cvanRemis','lastModified','_condConflits','_condVus','_condMig','divulgFaite','_collabCourtierNom','_collabNotaireNom'];
+var MIXTE_STATUTS=['Présentée','CP']; // statuts de promesse que la 0.3.55 ne connaît pas (elle avait « Déposée », « Contre-offre »)
+function _mixteMarque(o){if(o&&typeof o==='object'&&o.mv===undefined)o.mv=MIXTE_MARQUE;return o;}
+// Lignes sans marque : copie sans les effacements d'un champ inconnu de la 0.3.55 ni le statut vidé sur un statut qu'elle ne
+// connaît pas. out.renvoi = [{c,id,k:[champs]}] : les champs que j'ai et qu'il faut lui renvoyer. state = mes données.
+// Le statut est suivi fiche par fiche dans l'ordre du moteur (ts, puis poste) : un poste qui rejoint relit tout en un tirage,
+// sa base est vide, et « CP » arrive plus tôt dans le même lot — le vidage qui suit, sans marque, ne doit pas passer.
+function _mixteFiltre(ops,state){
+  var out=[],renvoi=[],stat={};
+  var loc=function(o){var r=null;((state&&state[o.c])||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});return r;};
+  (ops||[]).slice().sort(function(a,b){return (a&&b)?(a.ts-b.ts||(a.dev<b.dev?-1:a.dev>b.dev?1:0)):0;}).forEach(function(o){
+    if(!o||!o.c||!o.id){out.push(o);return;}
+    var key=o.c+'|'+o.id,r=loc(o);
+    if(!(key in stat))stat[key]=r?r.statutPa:undefined;
+    if(o.op==='del'){stat[key]=undefined;out.push(o);return;}
+    if(o.op!=='up'||!o.d){out.push(o);return;}
+    if(o.mv){if('statutPa' in o.d)stat[key]=o.d.statutPa;out.push(o);return;}
+    var d={},n=0,ref=[];
+    for(var k in o.d){
+      if(!o.d.hasOwnProperty(k))continue;
+      if(o.d[k]==='__DEL__'&&MIXTE_INCONNUS.indexOf(k)>=0){if(r&&r[k]!==undefined)ref.push(k);continue;}
+      if(k==='statutPa'&&o.d[k]===''&&MIXTE_STATUTS.indexOf(stat[key])>=0){if(r&&r.statutPa)ref.push(k);continue;}
+      if(k==='statutPa')stat[key]=o.d[k];
+      d[k]=o.d[k];n++;
+    }
+    if(ref.length)renvoi.push({c:o.c,id:o.id,k:ref});
+    if(!n)return;
+    var c={};for(var kk in o)c[kk]=o[kk];c.d=d;out.push(c);
+  });
+  out.renvoi=renvoi;
+  return out;
+}
 // File d'écriture séquentielle vers MON journal (best-effort ; re-tente au prochain passage)
 function _syncQueueOps(ops){
   if(!ops||!ops.length)return;
-  var lines='';ops.forEach(function(o){lines+=JSON.stringify(o)+'\n';});
+  var lines='';ops.forEach(function(o){lines+=JSON.stringify(_mixteMarque(o))+'\n';}); // [MIXTE-1] marque
   _syncWriteQueue+=lines;
   _syncFlushQueue();
 }
@@ -3311,6 +3357,7 @@ async function _syncPull(){
       });
       _syncCursors[f.name]={c:cu.c+_syncUtf8Len(complete),h:cu.h||f.head||null};
     }
+    allOps=_mixteFiltre(allOps,db);var _mrv=allOps.renvoi||[]; // [MIXTE-1] M2 : ligne sans marque d'un poste resté en 0.3.55
     if(allOps.length){
       var rescue=[];
       _syncApplyingRemote=true;
@@ -3326,6 +3373,7 @@ async function _syncPull(){
       // et le journal (chemin normal) : elle efface aussi les copies déjà reçues par les autres postes.
       try{if(localStorage.getItem('crmpro-seed-ex'))await _exemplesAuDossier(allOps.filter(function(o){return o.op==='up'&&EX_VUES.indexOf(o.c)>=0;}).map(function(o){return String(o.id);}));}catch(e){}
     }
+    if(_mrv.length&&_syncShadow&&_collabRenvoiOmbre(_syncShadow,_mrv))_syncOnLocalChange(); // [MIXTE-1] M2 : ma valeur repart vers le vieux poste
     _syncSaveState();
     _syncSetStatus('ok','À jour · '+new Date().toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'}));
   }catch(e){
@@ -3360,7 +3408,7 @@ async function _syncMaybeCompact(){
     if(_syncWriteQueue||_syncWriting)return; // jamais pendant des écritures en attente
     var ops=_syncCompactOps(db,_syncMeta,_syncDeviceId());
     var text='{"j":"compact-'+Date.now()+'-'+_syncDeviceId()+'"}\n';
-    ops.forEach(function(o){text+=JSON.stringify(o)+'\n';});
+    ops.forEach(function(o){text+=JSON.stringify(_mixteMarque(o))+'\n';}); // [MIXTE-1] marque
     var res=await window.electronAPI.syncRewrite(mine,text);
     if(res&&res.ok)console.log('[sync] journal compacté : '+f.size+' → '+_syncUtf8Len(text)+' octets');
   }catch(e){console.warn('[sync] compaction:',e&&e.message);}
@@ -3655,6 +3703,8 @@ var COLLAB_PROPRIO_SEUL=['_collabPct','_collabMontant','_ownerDev','_collabCh'];
 //    postes (_collabMesPostes) sur un dossier dont il est propriétaire ne la crée pas — le travail à deux l'apporte,
 //    complète. Poste inconnu ici : la copie « reçue » se crée comme avant, et devient hybride à l'arrivée du travail
 //    à deux ; _collabNormPromesses la répare alors (ce poste est connu à ce moment-là).
+// [MIXTE-1] La règle 3 ne vaut plus que pour une ligne SANS marque (poste pas à jour, ou écart d'avant sa mise à jour) : un
+// collègue à jour qui vide vraiment un statut, ou décoche une case, l'obtient chez moi.
 // [COND-13] Ce que je REFUSE d'un collègue sur MON dossier lui est RENVOYÉ. Sa copie gardait sinon l'effacement chez lui
 // (VI, CVAN, date de modification, statut vidé — ce qu'efface un formulaire resté en 0.3.55). Le filtre note chaque champ
 // refusé (out.renvoi = [{c,id,k:[champs]}]) ; _collabPull les retire de l'ombre du canal (_collabRenvoiOmbre) et
@@ -3679,8 +3729,8 @@ function _collabRelaisFiltre(ops,auteurs,attente,arrivees){
     for(var k in o.d){
       if(!o.d.hasOwnProperty(k))continue;
       if(retire.indexOf(k)>=0){if(rv&&o.d[k]==='__DEL__'&&(k==='_collabCourtierNom'||k==='_collabNotaireNom')){d[k]=o.d[k];n++;}continue;} // [COND-13] N1 : l'effacement passe, le bloc [COND-8] de _collabPull renvoie le nom
-      if(o.d[k]==='__DEL__'&&(k==='viFait'||k==='cvanRemis'||k==='lastModified')){ref.push(k);continue;} // [COND-11] 3)
-      if(k==='statutPa'&&o.d[k]===''&&r&&r.statutPa){ref.push(k);continue;}
+      if(!o.mv&&o.d[k]==='__DEL__'&&(k==='viFait'||k==='cvanRemis'||k==='lastModified')){ref.push(k);continue;} // [COND-11] 3) [MIXTE-1] ligne sans marque seulement
+      if(!o.mv&&k==='statutPa'&&o.d[k]===''&&r&&r.statutPa){ref.push(k);continue;} // [MIXTE-1] M4 : un collègue à jour qui vide le statut l'obtient
       d[k]=o.d[k];n++;
     }
     if(rv&&ref.length)renvoi.push({c:o.c,id:o.id,k:ref}); // [COND-13] N2 : ma valeur lui sera renvoyée
@@ -3847,7 +3897,22 @@ function _collabHybridesRepare(){
   return n;
 }
 // File d'écriture par canal (mon journal dans le dossier du canal)
-function _collabQueue(ch,ops){var lines='';ops.forEach(function(o){lines+=JSON.stringify(o)+'\n';});_collabQueues[ch.id]=(_collabQueues[ch.id]||'')+lines;_collabFlush(ch);}
+// [MIXTE-1] Marque à l'écriture. Exception : mv===0 (posé par _collabOnChange) = écart d'AVANT la mise à jour (_mixteVieux) —
+// la ligne part sans marque, et ses effacements restent traités comme ceux d'un poste pas à jour.
+function _collabQueue(ch,ops){var lines='';ops.forEach(function(o){if(o&&o.mv===0)delete o.mv;else _mixteMarque(o);lines+=JSON.stringify(o)+'\n';});_collabQueues[ch.id]=(_collabQueues[ch.id]||'')+lines;_collabFlush(ch);}
+// [MIXTE-1] Mise à jour d'un collègue resté en 0.3.55 : à la lecture complète unique, ses copies reçues entrent dans l'ombre
+// avec l'état publié, et ce qu'il y avait changé AVANT la mise à jour repart (voir _collabGraineRecus). Ces écarts viennent
+// de son formulaire 0.3.55 (statut vidé, VI / CVAN / date effacés) : ils partent SANS marque, une fois. Mémoire seulement :
+// _collabPull les émet aussitôt, et la première émission du canal efface ces repères (qu'il y ait eu un écart ou non).
+var _mixteVieux={};
+function _mixteVieuxNote(chId,shadow,cur,recus){
+  var n=0;
+  COLLAB_COLLS.forEach(function(c){
+    var vu={};(shadow[c]||[]).forEach(function(r){if(r&&r.id)vu[r.id]=1;});
+    (cur[c]||[]).forEach(function(e){if(e&&e.id&&!vu[e.id]&&recus[c+'|'+e.id]){_mixteVieux[chId+'|'+c+'|'+e.id]=1;n++;}});
+  });
+  return n;
+}
 function _collabFlush(ch){
   var p=_collabPaths()[ch.id];if(!p||!window.electronAPI||!window.electronAPI.collabAppend)return;
   if(_collabWriting[ch.id]||!_collabQueues[ch.id])return;
@@ -3974,6 +4039,8 @@ function _collabOnChange(){
     _collabOmbreMienne(st.shadow); // [COND-11] ombre d'avant le correctif : mes dossiers au nom de ce poste
     var ops=_syncDiffOps(st.shadow,cur,_syncDeviceId(),st.meta,_syncClock,COLLAB_COLLS);
     _collabSigne(ops,st.shadow,cur); // [COND-11] chaque ligne d'un de mes dossiers porte le nom de ce poste
+    ops.forEach(function(o){if(_mixteVieux[ch.id+'|'+o.c+'|'+o.id])o.mv=0;}); // [MIXTE-1] écart d'avant la mise à jour
+    for(var _vk in _mixteVieux){if(_vk.indexOf(ch.id+'|')===0)delete _mixteVieux[_vk];} // [MIXTE-1] une seule émission : sans écart, rien ne reste en mémoire
     st.shadow=cur;
     if(ops.length){_collabQueue(ch,ops);_collabSaveState(ch.id);}
   });
@@ -3986,7 +4053,7 @@ async function _collabPull(){
   if(!(window.electronAPI&&window.electronAPI.collabList))return;
   _collabBusy=true;
   try{
-    var mine=_syncJournalName();var anyTouched=false;var aliasNeuf=false;var renvoiNeuf=false;var nomsRepares=false; // [COND-9] [COND-13]
+    var mine=_syncJournalName();var anyTouched=false;var aliasNeuf=false;var renvoiNeuf=false;var nomsRepares=false;var vieuxNeuf=false; // [COND-9] [COND-13] [MIXTE-1]
     for(var ci=0;ci<chans.length;ci++){
       var ch=chans[ci];var p=_collabPaths()[ch.id];if(!p)continue;
       var st=_collabStateFor(ch.id);
@@ -4045,13 +4112,14 @@ async function _collabPull(){
         // [COND-10] fiches reçues AVANT la mise à jour : elles entrent dans l'ombre avec l'état publié par les autres ;
         // seuls mes écarts (ce que j'y avais modifié) repartent, datés de maintenant
         if(_collabNomsRepare(bops))nomsRepares=true; // [COND-13] N1 : noms perdus sur mes copies reçues, repris de l'état publié
+        if(_mixteVieuxNote(ch.id,st.shadow,_collabView(ch.id),_collabRecusSet()))vieuxNeuf=true; // [MIXTE-1] écarts d'avant la mise à jour : sans marque
         _collabGraineRecus(st.shadow,_collabView(ch.id),_collabRecusSet(),_collabBaseDepuis(ch.id,bops));
         _al.vus[ch.id]=p;_collabAliasEcrire();
       }
       _collabSaveState(ch.id);
     }
     if(anyTouched||nomsRepares){sdb();rall();}
-    else if(aliasNeuf||renvoiNeuf)_collabOnChange(); // [COND-9] des fiches reçues entrent dans ma vue ; [COND-10] seuls mes écarts repartent ; [COND-13] renvoi
+    else if(aliasNeuf||renvoiNeuf||vieuxNeuf)_collabOnChange(); // [COND-9] des fiches reçues entrent dans ma vue ; [COND-10] seuls mes écarts repartent ; [COND-13] renvoi
     // [COND-4] un dossier reçu n'est pas migré ici (c'est le poste de son propriétaire qui le fait) ; mes dossiers, oui
     if(anyTouched&&!_cond4Attente){if(_migrerConditions()){sdb();rall();}_cond4MenageBientot();}
   }catch(e){console.warn('[collab]',e&&e.message);}
@@ -13724,6 +13792,7 @@ function saveEntry(){
     // Étape 24 — courtierId = courtier collaborateur (vide = double rep)
     function gcondPaev(id){if(gc(id+'c'))return'done';var d=gv(id+'d');return d||'';}
     entry={prenom:prenom,nom:gv("fnom"),statutPa:gv("fstatutpa"),telephone:gv("ftel"),courriel:gv("fco"),courtierId:gv("fcourtierid"),notes:gv("fnotes"),mls:gc("fmls"),declVend:gc("fdeclvend"),inspection:gcondPaev("finsp"),financement:gcondPaev("ffin"),r21:gcondPaev("fr21"),r22:gcondPaev("fr22"),assurImm:gcondPaev("fassur"),fosseSept:gcondPaev("ffosse"),testEau:gcondPaev("feau"),notaire:gcondPaev("fnot"),ged:gc("fged"),prequal:gv("fprequal"),prequalMnt:gv("fprequalmnt")}; // [COND-3]
+    entry.lastModified=_todayStr(); // [MIXTE-1] M4 — oubliée ici (le formulaire pa la pose) : chaque « Enregistrer » l'effaçait, et l'effacement voyageait
   }
   else if(ctab==="vp")entry={prenom:prenom,nom:gv("fnom"),telephone:gv("ftel"),courriel:gv("fco"),adresse:gv("faddr"),typeProp:gv("ftypeprop"),prix:gv("fprix"),dateContact:gv("fdate"),notes:gv("fnotes")};
   else if(ctab==="v"){
@@ -13910,7 +13979,9 @@ function saveEntry(){
       // Étape 31b — rea/rec : préserver la date de relance si le champ est absent du form (rec)
       if((ctab==='rea'||ctab==='rec')&&!entry.dateRelance&&oldRec.dateRelance)entry.dateRelance=oldRec.dateRelance;
       // Étape 33 — préserver les marqueurs de collaboration (le form les ignorerait → dé-partage silencieux)
-      ['_collab','_ownerDev','_collabCh','_collabPct','_collabMontant'].forEach(function(_ck){
+      // [MIXTE-1] + les noms en clair du courtier et du notaire d'une copie reçue (posés par le propriétaire) : l'« Enregistrer »
+      // du collègue les effaçait chez lui, et rien ne les ramenait (sa vue ne les publie pas).
+      ['_collab','_ownerDev','_collabCh','_collabPct','_collabMontant','_collabCourtierNom','_collabNotaireNom'].forEach(function(_ck){
         if(oldRec[_ck]!==undefined&&entry[_ck]===undefined)entry[_ck]=JSON.parse(JSON.stringify(oldRec[_ck]));
       });
       // Étape 19 — pa-en-vente : préserver propertyId, adresse (lookup) et montant/commission,
