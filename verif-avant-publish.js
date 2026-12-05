@@ -195,9 +195,9 @@ const html = fs.readFileSync(HTML, 'utf8');
 // Largeurs, colonnes masquées et filtres sont rangés par POSITION. L'étape crmpro-cols-cond3 doit exister
 // et tourner APRÈS crmpro-cols-term2d, AVANT crmpro-cols-fosse-masq et AVANT la lecture de COL_VIS.
 (() => {
-  const iT = html.indexOf('localStorage.setItem("crmpro-cols-term2d","1")');
+  const iT = (html.indexOf('localStorage.setItem("crmpro-cols-term2d","1")') >= 0 ? html.indexOf('localStorage.setItem("crmpro-cols-term2d","1")') : html.indexOf('_colEtape("crmpro-cols-term2d"'));
   const iG = html.indexOf('localStorage.getItem("crmpro-cols-cond3")');
-  const iS = html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")');
+  const iS = (html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")') >= 0 ? html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")') : html.indexOf('_colEtape("crmpro-cols-cond3"'));
   const iF = html.indexOf('localStorage.getItem("crmpro-cols-fosse-masq")');
   const iV = html.indexOf('TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=');
   if (iG < 0 || iS < 0) { fail('Préqualif. promesses reçues : drapeau crmpro-cols-cond3 introuvable (lecture ou pose)'); return; }
@@ -284,9 +284,9 @@ const html = fs.readFileSync(HTML, 'utf8');
   const iUse = html.indexOf('_C5_CHAMPS_V.forEach(function(_c5k){if(oldRec[_c5k]!==undefined&&entry[_c5k]===undefined)entry[_c5k]=', iSE);
   if (iSE < 0 || iUse < 0) { fail(L + 'saveEntry ne remplit plus les 12 champs si absents (le premier « Enregistrer » les effacerait)'); return; }
   if (html.indexOf('for(var k in oldRec){if(k.indexOf(\'_evt_\')===0)entry[k]=oldRec[k];}', iSE) < 0) { fail(L + 'saveEntry ne reprend plus les _evt_<champ>'); return; }
-  const iS3 = html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")');
+  const iS3 = (html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")') >= 0 ? html.indexOf('localStorage.setItem("crmpro-cols-cond3","1")') : html.indexOf('_colEtape("crmpro-cols-cond3"'));
   const iG = html.indexOf('localStorage.getItem("crmpro-cols-cond5")');
-  const iS = html.indexOf('localStorage.setItem("crmpro-cols-cond5","1")');
+  const iS = (html.indexOf('localStorage.setItem("crmpro-cols-cond5","1")') >= 0 ? html.indexOf('localStorage.setItem("crmpro-cols-cond5","1")') : html.indexOf('_colEtape("crmpro-cols-cond5"'));
   const iF = html.indexOf('localStorage.getItem("crmpro-cols-fosse-masq")');
   const iV = html.indexOf('TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=');
   if (iG < 0 || iS < 0) { fail(L + 'drapeau crmpro-cols-cond5 introuvable (lecture ou pose)'); return; }
@@ -1402,6 +1402,137 @@ const _essaiDiv1 = (() => {
     if (!r.appel) ko('D3 / D4 saveEntry n\'appelle pas _formGarde avant le remplacement de la fiche et l\'agenda');
     if (!k) ok('Données [DIV-1] : D1 exemple qui porte une vraie fiche gardé (fichier dans les deux ordres, journal), les autres partent ; D2 préqualification vidée respectée, absente sans effet ; D3 date de modification gardée ; D4 date seule non réécrite à midi (essais exécutés)');
   }, (e) => fail(L + 'essai impossible : ' + e.message + ' — [DIV-1]'));
+})();
+
+// ── 3v. Affichage : étapes de colonnes sûres quand le stockage est plein, colonne réaffichée, aucune saisie perdue ([DIV-1]) ──
+// A1 a) le bloc des étapes de colonnes (extrait du démarrage) est rejoué avec un stockage simulé qui lève une erreur à
+// chaque position de setItem (une seule fois, ou capacité dépassée, ou plein à trois lancements de suite) : une fois la
+// place revenue, deux lancements redonnent EXACTEMENT le résultat sans panne (rien de fait à moitié ni deux fois).
+// c) sans panne, _colEtape écrit exactement ce qu'écrivaient les étapes avant elle (même bloc, _colEtape remplacée par
+// l'écriture directe d'avant) ; rejouer 2 et 3 fois ne change rien. b) filterData : un filtre posé sur une colonne sans
+// case de filtre (case à cocher, calcul, condition) ne cache aucune fiche. A2 : _fosseAuto exécutée (colonne masquée
+// d'office réaffichée quand une fiche avec échéance arrive ; masquée par l'utilisateur : reste) + appels présents.
+// A3 : _updModalOpen exécutée (chaque micro-éditeur et bulle retient le compte à rebours) ; _updValideSaisies appelée
+// par la sauvegarde finale et avant l'installation ; repères posés sur les bulles (contrôle de présence).
+(() => {
+  const L = 'Affichage [DIV-1] : ';
+  let k = 0; const ko = (m) => { k++; fail(L + m + ' — [DIV-1]'); };
+  const accol = (debut) => { const i = html.indexOf(debut); if (i < 0) return null; let j = html.indexOf('{', i), d = 0;
+    for (; j < html.length; j++) { const c = html[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) break; } } return html.slice(i, j + 1); };
+  const ligne = (debut) => { const i = html.indexOf(debut); return i < 0 ? '' : html.slice(i, html.indexOf('\n', i)); };
+  const a = html.indexOf('try{if(!localStorage.getItem("crmpro-cols-cp-al1b"))'), b = html.indexOf('TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab)');
+  const P = { cols: accol('var COLS = {'), tabs: ligne('var TABS = ') || ligne('var TABS='), tabsui: ligne('var TABS_UI = '), ren: ligne('var STATUT_PA_RENOMMES='),
+    norm: ligne('function norm(s){'), st: accol('function _storeTab(tab){'), save: ligne('function saveFltState(){'), filtre: accol('function filterData(data,tab){') };
+  if (a < 0 || b < 0 || Object.keys(P).some((x) => !P[x])) { ko('bloc des étapes de colonnes, COLS, filterData ou fonctions voisines introuvables'); return; }
+  const etapes = [ligne('var _colEtapeKo='), accol('function _colEtape(') || '', html.slice(a, b)].join('\n');
+  const vm = require('vm');
+  const taille = (st) => Object.keys(st).reduce((t, x) => t + x.length + String(st[x]).length, 0);
+  const lancer = (store, pol, trace, direct) => {
+    let n = 0;
+    const ls = { getItem: (x) => (x in store ? store[x] : null), removeItem: (x) => { delete store[x]; },
+      setItem: (x, v) => { n++; const av = taille(store), ap = av - (x in store ? x.length + store[x].length : 0) + x.length + String(v).length;
+        if (trace) trace.push([av, ap]);
+        if (pol && ((pol.seule && n === pol.seule) || (pol.cap && ap > pol.cap))) throw new Error('QuotaExceededError');
+        store[x] = String(v); } };
+    const c = { localStorage: ls, db: { pa: [], v: [], refs: [], refsh: [] }, console: { log() {}, warn() {} } }; vm.createContext(c);
+    // c) écriture directe (comportement d'avant _colEtape) : chaque écriture, puis le drapeau
+    const avant = direct ? 'function _colEtape(d,fn){fn(function(x,v){if(v===null)localStorage.removeItem(x);else localStorage.setItem(x,v);});localStorage.setItem(d,"1");return true;}\n' : '';
+    vm.runInContext([P.tabs, P.cols, P.tabsui, P.ren, P.norm, P.st, P.save, "var FLT={};try{var x=localStorage.getItem('crmproflt');if(x)FLT=JSON.parse(x);}catch(e){}",
+      'TABS_UI.forEach(function(t){if(!FLT[t])FLT[t]={};});', direct ? etapes.replace(/function _colEtape\(drapeau,fn\)\{/, 'function _colEtape_vrai(drapeau,fn){') + '\n' + avant : etapes].join('\n'), c);
+    return n;
+  };
+  const c0 = { console }; vm.createContext(c0); vm.runInContext(P.tabs + '\n' + P.cols + '\nthis.COLS=COLS;', c0); const G = c0.COLS;
+  // États de départ : préférences d'avant les étapes (grilles attendues par chaque étape), sans drapeau / avec les drapeaux de 0.3.55
+  const depart = (drapeaux) => { const st = {}, flt = {};
+    drapeaux.forEach((d) => { st[d] = '1'; });
+    const lon = { v: 39, 'pa-en-vente': (G['pa-en-vente'] || []).length - 3, reh: (G.reh || []).length - 1, reharch: (G.reharch || []).length - 1 };
+    Object.keys(G).forEach((t) => { const N = lon[t] || G[t].length; if (!N) return;
+      st['crmprocw' + t] = JSON.stringify(Array.from({ length: N }, (x, i) => 80 + (i % 7)));
+      st['crmprovis' + t] = JSON.stringify([...new Set([1, Math.min(4, N - 1), N - 2])]);
+      const f = {}; [2, 6, N - 1].forEach((i, j) => { if (i >= 0) f[String(i)] = ['ab', 'cd', 'zz'][j]; });
+      G[t].forEach((c, i) => { if (c.f === 'statutPa' && i < N) f[String(i)] = 'contre'; });
+      flt[t] = f; });
+    st.crmproflt = JSON.stringify(flt); return st; };
+  const PREF = (st) => { const o = {}; Object.keys(st).sort().forEach((x) => { if (/^crmprocw|^crmprovis|^crmproflt$|^crmpro-cols-|^crmpro-flt-/.test(x)) o[x] = st[x]; }); return JSON.stringify(o); };
+  const cp = (o) => JSON.parse(JSON.stringify(o));
+  const r = { pannes: 0, ecarts: [], normal: [] };
+  try {
+    for (const dr of [[], ['crmpro-cols-cp-al1b', 'crmpro-cols-l25-1']]) {
+      const st0 = depart(dr), nom = dr.length ? 'départ 0.3.55' : 'départ ancien';
+      const fin = []; const s = cp(st0); for (let i = 0; i < 3; i++) { lancer(s); fin.push(PREF(s)); }
+      if (fin[1] !== fin[0] || fin[2] !== fin[0]) r.normal.push(nom + ' : rejouer change le résultat');
+      const d = cp(st0); lancer(d, null, null, true);
+      const sansNote = (x) => { const o = JSON.parse(x); delete o['crmpro-cols-fosse-auto']; return JSON.stringify(o); };
+      if (sansNote(PREF(d)) !== sansNote(fin[0])) r.normal.push(nom + ' : sans panne, les écritures diffèrent de celles d\'avant _colEtape');
+      const tr = []; const total = lancer(cp(st0), null, tr);
+      const plein = (N) => { const [av, ap] = tr[N - 1]; if (ap <= av) return null; for (let j = 0; j < N - 1; j++) if (tr[j][1] > ap - 1) return null; return ap - 1; };
+      for (let N = 1; N <= total; N++) for (const mode of ['seule', 'plein', 'plein-toujours']) {
+        const cap = mode === 'seule' ? null : plein(N); if (mode !== 'seule' && cap === null) continue;
+        const pol = mode === 'seule' ? { seule: N } : { cap };
+        const s2 = cp(st0); lancer(s2, pol); if (mode === 'plein-toujours') { lancer(s2, pol); lancer(s2, pol); }
+        lancer(s2); lancer(s2); r.pannes++;
+        if (PREF(s2) !== fin[0] && r.ecarts.length < 4) r.ecarts.push(nom + ', setItem n°' + N + ' (' + mode + ')');
+        else if (PREF(s2) !== fin[0]) r.ecarts.push('…');
+      }
+    }
+  } catch (e) { ko('A1 essai impossible : ' + e.message); return; }
+  if (r.ecarts.length) ko('A1 a) stockage plein : ' + r.ecarts.length + ' panne(s) sur ' + r.pannes + ' laissent une étape à moitié ou faite deux fois : ' + r.ecarts.slice(0, 4).join(' ; '));
+  if (r.normal.length) ko('A1 c) cas normal : ' + r.normal.join(' ; '));
+  if (!/function _colEtape\(drapeau,fn\)/.test(html)) ko('A1 a) _colEtape introuvable');
+  // b)
+  try {
+    const c = { console }; vm.createContext(c);
+    vm.runInContext([P.tabs, P.cols, P.norm, 'var SEARCH={pa:""};var FLT={pa:{}};', P.filtre, 'this.f=filterData;this.COLS=COLS;this.FLT=FLT;'].join('\n'), c);
+    const sans = c.COLS.pa.map((x, i) => [x, i]).filter(([x]) => x.f && ['bool', 'calc', 'cond', 'action'].indexOf(x.t) >= 0);
+    const caches = sans.filter(([col, i]) => { c.FLT.pa = { [String(i)]: 'ab' }; return c.f([{ id: 'P1', prenom: 'Paul', [col.f]: true }], 'pa').length !== 1; }).map(([col]) => col.lbl);
+    c.FLT.pa = { 0: 'zz' }; const avecCase = c.f([{ id: 'P1', prenom: 'Paul' }], 'pa').length;
+    if (!sans.length || caches.length) ko('A1 b) un filtre sur une colonne sans case de filtre cache la fiche : ' + caches.join(', '));
+    if (avecCase !== 0) ko('A1 b) un filtre sur une colonne AVEC case de filtre ne filtre plus');
+  } catch (e) { ko('A1 b) essai impossible : ' + e.message); }
+  // A2
+  const fa = accol('function _fosseAuto('), fo = accol('function _fosseAutoOte(');
+  if (!fa || !fo) ko('A2 _fosseAuto / _fosseAutoOte introuvables : la colonne masquée d\'office ne revient pas quand les données arrivent');
+  else {
+    try {
+      const essai = (note, visPev) => {
+        const store = { 'crmpro-cols-fosse-auto': JSON.stringify(note) }, c = { console, setTimeout() {}, _toastCourant: null, toast() {}, applyColVisCSS() {}, buildHeaders() {},
+          document: { querySelector: () => null }, localStorage: { getItem: (x) => (x in store ? store[x] : null), setItem: (x, v) => { store[x] = String(v); }, removeItem: (x) => { delete store[x]; } } };
+        vm.createContext(c);
+        vm.runInContext([P.tabs, P.cols, P.st, 'var _fosseAutoTabs=' + JSON.stringify(note) + ';', fo, fa,
+          'var ci=COLS["pa-en-vente"].findIndex(function(x){return x.f==="fosseSept";});var COL_VIS={"pa-en-vente":' + visPev + '==="cache"?[3,ci]:[3],pa:[]};',
+          'var db={pa:[{id:"P1",propertyId:"V1",fosseSept:"2027-02-01"}]};', '_fosseAuto();',
+          'this.r={masquee:COL_VIS["pa-en-vente"].indexOf(ci)>=0,note:localStorage.getItem("crmpro-cols-fosse-auto"),vis:localStorage.getItem("crmprovispa-en-vente")};'].join('\n'), c);
+        return c.r; };
+      const auto = essai(['pa-en-vente'], '"cache"'), user = essai([], '"cache"');
+      if (auto.masquee || auto.note !== null || !auto.vis) ko('A2 colonne masquée d\'office non réaffichée à l\'arrivée d\'une fiche avec échéance : ' + JSON.stringify(auto));
+      if (!user.masquee) ko('A2 colonne masquée par l\'utilisateur réaffichée : ' + JSON.stringify(user));
+    } catch (e) { ko('A2 essai impossible : ' + e.message); }
+    if (!/function rall\(\)\{_fosseAuto\(\);/.test(html)) ko('A2 rall() n\'appelle pas _fosseAuto (restauration, fusion du fichier, autre poste)');
+    if (!/function toggleCol\(tab,ci\)\{_fosseAutoOte\(tab\);/.test(html) || html.indexOf('onclick="_fosseAutoOte(') < 0) ko('A2 un geste de l\'utilisateur sur les colonnes ne retire pas l\'onglet de la note');
+    if (!/if\(auto\.length\)ecr\("crmpro-cols-fosse-auto"/.test(html)) ko('A2 l\'étape fosse-masq ne note pas les onglets qu\'elle masque');
+  }
+  // A3
+  const um = accol('function _updModalOpen(');
+  if (!um) ko('A3 _updModalOpen introuvable');
+  else {
+    try {
+      const present = (sels) => { const c = { console, document: { getElementById: (id) => (sels.indexOf('#' + id) >= 0 ? {} : null),
+        querySelector: (s) => (s.split(',').some((x) => sels.indexOf(x.trim()) >= 0) ? {} : null),
+        // formulaire « ajouter une demande » : champs dem-f-…, remplis (« tapé ») ou laissés à leurs valeurs de départ
+        querySelectorAll: (s) => (/dem-f-/.test(s) ? (sels.indexOf('dem-f tapé') >= 0 ? [{ type: 'date', value: '2026-12-05' }, { type: 'text', value: 'Marie' }] : (sels.indexOf('dem-f vide') >= 0 ? [{ type: 'date', value: '2026-12-05' }, { type: 'text', value: '' }] : [])) : []) } };
+        vm.createContext(c); vm.runInContext(um + '\nthis.r=_updModalOpen();', c); return c.r; };
+      const EDIT = ['.cond-menu', '#ie-notes-ov', 'td .iinp', 'td.editing', '.todo-row input[type=text]', '#acte-pick-ov', 'dem-f tapé'];
+      const pas = EDIT.filter((s) => !present([s]));
+      if (pas.length) ko('A3 le compte à rebours ne compte pas : ' + pas.join(', '));
+      if (present([]) || present(['td.ei', '.todo-row input[type=checkbox]', 'dem-f vide'])) ko('A3 le compte à rebours attend sans saisie ouverte (case de demande au repos, case de tâche, formulaire de demande vide)');
+    } catch (e) { ko('A3 essai impossible : ' + e.message); }
+    const sv = accol('function _updSaveAndInstall('), vs = accol('function _updValideSaisies(');
+    if (!vs || !sv || sv.indexOf('_updValideSaisies()') < 0 || !/_updValideSaisies\(\); \/\/ \[DIV-1\] A3 — bulles encore ouvertes/.test(html)) ko('A3 _updValideSaisies absente ou non appelée par la sauvegarde finale et avant l\'installation');
+    const reperes = ['overlay.id="ie-notes-ov";btnSave.setAttribute("data-upd-ok","1")', "saveDate.setAttribute('data-upd-ok','1')", "btnOk.setAttribute('data-upd-ok','1')", "ov.id='acte-pick-ov'"];
+    const manquent = reperes.filter((x) => html.indexOf(x) < 0);
+    if (manquent.length) ko('A3 repères absents sur les bulles : ' + manquent.join(' ; '));
+  }
+  if (!k) ok('Affichage [DIV-1] : A1 a) ' + r.pannes + ' pannes de stockage simulées, aucune étape à moitié ni faite deux fois ; c) sans panne, mêmes écritures qu\'avant, rejouer ne change rien ; b) filtre sans case ignoré ; A2 colonne masquée d\'office réaffichée, masquée par l\'utilisateur gardée ; A3 micro-éditeurs et bulles comptés, sauvegarde finale par leur bouton (essais exécutés + présence)');
 })();
 
 // ── 4. package.json ─────────────────────────────────────────────────

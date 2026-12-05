@@ -6722,7 +6722,7 @@ var TUTORIELS=[
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les gabarits de courriels \u00ab Courtiers collaborateurs \u00bb te font gagner du temps pour communiquer avec l\u2019autre courtier.</div></div>'},
   {sec:'En vente', num:15, titre:'Suivre les conditions et les \u00e9ch\u00e9ances', html:
     '<p>Les <strong>conditions</strong> (inspection, financement, R2.1/R2.2, assurance, installations septiques, test d\u2019eau, notaire\u2026) sont le c\u0153ur du suivi d\u2019une promesse. TRI-ANGLE t\u2019aide \u00e0 ne jamais manquer une date.</p>'
-    +'<p>La colonne <strong>Install. sept.</strong> (installations septiques) est <strong>masqu\u00e9e au d\u00e9part</strong> : affiche-la par <strong>\u2261 Colonnes</strong> si tu en as besoin. Elle revient d\u2019elle-m\u00eame d\u00e8s que tu y inscris une date ou que tu coches Fait dans une fiche.</p>'
+    +'<p>La colonne <strong>Install. sept.</strong> (installations septiques) est <strong>masqu\u00e9e au d\u00e9part</strong> : affiche-la par <strong>\u2261 Colonnes</strong> si tu en as besoin. Elle revient d\u2019elle-m\u00eame d\u00e8s que tu y inscris une date ou que tu coches Fait dans une fiche, et aussi quand arrivent des fiches qui en ont (restauration, fichier partag\u00e9, autre poste) \u2014 sauf si c\u2019est toi qui l\u2019as masqu\u00e9e.</p>'
     +'<h2>Inscrire une date</h2>'
     +'<p>Clique sur une cellule de condition : un petit calendrier s\u2019ouvre pour choisir <strong>date et heure</strong>. Une fois la condition remplie, marque-la comme faite.</p>'
     +'<p>Les conditions d’une vente se saisissent sur la <strong>promesse reçue</strong>, dans Promesses reçues, pas sur l’inscription. Sur l’inscription, il reste l’ACM, les photos et les mesures, dans la section repliable <strong>\u25be Mise en marché</strong> de la fiche. Son titre te dit où tu en es (« Mise en marché (2/3) »), le même total que la barre de progression de la ligne.</p>'
@@ -7150,7 +7150,7 @@ function _heroAccent(el){try{return (el&&getComputedStyle(el).borderTopColor)||'
 
 // [COND-5] _syncDoubleRepPaToV supprimée : elle recopiait l'échéance de la promesse reçue sur l'inscription
 // (v.paExterneEcheance). L'inscription n'est plus jamais écrite ; l'échéance se lit sur la promesse.
-function rall(){TABS_UI.forEach(function(t){renderTab(t);});ust();TABS_UI.forEach(function(t){updateStickyOffsets(t);});renderAccueil();renderPancartes();updatePancartesBadge();updateRelanceBadges();updateDemandesBadges();_updateArchCounts();_rerenderActivePane();}
+function rall(){_fosseAuto();TABS_UI.forEach(function(t){renderTab(t);});ust();TABS_UI.forEach(function(t){updateStickyOffsets(t);});renderAccueil();renderPancartes();updatePancartesBadge();updateRelanceBadges();updateDemandesBadges();_updateArchCounts();_rerenderActivePane();}
 
 // ─── PAGE ACCUEIL ─────────────────────────────────────────────
 // Labels lisibles pour les champs de condition
@@ -8307,7 +8307,7 @@ function _pickActeConclu(titre,introHtml,onPick){
   (db.vc||[]).forEach(function(a){actes.push({acte:a,sec:'Conclus — attente notaire'});});
   (db.archvc||[]).forEach(function(a){actes.push({acte:a,sec:'Notariées'});});
   if(!actes.length){alert('Aucune vente conclue à associer — conclus d\'abord la vente correspondante.');return;}
-  var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)';
+  var ov=document.createElement('div');ov.id='acte-pick-ov';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)';
   var box=document.createElement('div');box.style.cssText='background:#fff;border-radius:16px;padding:22px;width:min(560px,92vw);max-height:78vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)';
   var h='<div style="font-size:15px;font-weight:700;color:#0F172A;margin-bottom:4px">'+titre+'</div>'
     +'<div style="font-size:12px;color:#64748B;margin-bottom:14px">'+introHtml+'</div>';
@@ -12911,7 +12911,7 @@ function _tacheEdit(id,surLaDate){
   inpDate.type='date';inpDate.value=_dateOnly(t.echeance);inpDate.style.cssText='width:130px;'+inpStyle;
   inpDate.title='Laisser vide = sans échéance'; // le retrait d'une date est possible : encore faut-il le savoir
   var btnOk=document.createElement('button');
-  btnOk.innerHTML='&#10003;';btnOk.title='Enregistrer (Entrée)';
+  btnOk.innerHTML='&#10003;';btnOk.title='Enregistrer (Entrée)';btnOk.setAttribute('data-upd-ok','1'); // [DIV-1] A3
   btnOk.style.cssText='border:none;background:#10B981;color:#fff;border-radius:6px;width:26px;height:26px;cursor:pointer;font-weight:700';
   var btnNo=document.createElement('button');
   btnNo.innerHTML='&#10005;';btnNo.title='Annuler (Échap)';
@@ -13112,11 +13112,11 @@ function calToday(){var n=new Date();_calCurrent={year:n.getFullYear(),month:n.g
 function toggleFltRow(tab){_showFlt[tab]=!_showFlt[tab];var row=document.getElementById("frow-"+tab);if(row)row.style.display=_showFlt[tab]?"table-row":"none";var btn=document.getElementById("btnflt-"+tab);if(btn)btn.classList.toggle("on",_showFlt[tab]);if(!_showFlt[tab]){FLT[tab]={};rall();}}
 function clearSearch(tab){SEARCH[tab]='';var inp=document.getElementById("srch-"+tab);if(inp)inp.value='';rall();}
 function toggleColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var isOpen=panel.classList.contains("on");document.querySelectorAll(".cvis-panel.on").forEach(function(p){p.classList.remove("on");});if(!isOpen)panel.classList.add("on");}
-function toggleCol(tab,ci){var idx=COL_VIS[tab].indexOf(ci);if(idx>=0)COL_VIS[tab].splice(idx,1);else COL_VIS[tab].push(ci);try{localStorage.setItem("crmprovis"+tab,JSON.stringify(COL_VIS[tab]));}catch(e){}applyColVisCSS();buildHeaders(tab);updateStickyOffsets(tab);}
+function toggleCol(tab,ci){_fosseAutoOte(tab);var idx=COL_VIS[tab].indexOf(ci);if(idx>=0)COL_VIS[tab].splice(idx,1);else COL_VIS[tab].push(ci);try{localStorage.setItem("crmprovis"+tab,JSON.stringify(COL_VIS[tab]));}catch(e){}applyColVisCSS();buildHeaders(tab);updateStickyOffsets(tab);}
 function applyColVisCSS(){var sty=document.getElementById("covis-sty");if(!sty){sty=document.createElement("style");sty.id="covis-sty";document.head.appendChild(sty);}var rules="";TABS_UI.forEach(function(tab){COL_VIS[tab].forEach(function(ci){rules+="#tbl-"+tab+" .c-"+ci+"{display:none}\n";});});sty.textContent=rules;_majBtnCvis();}
 // [TERM-2c] « ≡ Colonnes · N masquée(s) » : le bouton dit qu'il cache quelque chose.
 function _majBtnCvis(){TABS_UI.forEach(function(tab){try{var b=document.querySelector("#sortbar-"+tab+" .btn-cvis");if(!b)return;var n=0;(COL_VIS[tab]||[]).forEach(function(ci){if(COLS[tab]&&COLS[tab][ci])n++;});b.textContent="≡ Colonnes"+(n?" · "+n+" masquée"+(n>1?"s":""):"");}catch(e){}});}
-function buildColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var hid=COL_VIS[tab];var html='<div class="cvis-all" onclick="COL_VIS[\''+tab+'\']=[];try{localStorage.setItem(\'crmprovis'+tab+'\',\'[]\');}catch(e){}applyColVisCSS();buildHeaders(\''+tab+'\');updateStickyOffsets(\''+tab+'\');buildColPicker(\''+tab+'\')">&#10003; Tout afficher</div><div class="cvis-sep"></div>';COLS[tab].forEach(function(col,i){if(col.t==="action")return;var checked=hid.indexOf(i)<0;var _ct=_colTip(col);html+='<label class="cvis-item"'+(_ct?' title="'+esc(_ct)+'"':'')+'><input type="checkbox" '+(checked?"checked":"")+" onchange=\"toggleCol('"+tab+"',"+i+");buildColPicker('"+tab+"')\"> "+esc(col.lbl||"\u2014")+"</label>";});panel.innerHTML=html;}
+function buildColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var hid=COL_VIS[tab];var html='<div class="cvis-all" onclick="_fosseAutoOte(\''+tab+'\');COL_VIS[\''+tab+'\']=[];try{localStorage.setItem(\'crmprovis'+tab+'\',\'[]\');}catch(e){}applyColVisCSS();buildHeaders(\''+tab+'\');updateStickyOffsets(\''+tab+'\');buildColPicker(\''+tab+'\')">&#10003; Tout afficher</div><div class="cvis-sep"></div>';COLS[tab].forEach(function(col,i){if(col.t==="action")return;var checked=hid.indexOf(i)<0;var _ct=_colTip(col);html+='<label class="cvis-item"'+(_ct?' title="'+esc(_ct)+'"':'')+'><input type="checkbox" '+(checked?"checked":"")+" onchange=\"toggleCol('"+tab+"',"+i+");buildColPicker('"+tab+"')\"> "+esc(col.lbl||"\u2014")+"</label>";});panel.innerHTML=html;}
 document.addEventListener("click",function(e){if(!e.target.closest(".cvis-wrap"))document.querySelectorAll(".cvis-panel.on").forEach(function(p){p.classList.remove("on");});});
 
 // ─── Sort bar ────────────────────────────────────────────────
@@ -13173,7 +13173,7 @@ function filterData(data,tab){
   var hasFlt=false;for(var k in flt){if(flt[k]&&flt[k].trim()){hasFlt=true;break;}}
   if(!hasFlt&&!srch)return data;
   return data.filter(function(rec){
-    if(hasFlt){for(var k in flt){var term=norm(flt[k]).trim();if(!term)continue;var ci=parseInt(k),col=COLS[tab][ci];if(!col||!col.f)continue;if(norm(rec[col.f]).indexOf(term)===-1)return false;}}
+    if(hasFlt){for(var k in flt){var term=norm(flt[k]).trim();if(!term)continue;var ci=parseInt(k),col=COLS[tab][ci];if(!col||!col.f||col.t==='action'||col.t==='bool'||col.t==='calc'||col.t==='cond')continue;/* [DIV-1] A1 b) pas de case de filtre = pas de filtre */if(norm(rec[col.f]).indexOf(term)===-1)return false;}}
     if(srch){var matched=false;for(var j=0;j<COLS[tab].length;j++){var c=COLS[tab][j];if(!c.f||c.t==='action'||c.t==='bool'||c.t==='calc')continue;if(norm(rec[c.f]).indexOf(srch)!==-1){matched=true;break;}}if(!matched)return false;}
     return true;
   });
@@ -13189,6 +13189,42 @@ function filterData(data,tab){
 // [TERM-2c] Une valeur fosseSept enregistrée PAR L'UTILISATEUR alors que la colonne est masquée sur l'onglet
 // de la fiche : la colonne revient (toast seulement si aucun autre n'est affiché — [TERM-2e]). Appelée par saveEntry et _condSetValue seulement — jamais
 // par la synchronisation ni l'import (aucune échéance cachée par surprise, aucun réaffichage fantôme).
+// [DIV-1] A2 — « Install. sept. » masquée D'OFFICE au premier lancement (aucune fiche n'avait d'échéance) revient
+// quand des fiches qui en ont arrivent ensuite : restauration, fusion du fichier au démarrage, données d'un autre
+// poste. Toutes passent par rall() : _fosseAuto y regarde, onglet par onglet, s'il y a maintenant une fiche avec
+// fosseSept. Masquée par l'étape ou par l'utilisateur ? L'étape note les onglets qu'ELLE a masqués
+// (crmpro-cols-fosse-auto, écrit avec l'étape) ; tout geste de l'utilisateur sur les colonnes de l'onglet (case du
+// menu Colonnes, « Tout afficher ») retire l'onglet de la note : ce qu'il masque ensuite reste masqué. Poste où
+// l'étape a tourné AVANT cette version (pas de note) : impossible de distinguer, la colonne reste masquée (elle
+// revient toujours quand l'utilisateur saisit une échéance : _fosseReaffiche).
+var _fosseAutoTabs=[];
+function _fosseAutoOte(t){
+  try{var i=(_fosseAutoTabs||[]).indexOf(t);if(i<0)return;_fosseAutoTabs.splice(i,1);
+    if(_fosseAutoTabs.length)localStorage.setItem("crmpro-cols-fosse-auto",JSON.stringify(_fosseAutoTabs));else localStorage.removeItem("crmpro-cols-fosse-auto");}catch(e){}
+}
+function _fosseAuto(){
+  try{
+    if(!_fosseAutoTabs||!_fosseAutoTabs.length)return;
+    var reste=[],vus=[];
+    _fosseAutoTabs.forEach(function(t){
+      var vis=COL_VIS[t];if(!vis){reste.push(t);return;} // colonnes pas encore lues : on regardera au prochain affichage
+      var ci=-1;for(var i=0;i<(COLS[t]||[]).length;i++){if(COLS[t][i].f==="fosseSept"){ci=i;break;}}
+      if(ci<0||vis.indexOf(ci)<0)return; // déjà visible : plus rien à suivre
+      var recs=(db[_storeTab(t)]||[]).filter(function(r){return t==="pa"?!r.propertyId:(t==="pa-en-vente"?!!r.propertyId:true);});
+      if(!recs.some(function(r){return r&&r.fosseSept;})){reste.push(t);return;}
+      var nv=vis.filter(function(x){return x!==ci;});
+      try{localStorage.setItem("crmprovis"+t,JSON.stringify(nv));}catch(e){reste.push(t);return;}
+      COL_VIS[t]=nv;vus.push(t);
+    });
+    if(reste.length===_fosseAutoTabs.length&&!vus.length)return;
+    _fosseAutoTabs=reste;
+    try{if(reste.length)localStorage.setItem("crmpro-cols-fosse-auto",JSON.stringify(reste));else localStorage.removeItem("crmpro-cols-fosse-auto");}catch(e){}
+    if(!vus.length)return;
+    applyColVisCSS();vus.forEach(function(t){try{buildHeaders(t);}catch(e){}});
+    var _lbO=document.querySelector('.tbtn[data-tab="'+vus[0]+'"] .sb-label'),_nomO=_lbO?(_lbO.textContent||"").trim():"";
+    setTimeout(function(){if(_toastCourant)return;toast("Install. sept. réaffichée"+(_nomO?" dans "+_nomO:""));},700);
+  }catch(e){}
+}
 function _fosseReaffiche(uiTab,rec){
   try{
     if(!rec||!rec.fosseSept)return;
@@ -13369,7 +13405,7 @@ function ie(td){
     timeSel.addEventListener('change',_scheduleAutoSave);
     dateInp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();_saveDateAndClose();}});
     var saveDate=document.createElement('button');saveDate.className='cond-menu-item';saveDate.innerHTML='&#128197; Enregistrer';
-    saveDate.onclick=function(ev){ev.stopPropagation();_saveDateAndClose();};
+    saveDate.onclick=function(ev){ev.stopPropagation();_saveDateAndClose();};saveDate.setAttribute('data-upd-ok','1'); // [DIV-1] A3 (date vide : sans effet)
     menu.appendChild(saveDate);
     // Étape 26 — pour la colonne Notaire : bouton pour choisir/voir le notaire de la banque
     if(field==='notaire'){
@@ -13423,6 +13459,7 @@ function ie(td){
     var btnBar=document.createElement("div");btnBar.style.cssText="display:flex;justify-content:flex-end;gap:10px;margin-top:14px";
     var btnCancel=document.createElement("button");btnCancel.textContent="Annuler";btnCancel.style.cssText="padding:8px 20px;background:none;border:1.5px solid #CBD5E1;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:#6B7280";
     var btnSave=document.createElement("button");btnSave.textContent="Enregistrer";btnSave.style.cssText="padding:8px 20px;background:linear-gradient(135deg,#0F172A,#1E293B);border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;color:#fff";
+    overlay.id="ie-notes-ov";btnSave.setAttribute("data-upd-ok","1"); // [DIV-1] A3
     btnBar.appendChild(btnCancel);btnBar.appendChild(btnSave);box.appendChild(title);box.appendChild(ta);box.appendChild(btnBar);overlay.appendChild(box);document.body.appendChild(overlay);ta.focus();
     btnCancel.onclick=function(){document.body.removeChild(overlay);};overlay.onclick=function(e){if(e.target===overlay)document.body.removeChild(overlay);};
     btnSave.onclick=function(){var nv=ta.value;if(nv!==String(rec[field]||"")){pushUndo("\u00c9dition notes");rec[field]=nv;_touchAch();sdb();}document.body.removeChild(overlay);setTimeout(rall,10);};
@@ -15209,6 +15246,31 @@ try{if(!localStorage.getItem("crmpro-l25-annonce"))localStorage.setItem("crmpro-
 function _l25Annonce(){try{if(localStorage.getItem("crmpro-l25-annonce")!=="pending")return;localStorage.setItem("crmpro-l25-annonce","1");}catch(e){return;}
   setTimeout(function(){toast("Loi 25 est maintenant la première case, avant CCA.");},250);}
 _maybeSeedExamples();
+// [DIV-1] A1 — Une étape de colonnes s'écrit EN ENTIER OU PAS DU TOUT. Elle touche plusieurs clés (largeurs, colonnes
+// masquées, filtres) puis son drapeau : stockage plein en route, une partie restait écrite (étape à moitié) ou le
+// drapeau manquait (étape rejouée : décalage appliqué deux fois). Chaque écriture passe par ecr() ; la première qui
+// échoue fait tout défaire : les clés touchées sont retirées puis remises telles qu'avant (retirer d'abord libère la
+// place : l'état d'avant tenait), FLT en mémoire aussi, et le drapeau n'est pas posé → l'étape se rejoue au prochain
+// lancement sur l'état d'avant, avec le même résultat. Le drapeau est écrit en dernier, par la même fonction. Une
+// préférence illisible ne bloque toujours rien (try par préférence dans chaque étape) ; une erreur hors de ces try
+// défait aussi l'étape, sans drapeau. Sans panne, les écritures sont exactement celles d'avant.
+// Les étapes supposent l'ordre (chacune part de la grille laissée par la précédente) : après une étape défaite, les
+// suivantes ne tournent pas à ce lancement (_colEtapeKo) et se rejouent toutes, dans l'ordre, au suivant.
+var _colEtapeKo=false;
+function _colEtape(drapeau,fn){
+  if(_colEtapeKo)return false;
+  var avant={},ko=false,fltAvant=null;try{fltAvant=JSON.stringify(FLT);}catch(e){}
+  var ecr=function(k,v){if(ko)throw new Error('stockage');if(!Object.prototype.hasOwnProperty.call(avant,k))avant[k]=localStorage.getItem(k);
+    try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){ko=true;throw e;}};
+  var finie=false;try{fn(ecr);finie=true;}catch(e){}
+  if(finie&&!ko){try{ecr(drapeau,"1");}catch(e){}}
+  if(finie&&!ko)return true;
+  Object.keys(avant).forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+  Object.keys(avant).forEach(function(k){try{if(avant[k]!==null)localStorage.setItem(k,avant[k]);}catch(e){}});
+  try{if(fltAvant!==null){var f=JSON.parse(fltAvant);Object.keys(FLT).forEach(function(t){delete FLT[t];});Object.keys(f).forEach(function(t){FLT[t]=f[t];});}}catch(e){}
+  _colEtapeKo=true;
+  return false;
+}
 // [AL-1b] — largeurs (crmprocw*) et colonnes masquées (crmprovis*) sont mémorisées par POSITION.
 // Insérer « Alerte » à l’index 4 de cp décale donc tout ce qui suit. Les largeurs : le garde-fou
 // de longueur de getCW ne voit rien dès que deux versions ont le même NOMBRE de colonnes — c’est
@@ -15216,12 +15278,11 @@ _maybeSeedExamples();
 // « Secteur » aurait retrouvé « Dernier contact » caché à sa place, sans un mot. Migration UNIQUE,
 // marquée par un drapeau : les largeurs cp repartent des valeurs de COLS, et les index masqués
 // >= 4 sont décalés de +1 pour désigner encore la même colonne.
-try{if(!localStorage.getItem("crmpro-cols-cp-al1b")){
-  localStorage.removeItem("crmprocwcp");
+try{if(!localStorage.getItem("crmpro-cols-cp-al1b"))_colEtape("crmpro-cols-cp-al1b",function(ecr){ // [DIV-1] A1
+  ecr("crmprocwcp",null);
   var _vcp=localStorage.getItem("crmproviscp");
-  if(_vcp){var _h=JSON.parse(_vcp);if(_h&&_h.length)localStorage.setItem("crmproviscp",JSON.stringify(_h.map(function(i){return i>=4?i+1:i;})));}
-  localStorage.setItem("crmpro-cols-cp-al1b","1");
-}}catch(e){}
+  if(_vcp){var _h=JSON.parse(_vcp);if(_h&&_h.length)ecr("crmproviscp",JSON.stringify(_h.map(function(i){return i>=4?i+1:i;})));}
+});}catch(e){}
 // [L25-1] — Loi 25 passe devant : a échange les index 9↔10 (CCA/Loi 25), v les index 8↔9 (Éval VM/
 // Loi 25). Même piège que [AL-1b] : largeurs (crmprocw*), colonnes masquées (crmprovis*) et filtres
 // (crmproflt, clés = index) désignent une colonne par POSITION. On échange les deux positions dans
@@ -15237,18 +15298,17 @@ try{if(!localStorage.getItem("crmpro-cols-cp-al1b")){
 // encore passé l25-1 (39 largeurs sur v) ne serait plus reconnu et garderait Loi 25 / ACM inversées.
 var _c5Retires={v:10};
 var _l25Flag=null;try{_l25Flag=localStorage.getItem("crmpro-cols-l25-1");}catch(e){_l25Flag="?";}
-if(!_l25Flag){
+if(!_l25Flag)_colEtape("crmpro-cols-l25-1",function(ecr){ // [DIV-1] A1
   [['a',9,10],['v',8,9]].forEach(function(m){
     var t=m[0],p=m[1],q=m[2],sw=function(i){return i===p?q:(i===q?p:i);};
     try{var w=localStorage.getItem("crmprocw"+t);
-      if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length+(_c5Retires[t]||0)){var x=ws[p];ws[p]=ws[q];ws[q]=x;localStorage.setItem("crmprocw"+t,JSON.stringify(ws));}}}catch(e){}
+      if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length+(_c5Retires[t]||0)){var x=ws[p];ws[p]=ws[q];ws[q]=x;ecr("crmprocw"+t,JSON.stringify(ws));}}}catch(e){}
     try{var h=localStorage.getItem("crmprovis"+t);
-      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sw)));}}catch(e){}
+      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)ecr("crmprovis"+t,JSON.stringify(hs.map(sw)));}}catch(e){}
     try{if(FLT[t]){var fp=FLT[t][p],fq=FLT[t][q];delete FLT[t][p];delete FLT[t][q];if(fq!==undefined)FLT[t][p]=fq;if(fp!==undefined)FLT[t][q]=fp;}}catch(e){}
   });
-  try{saveFltState();}catch(e){}
-  try{localStorage.setItem("crmpro-cols-l25-1","1");}catch(e){}
-}
+  try{ecr('crmproflt',JSON.stringify(FLT));}catch(e){}
+});
 // [TERM-2b] Filtre de colonne mémorisé sur un ancien statut de promesse (FLT[onglet][index] = texte libre,
 // comparé en sous-chaîne normalisée). Après la migration, « contre-offre » ne trouverait plus rien : un
 // terme qui ne désigne QUE « Déposée » (ou QUE « Contre-offre ») parmi les anciens statuts est remplacé
@@ -15257,6 +15317,7 @@ if(!_l25Flag){
 (function(){
   var flag=null;try{flag=localStorage.getItem("crmpro-flt-statutpa");}catch(e){flag="?";}
   if(flag)return;
+  _colEtape("crmpro-flt-statutpa",function(ecr){ // [DIV-1] A1
   var anciens=["En cours","Déposée","Contre-offre","Acceptée"],chg=false;
   ["pa","pa-en-vente","archpa"].forEach(function(t){
     try{
@@ -15269,8 +15330,8 @@ if(!_l25Flag){
       }
     }catch(e){}
   });
-  if(chg){try{saveFltState();}catch(e){}}
-  try{localStorage.setItem("crmpro-flt-statutpa","1");}catch(e){}
+  if(chg){try{ecr('crmproflt',JSON.stringify(FLT));}catch(e){}}
+  });
 })();
 // [TERM-2d] Trois colonnes INSÉRÉES au milieu : VI + CVAN dans pa-en-vente (après « Représentation »), Divulg.
 // dans reh et reharch (après « Rétribution ($) »). Largeurs (crmprocw*), colonnes masquées (crmprovis*) et filtres
@@ -15285,7 +15346,7 @@ if(!_l25Flag){
 // reconnu depuis que pa-en-vente compte une colonne de plus, et perdrait ses largeurs.
 var _t2dApres={"pa-en-vente":1};
 var _t2dFlag=null;try{_t2dFlag=localStorage.getItem("crmpro-cols-term2d");}catch(e){_t2dFlag="?";}
-if(!_t2dFlag){
+if(!_t2dFlag)_colEtape("crmpro-cols-term2d",function(ecr){ // [DIV-1] A1
   var _t2dFltChg=false;
   [["pa-en-vente","viFait",2],["reh","divulgFaite",1],["reharch","divulgFaite",1]].forEach(function(m){
     var t=m[0],k=m[2],p=-1;
@@ -15296,17 +15357,16 @@ if(!_t2dFlag){
     try{var w=localStorage.getItem("crmprocw"+t);
       if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length-k-(_t2dApres[t]||0)){
         var ins=COLS[t].slice(p,p+k).map(function(c){return c.w;});
-        localStorage.setItem("crmprocw"+t,JSON.stringify(ws.slice(0,p).concat(ins,ws.slice(p))));}}}catch(e){}
+        ecr("crmprocw"+t,JSON.stringify(ws.slice(0,p).concat(ins,ws.slice(p))));}}}catch(e){}
     // colonnes masquées : index à droite décalés
     try{var h=localStorage.getItem("crmprovis"+t);
-      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sh)));}}catch(e){}
+      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)ecr("crmprovis"+t,JSON.stringify(hs.map(sh)));}}catch(e){}
     // filtres : clés à droite décalées (reconstruction de l'objet, aucun écrasement)
     try{if(FLT[t]){var nf={},ch=false;Object.keys(FLT[t]).forEach(function(key){var n=parseInt(key,10);var nk=isNaN(n)?key:String(sh(n));if(nk!==key)ch=true;nf[nk]=FLT[t][key];});
       if(ch){FLT[t]=nf;_t2dFltChg=true;}}}catch(e){}
   });
-  if(_t2dFltChg){try{saveFltState();}catch(e){}}
-  try{localStorage.setItem("crmpro-cols-term2d","1");}catch(e){}
-}
+  if(_t2dFltChg){try{ecr('crmproflt',JSON.stringify(FLT));}catch(e){}}
+});
 // [COND-3] UNE colonne INSÉRÉE au milieu de pa-en-vente : « Préqualif. », en tête du bandeau des conditions
 // (juste avant « Inspection »). Même piège et même remède que crmpro-cols-term2d : largeurs, colonnes masquées
 // et filtres désignent une colonne par POSITION ; chaque préférence à droite du point d'insertion est décalée
@@ -15316,7 +15376,7 @@ if(!_t2dFlag){
 // fosse-masq (qui retrouve « Install. sept. » par le champ, donc juste sur la nouvelle grille ; s'il a DÉJÀ
 // tourné, son index enregistré, à droite, est décalé ici comme les autres) et AVANT la lecture de COL_VIS.
 var _c3Flag=null;try{_c3Flag=localStorage.getItem("crmpro-cols-cond3");}catch(e){_c3Flag="?";}
-if(!_c3Flag){
+if(!_c3Flag)_colEtape("crmpro-cols-cond3",function(ecr){ // [DIV-1] A1
   var _c3FltChg=false;
   [["pa-en-vente","prequal",1]].forEach(function(m){
     var t=m[0],k=m[2],p=-1;
@@ -15327,17 +15387,16 @@ if(!_c3Flag){
     try{var w=localStorage.getItem("crmprocw"+t);
       if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===COLS[t].length-k){
         var ins=COLS[t].slice(p,p+k).map(function(c){return c.w;});
-        localStorage.setItem("crmprocw"+t,JSON.stringify(ws.slice(0,p).concat(ins,ws.slice(p))));}}}catch(e){}
+        ecr("crmprocw"+t,JSON.stringify(ws.slice(0,p).concat(ins,ws.slice(p))));}}}catch(e){}
     // colonnes masquées : index à droite décalés
     try{var h=localStorage.getItem("crmprovis"+t);
-      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)localStorage.setItem("crmprovis"+t,JSON.stringify(hs.map(sh)));}}catch(e){}
+      if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length)ecr("crmprovis"+t,JSON.stringify(hs.map(sh)));}}catch(e){}
     // filtres : clés à droite décalées (reconstruction de l'objet, aucun écrasement)
     try{if(FLT[t]){var nf={},ch=false;Object.keys(FLT[t]).forEach(function(key){var n=parseInt(key,10);var nk=isNaN(n)?key:String(sh(n));if(nk!==key)ch=true;nf[nk]=FLT[t][key];});
       if(ch){FLT[t]=nf;_c3FltChg=true;}}}catch(e){}
   });
-  if(_c3FltChg){try{saveFltState();}catch(e){}}
-  try{localStorage.setItem("crmpro-cols-cond3","1");}catch(e){}
-}
+  if(_c3FltChg){try{ecr('crmproflt',JSON.stringify(FLT));}catch(e){}}
+});
 // [COND-5] DIX colonnes RETIRÉES de Mes inscriptions (v) : « Préqualif. », les 8 conditions (positions 24 à 32) et
 // « Échéance PA » (position 37) d'une grille de 39. Largeurs (crmprocwv), colonnes masquées (crmprovisv) et filtres
 // (crmproflt, clés = index) désignent une colonne par POSITION : sans cette étape, chaque préférence à droite de la
@@ -15352,7 +15411,7 @@ if(!_c3Flag){
 // trouve plus « Install. sept. » sur v (ci<0 → rien) ; s'il l'avait DÉJÀ masquée (index 30), cet index est dans la
 // zone retirée et disparaît ici.
 var _c5Flag=null;try{_c5Flag=localStorage.getItem("crmpro-cols-cond5");}catch(e){_c5Flag="?";}
-if(!_c5Flag){
+if(!_c5Flag)_colEtape("crmpro-cols-cond5",function(ecr){ // [DIV-1] A1
   var _c5FltChg=false;
   [["v",[24,25,26,27,28,29,30,31,32,37],39]].forEach(function(m){
     var t=m[0],R=m[1],avant=m[2];
@@ -15361,20 +15420,19 @@ if(!_c5Flag){
     var sh=function(i){var n=0;for(var k=0;k<R.length;k++){if(R[k]<i)n++;}return i-n;};
     try{var w=localStorage.getItem("crmprocw"+t);
       if(w){var ws=JSON.parse(w);if(Array.isArray(ws)&&ws.length===avant){
-        localStorage.setItem("crmprocw"+t,JSON.stringify(ws.filter(function(x,i){return !retire(i);})));}}}catch(e){}
+        ecr("crmprocw"+t,JSON.stringify(ws.filter(function(x,i){return !retire(i);})));}}}catch(e){}
     try{var h=localStorage.getItem("crmprovis"+t);
       if(h){var hs=JSON.parse(h);if(Array.isArray(hs)&&hs.length){
         var nh=[];hs.forEach(function(i){if(typeof i!=="number"){nh.push(i);return;}if(retire(i))return;var j=sh(i);if(nh.indexOf(j)<0)nh.push(j);});
-        localStorage.setItem("crmprovis"+t,JSON.stringify(nh));}}}catch(e){}
+        ecr("crmprovis"+t,JSON.stringify(nh));}}}catch(e){}
     try{if(FLT[t]){var nf={},ch=false;Object.keys(FLT[t]).forEach(function(key){var n=parseInt(key,10);
         if(isNaN(n)){nf[key]=FLT[t][key];return;}
         if(retire(n)){ch=true;return;}
         var nk=String(sh(n));if(nk!==key)ch=true;nf[nk]=FLT[t][key];});
       if(ch){FLT[t]=nf;_c5FltChg=true;}}}catch(e){}
   });
-  if(_c5FltChg){try{saveFltState();}catch(e){}}
-  try{localStorage.setItem("crmpro-cols-cond5","1");}catch(e){}
-}
+  if(_c5FltChg){try{ecr('crmproflt',JSON.stringify(FLT));}catch(e){}}
+});
 // [TERM-2c] « Install. sept. » (fosseSept) masquée par défaut (décision LP). UNE fois (drapeau), onglet par
 // onglet (pa, pa-en-vente, v) : la colonne est masquée SEULEMENT si aucune fiche de l'onglet n'a de valeur
 // dans fosseSept — jamais une échéance rendue invisible. Une installation neuve (fiches d'exemple sans fosse)
@@ -15384,6 +15442,8 @@ if(!_c5Flag){
 (function(){
   var flag=null;try{flag=localStorage.getItem("crmpro-cols-fosse-masq");}catch(e){flag="?";}
   if(flag)return;
+  _colEtape("crmpro-cols-fosse-masq",function(ecr){ // [DIV-1] A1
+  var auto=[]; // [DIV-1] A2 — onglets où CETTE étape a masqué la colonne (pas l'utilisateur) : voir _fosseAuto
   ["pa","pa-en-vente","v"].forEach(function(t){
     try{
       var ci=-1;for(var i=0;i<(COLS[t]||[]).length;i++){if(COLS[t][i].f==="fosseSept"){ci=i;break;}}
@@ -15392,12 +15452,14 @@ if(!_c5Flag){
       if(recs.some(function(r){return r&&r.fosseSept;}))return;
       var x=localStorage.getItem("crmprovis"+t),hid=x?JSON.parse(x):[];
       if(!Array.isArray(hid))return;
-      if(hid.indexOf(ci)<0){hid.push(ci);localStorage.setItem("crmprovis"+t,JSON.stringify(hid));}
+      if(hid.indexOf(ci)<0){hid.push(ci);ecr("crmprovis"+t,JSON.stringify(hid));auto.push(t);}
     }catch(e){}
   });
-  try{localStorage.setItem("crmpro-cols-fosse-masq","1");}catch(e){}
+  if(auto.length)ecr("crmpro-cols-fosse-auto",JSON.stringify(auto));
+  });
 })();
 TABS_UI.forEach(function(tab){try{var x=localStorage.getItem("crmprovis"+tab);COL_VIS[tab]=x?JSON.parse(x):[];}catch(e){COL_VIS[tab]=[];}});
+try{var _fa=JSON.parse(localStorage.getItem("crmpro-cols-fosse-auto")||"[]");if(Array.isArray(_fa))_fosseAutoTabs=_fa;}catch(e){} // [DIV-1] A2
 applyColVisCSS();
 if(thrCp)thrCp.value=THR.cp;
 if(thrVp)thrVp.value=THR.vp;
@@ -15513,8 +15575,14 @@ function installUpdate(){
 }
 // Anti-perte : SAUVEGARDER (champ actif commis + fichier écrit) AVANT tout redémarrage de MAJ
 var _updInstalling=false;
+// [DIV-1] A3 — Ce qui est encore ouvert s'enregistre par son propre bouton (bulle Notes, date d'une condition, bulle
+// du montant, tâche) ; les éditeurs de case s'enregistrent en perdant le focus (blur, juste après). Sert au dernier
+// filet du moteur (installation forcée 10 min après l'annonce, même si une saisie est restée ouverte) : le compte à
+// rebours attend la fin des saisies, jamais au-delà.
+function _updValideSaisies(){try{document.querySelectorAll('[data-upd-ok],.mny-pop-ok').forEach(function(b){try{b.click();}catch(e){}});}catch(e){}}
 function _updSaveAndInstall(){
   if(_updInstalling)return;_updInstalling=true;
+  _updValideSaisies(); // [DIV-1] A3
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
   var go=function(){try{window.electronAPI.installUpdate();}catch(e){}};
   try{Promise.resolve(writeAutoSave()).then(go,go);}catch(e){go();}
@@ -15551,6 +15619,7 @@ if(window.electronAPI&&window.electronAPI.onUpdateStatus){
     else if(s==='final-save'){
       // Dernière sauvegarde avant le redémarrage forcé (anti-perte) : commettre le champ
       // en cours d'édition (blur déclenche son save) puis pousser le fichier.
+      _updValideSaisies(); // [DIV-1] A3 — bulles encore ouvertes
       try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
       try{writeAutoSave();}catch(e){}
     }
@@ -15566,6 +15635,12 @@ function _updModalOpen(){
     if(ov&&ov.style.display==='block')return true;
     if(document.querySelector('.tpl-modal-ov.on'))return true;
     if(document.getElementById('c2-pick-ov'))return true; // [COND-6] J — fenêtre de choix de la promesse retenue (créée à l'ouverture, retirée à la fermeture)
+    // [DIV-1] A3 — micro-éditeurs et bulles (créés à l'ouverture, retirés à la fermeture) : menu d'une condition et
+    // bulle du montant (.cond-menu), bulle Notes, éditeur d'une case de tableau (.iinp), case d'une demande en
+    // édition, tâche en édition, choix de l'acte conclu.
+    if(document.querySelector('.cond-menu,#ie-notes-ov,td .iinp,td.editing,.todo-row input[type=text],#acte-pick-ov'))return true;
+    // … et le formulaire « ajouter une demande » d'une inscription, dès qu'on y a tapé quelque chose
+    var _df=document.querySelectorAll('input[id^="dem-f-"],textarea[id^="dem-f-"]');for(var _i=0;_i<_df.length;_i++){if(_df[_i].type!=='date'&&String(_df[_i].value||'').trim())return true;}
   }catch(e){}
   return false;
 }
