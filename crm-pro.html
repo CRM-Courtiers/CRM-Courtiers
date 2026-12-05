@@ -3362,8 +3362,9 @@ async function _syncPull(){
       var rescue=[];
       _syncApplyingRemote=true;
       try{
+        var _av=_annulAvant(allOps,_syncMeta,SYNC_COLLS); // [UNDO-2] état d'avant, pour ne porter que ce que ce tirage change
         var touched=_syncApplyOps(db,_syncMeta,allOps,rescue,_syncClock);
-        _collabAnnulSuit(allOps,_syncMeta,SYNC_COLLS); // [UNDO-1] Ctrl+Z ne défait pas ce que mon autre poste a écrit
+        _collabAnnulSuit(allOps,_syncMeta,SYNC_COLLS,_av); // [UNDO-1] Ctrl+Z ne défait pas ce que mon autre poste a écrit
         if(rescue.length)_syncQueueOps(_syncRescueOps(db,_syncMeta,_syncDeviceId(),_syncClock,rescue));
         _syncShadow=_syncSnapshotDb();
         if(touched){sdb();rall();}
@@ -3974,26 +3975,51 @@ function _collabOmbreMienne(shadow){
 // aux instantanés ; une mise à jour partielle d'une fiche absente d'un instantané (créée par mon geste) ne l'y ajoute
 // pas — Ctrl+Z défait ma création. Fiche supprimée ailleurs (suppression appliquée) : retirée des instantanés.
 // Restauration : l'instantané qu'elle pousse suit de même (Ctrl+Z remet mes données d'avant, plus ce qui est arrivé).
-function _collabAnnulSuit(ops,meta,colls){
+// [UNDO-2] Seul ce que CE tirage a réellement changé ici est porté. Une relecture complète d'un journal (journal
+// compacté par l'autre poste, copie « en conflit » lue depuis le début, fichier raccourci, canal reconnecté) redit
+// MES propres champs (même version) et les tombes de MES suppressions : les porter neutralisait mes Ctrl+Z (« ↩ Annulé »
+// sans rien rétablir). _annulAvant note, AVANT _syncApplyOps, la version de chaque champ visé et la présence de chaque
+// fiche visée ; _collabAnnulSuit (avant = ce relevé) ne porte alors qu'un champ dont la version a CHANGÉ dans ce
+// tirage, n'ajoute qu'une fiche absente avant et créée par ce tirage, ne retire qu'une fiche présente avant et retirée
+// par ce tirage. Les deux appels (_syncPull, _collabPull) passent ce relevé.
+function _annulAvant(ops,meta,colls){
+  var av={};
+  if(typeof UNDO==='undefined'||!UNDO.length||!ops||!ops.length)return av;
+  colls=colls||COLLAB_COLLS;
+  var ids={};
+  ops.forEach(function(o){
+    if(!o||colls.indexOf(o.c)<0||!o.id)return;
+    var cle=o.c+'\u0001'+o.id;if(av[cle])return;
+    if(!ids[o.c]){ids[o.c]={};(db[o.c]||[]).forEach(function(x){if(x&&x.id!=null)ids[o.c][x.id]=1;});}
+    var f=(meta&&meta.fts&&meta.fts[o.c]&&meta.fts[o.c][o.id])||{},v={};
+    for(var k in f){if(f.hasOwnProperty(k)&&f[k])v[k]=f[k].t+'\u0001'+f[k].d;}
+    av[cle]={la:!!ids[o.c][o.id],v:v};
+  });
+  return av;
+}
+function _collabAnnulSuit(ops,meta,colls,avant){
   if(typeof UNDO==='undefined'||!UNDO.length||!ops||!ops.length)return 0;
   colls=colls||COLLAB_COLLS;
   var n=0;
   ops.forEach(function(o){
     if(!o||colls.indexOf(o.c)<0||!o.id)return;
+    var av=avant?avant[o.c+'\u0001'+o.id]:null; // [UNDO-2] état d'avant ce tirage
+    if(avant&&!av)return;
     var r=null;(db[o.c]||[]).some(function(x){if(x&&x.id===o.id){r=x;return true;}return false;});
     if(o.op==='up'){
       if(!r||!o.d)return;
       var fts=(meta&&meta.fts&&meta.fts[o.c]&&meta.fts[o.c][o.id])||{},ks=[];
-      for(var k in o.d){if(!o.d.hasOwnProperty(k)||k==='id')continue;var f=fts[k];if(f&&f.t===o.ts&&f.d===o.dev)ks.push(k);}
+      for(var k in o.d){if(!o.d.hasOwnProperty(k)||k==='id')continue;var f=fts[k];if(f&&f.t===o.ts&&f.d===o.dev&&!(av&&av.v[k]===f.t+'\u0001'+f.d))ks.push(k);}
       if(!ks.length)return;
       UNDO.forEach(function(s){
         var arr=s[o.c];if(!Array.isArray(arr))return;
         var j=-1;for(var i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===o.id){j=i;break;}}
-        if(j<0){if(o.d.hasOwnProperty('id')){arr.push(JSON.parse(JSON.stringify(r)));n++;}return;}
+        if(j<0){if(o.d.hasOwnProperty('id')&&!(av&&av.la)){arr.push(JSON.parse(JSON.stringify(r)));n++;}return;}
         ks.forEach(function(kk){if(kk in r)arr[j][kk]=JSON.parse(JSON.stringify(r[kk]));else delete arr[j][kk];});n++;
       });
     } else if(o.op==='del'){
       if(r)return; // suppression refusée par le moteur : la fiche est toujours là
+      if(av&&!av.la)return; // [UNDO-2] déjà absente avant ce tirage (ma propre suppression relue) : ce tirage n'a rien retiré
       UNDO.forEach(function(s){
         var arr=s[o.c];if(!Array.isArray(arr))return;
         for(var i=arr.length-1;i>=0;i--){if(arr[i]&&arr[i].id===o.id){arr.splice(i,1);n++;}}
@@ -4082,8 +4108,9 @@ async function _collabPull(){
       if(allOps.length){
         var filtered=_collabFilterIncoming(allOps,db,_syncDeviceId());
         if(filtered.length){
+          var _av=_annulAvant(filtered,st.meta); // [UNDO-2] état d'avant (colls par défaut : COLLAB_COLLS, comme l'appel qui suit)
           var touched=_syncApplyOps(db,st.meta,filtered,null,_syncClock);
-          _collabAnnulSuit(filtered,st.meta); // [COND-11] [UNDO-1] Ctrl+Z ne défait pas ce qu'un collègue a publié (colls par défaut : COLLAB_COLLS)
+          _collabAnnulSuit(filtered,st.meta,undefined,_av); // [COND-11] [UNDO-1] Ctrl+Z ne défait pas ce qu'un collègue a publié (colls par défaut : COLLAB_COLLS)
           st.shadow=_collabView(ch.id); // anti-écho : à jour AVANT le sdb() qui suit
           // [COND-8] Un poste resté en 0.3.55 efface les noms en clair de MES promesses en enregistrant sa copie (son
           // formulaire ne les connaît pas) : on les retire de l'ombre, le sdb() qui suit les renvoie, plus récents.

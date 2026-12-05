@@ -715,7 +715,7 @@ const _essaiTardif = (() => {
   if (r1.r3 !== JSON.stringify({ pct: 20, own: 'devA', notes: 'note de C' })) { fail(L + 'le relais d\'un troisième courtier change la part ou l\'existence : ' + r1.r3 + ' — [COND-11]'); return; }
   // ── Essai 2 : Ctrl+Z et restauration chez le collègue (c2.js de la revue, par le vrai undo() et la vraie restauration) ──
   const pull = fnB('_collabPull') || '';
-  const iAp = pull.indexOf('_syncApplyOps(db,st.meta,filtered'), iSu = pull.indexOf('_collabAnnulSuit(filtered,st.meta)');
+  const iAp = pull.indexOf('_syncApplyOps(db,st.meta,filtered'), iSu = pull.indexOf('_collabAnnulSuit(filtered,st.meta'); // [UNDO-2] l'appel peut porter le relevé d'avant
   if (iAp < 0 || iSu < 0 || iSu < iAp || iSu > pull.indexOf('st.shadow=_collabView(ch.id)', iAp)) { fail(L + '_collabPull ne porte plus ce que le propriétaire publie dans les instantanés d\'annulation (Ctrl+Z renverrait ses anciennes valeurs) — [COND-11]'); return; }
   const rest = fnB('_applyRestorePayload') || '';
   const iRr = rest.indexOf('_collabRecusRestaures(UNDO[UNDO.length-1])'), iPu = rest.indexOf('pushUndo('), iSd = rest.indexOf('sdb();');
@@ -940,12 +940,19 @@ const _essaiTardif = (() => {
   const NOMS = ['_syncTick', '_syncMetaFts', '_syncDiffOps', '_syncApplyOps', '_collabSanitize', '_collabFilterIncoming', '_collabRelaisFiltre',
     '_collabSansReperes', '_collabRecu', '_collabChLocal', '_collabView', '_collabBase', '_collabGraineRecus', '_collabRecusSet', '_collabSigne',
     '_collabOmbreMienne', '_collabAnnulSuit', 'pushUndo', 'undo'];
+  if (html.indexOf('function _annulAvant(') >= 0) NOMS.push('_annulAvant'); // [UNDO-2]
+  NOMS.push('_syncCompactOps'); // [UNDO-2] U5 : compaction de l'autre poste
   const VARS = ['var SYNC_COLLS=', 'var COLLAB_COLLS=', 'var COLLAB_STRIP=', 'var COLLAB_PROPRIO_SEUL=', 'var COLLAB_REPERES=', 'var TABS ='];
   const C5 = ['a', 'pa', 'v', 'ac', 'vc'];
   const morceaux = NOMS.map(fnB), vars = VARS.map(ligne), pull = fnB('_syncPull');
   const manque = NOMS.filter((n, k) => !morceaux[k]);
   if (manque.length || vars.some((m) => !m) || !pull) { fail(L + 'fonctions introuvables : ' + (manque.join(', ') || 'constantes ou _syncPull') + ' — [UNDO-1]'); return; }
-  const pullSuit = /_collabAnnulSuit\(allOps,_syncMeta,SYNC_COLLS\)/.test(pull);
+  const pullSuit = /_collabAnnulSuit\(allOps,_syncMeta,SYNC_COLLS(,_av)?\)/.test(pull);
+  // [UNDO-2] _syncPull et _collabPull relèvent l'état d'avant (_annulAvant) AVANT d'appliquer et le passent : les
+  // tirages simulés font de même quand le code le fait
+  const pullAvant = /_av=_annulAvant\(allOps,_syncMeta,SYNC_COLLS\);[\s\S]{0,300}_syncApplyOps\(db,_syncMeta,allOps[\s\S]{0,300}_collabAnnulSuit\(allOps,_syncMeta,SYNC_COLLS,_av\)/.test(pull);
+  const cpull = fnB('_collabPull') || '';
+  const canalAvant = /_av=_annulAvant\(filtered,st\.meta\);[\s\S]{0,300}_syncApplyOps\(db,st\.meta,filtered[\s\S]{0,300}_collabAnnulSuit\(filtered,st\.meta,undefined,_av\)/.test(cpull);
   const code = morceaux.concat(vars).join('\n') + '\nvar UNDO=[],UNDO_MAX=10;';
   const clock = { v: 1000 };
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -965,12 +972,14 @@ const _essaiTardif = (() => {
   };
   const tirer = (P, ops, auteur) => {
     let o = P._collabRelaisFiltre(clone(ops), ops.map(() => auteur), []); o = P._collabSansReperes(o); o = P._collabFilterIncoming(o, P.db(), P.dev);
-    if (o.length) { P._syncApplyOps(P.db(), P.meta, o, null, clock); P._collabAnnulSuit(o, P.meta, P.SYNC_COLLS.filter((c) => C5.indexOf(c) >= 0)); P.shadow = P._collabView(P.ch); }
+    if (o.length) { const cs = P.SYNC_COLLS.filter((c) => C5.indexOf(c) >= 0); const av = canalAvant ? P._annulAvant(o, P.meta, cs) : undefined;
+      P._syncApplyOps(P.db(), P.meta, o, null, clock); P._collabAnnulSuit(o, P.meta, cs, av); P.shadow = P._collabView(P.ch); }
   };
   // travail à deux : diff de ce qui a changé depuis le dernier envoi ; chez l'autre, application puis ce que fait _syncPull
   const envoi = (de) => { const cur = {}; de.SYNC_COLLS.forEach((c) => { cur[c] = clone(de.db()[c] || []); }); const ops = de._syncDiffOps(de.envoye || {}, cur, de.dev, de.pmeta, clock, de.SYNC_COLLS); de.envoye = cur; return ops; };
   const recoit = (vers, ops) => {
-    vers._syncApplyOps(vers.db(), vers.pmeta, clone(ops), [], clock); if (pullSuit) vers._collabAnnulSuit(ops, vers.pmeta, vers.SYNC_COLLS);
+    const av = pullAvant ? vers._annulAvant(ops, vers.pmeta, vers.SYNC_COLLS) : undefined;
+    vers._syncApplyOps(vers.db(), vers.pmeta, clone(ops), [], clock); if (pullSuit) vers._collabAnnulSuit(ops, vers.pmeta, vers.SYNC_COLLS, av);
     const cur = {}; vers.SYNC_COLLS.forEach((c) => { cur[c] = clone(vers.db()[c] || []); }); vers.envoye = cur; // _syncShadow=_syncSnapshotDb()
   };
   const aDeux = (de, vers) => recoit(vers, envoi(de));
@@ -1025,6 +1034,57 @@ const _essaiTardif = (() => {
   const a3 = '300000,adresse 2,300000,adresse 2 | 330000,330000';
   if (r3 !== a3) fail(L + 'même fiche : ' + r3 + ' (attendu ' + a3 + ' : mon montant annulé, l\'adresse de A2 gardée | le montant de A2, écrit après le mien, gardé) — [UNDO-1]');
   else ok(L + 'même fiche — mon geste s\'annule quand l\'autre poste a changé un autre champ ; s\'il a changé le même champ après moi, sa valeur reste');
+
+  // ── [UNDO-2] U5 — Relecture complète d'un journal : elle redit MES champs (même version) et les tombes de MES
+  // suppressions ; seul ce que le tirage change vraiment doit suivre dans les instantanés d'annulation.
+  const compacte = (P) => (P._syncCompactOps ? P._syncCompactOps(P.db(), P.pmeta, P.dev) : []);
+  const etatU = (P) => ['C1:' + ((R(P, 'cp', 'C1') || {}).telephone || '(absente)'), R(P, 'cp', 'C2') ? 'C2' : 'C2 ABSENTE', 'notes:' + ((R(P, 'cp', 'C1') || {}).notes || '')].join(' ');
+  const gestesU = (A, A2) => {
+    const b = () => ({ cp: [{ id: 'C1', prenom: 'Un', telephone: '111', notes: 'n' }, { id: 'C2', prenom: 'Deux', telephone: '222' }] });
+    Object.assign(A.db(), b()); Object.assign(A2.db(), b()); aDeux(A, A2); aDeux(A2, A);
+    A.pushUndo('Suppression'); A.db().cp = A.db().cp.filter((r) => r.id !== 'C2'); aDeux(A, A2);   // suppression par erreur
+    A.pushUndo('Édition cellule'); R(A, 'cp', 'C1').telephone = '999'; aDeux(A, A2);                 // valeur écrasée par erreur
+    R(A2, 'cp', 'C1').notes = 'n2 (A2)'; aDeux(A2, A);                                                // vrai changement de l'autre poste
+  };
+  const attenduU = 'A C1:111 C2 notes:n2 (A2) ; A2 C1:111 C2 notes:n2 (A2)';
+  // Essai 4 : l'autre poste compacte son journal (au démarrage) ; je le relis en entier ; deux Ctrl+Z
+  let r4 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']); gestesU(A, A2);
+    recoit(A, compacte(A2));
+    A.undo(); aDeux(A, A2); A.undo(); aDeux(A, A2);
+    r4 = 'A ' + etatU(A) + ' ; A2 ' + etatU(A2);
+  } catch (e) { r4 = 'erreur ' + e.message; }
+  if (r4 !== attenduU) fail(L + 'après la compaction du journal de l\'autre poste, Ctrl+Z ne rétablit pas mes gestes : ' + r4 + ' (attendu ' + attenduU + ') — [UNDO-2]');
+  else ok(L + 'compaction du journal de l\'autre poste relue en entier — Ctrl+Z rétablit la fiche supprimée et la valeur écrasée, sur les deux postes ; le changement de l\'autre poste reste');
+  // Essai 5 : un nouveau fichier lu depuis le début (copie « en conflit » du nuage) après le journal lui-même, puis le
+  // même contenu relu encore (fichier raccourci) ; deux Ctrl+Z
+  let r5 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']); gestesU(A, A2);
+    const c = compacte(A2); recoit(A, clone(c)); recoit(A, clone(c)); recoit(A, clone(c));
+    A.undo(); aDeux(A, A2); A.undo(); aDeux(A, A2);
+    r5 = 'A ' + etatU(A) + ' ; A2 ' + etatU(A2);
+  } catch (e) { r5 = 'erreur ' + e.message; }
+  if (r5 !== attenduU) fail(L + 'après la relecture d\'un nouveau fichier depuis le début, Ctrl+Z ne rétablit pas mes gestes : ' + r5 + ' (attendu ' + attenduU + ') — [UNDO-2]');
+  else ok(L + 'nouveau fichier lu depuis le début, puis relu encore — Ctrl+Z rétablit mes gestes sur les deux postes');
+  // Essai 6 : par un canal. Mon autre poste A2 lit aussi le canal : quand il reçoit ma suppression d'un dossier partagé
+  // par le travail à deux, il la publie au canal sous son nom ; je relis tout le canal (canal reconnecté) ; Ctrl+Z
+  let r6 = '';
+  try {
+    const A = poste('devA', ['chA']), A2 = poste('devA2', ['chA']);
+    const b = () => ({ v: [{ id: 'V9', prenom: 'Vendeur', prix: '500000', _collab: { ch: 'chA', pct: 20 }, _ownerDev: 'devA' }] });
+    Object.assign(A.db(), b()); Object.assign(A2.db(), b()); aDeux(A, A2); aDeux(A2, A);
+    const ca = []; ca.push(...emettre(A)); emettre(A2);
+    A.pushUndo('Suppression'); A.db().v = []; ca.push(...emettre(A)); aDeux(A, A2);
+    A.pushUndo('Édition cellule'); A.db().cp.push({ id: 'X1', nom: 'autre geste' }); aDeux(A, A2);
+    const c2 = emettre(A2); tirer(A, clone(c2), 'devA2'); tirer(A, clone(c2), 'devA2');
+    A.undo(); aDeux(A, A2); A.undo(); aDeux(A, A2);
+    r6 = ['A ' + (R(A, 'v', 'V9') ? 'V9' : 'V9 ABSENTE'), 'A2 ' + (R(A2, 'v', 'V9') ? 'V9' : 'V9 ABSENTE'), R(A, 'cp', 'X1') ? 'X1 encore là' : 'X1 annulé'].join(' ; ');
+  } catch (e) { r6 = 'erreur ' + e.message; }
+  const a6 = 'A V9 ; A2 V9 ; X1 annulé';
+  if (r6 !== a6) fail(L + 'canal relu en entier : après Ctrl+Z — ' + r6 + ' (attendu ' + a6 + ') — [UNDO-2]');
+  else ok(L + 'canal relu en entier (ma suppression republiée par mon autre poste) — Ctrl+Z rétablit le dossier sur les deux postes');
 })();
 
 // ── 3s. Ce que je refuse d'un collègue lui est renvoyé ([COND-13]) ──
