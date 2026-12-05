@@ -1508,7 +1508,8 @@ const _essaiDiv1 = (() => {
       if (!user.masquee) ko('A2 colonne masquée par l\'utilisateur réaffichée : ' + JSON.stringify(user));
     } catch (e) { ko('A2 essai impossible : ' + e.message); }
     if (!/function rall\(\)\{_fosseAuto\(\);/.test(html)) ko('A2 rall() n\'appelle pas _fosseAuto (restauration, fusion du fichier, autre poste)');
-    if (!/function toggleCol\(tab,ci\)\{_fosseAutoOte\(tab\);/.test(html) || html.indexOf('onclick="_fosseAutoOte(') < 0) ko('A2 un geste de l\'utilisateur sur les colonnes ne retire pas l\'onglet de la note');
+    // [DIV-2] J1 : toggleCol ne retire la note que pour la case d'« Install. sept. » (essai exécuté en 3y) ; « Tout afficher » la retire toujours
+    if (html.indexOf('function toggleCol(tab,ci){if(((COLS[tab]||[])[ci]||{}).f==="fosseSept")_fosseAutoOte(tab);') < 0 || html.indexOf('onclick="_fosseAutoOte(') < 0) ko('A2 un geste de l\'utilisateur sur la colonne Install. sept. ne retire pas l\'onglet de la note');
     if (!/if\(auto\.length\)ecr\("crmpro-cols-fosse-auto"/.test(html)) ko('A2 l\'étape fosse-masq ne note pas les onglets qu\'elle masque');
   }
   // A3
@@ -1685,6 +1686,55 @@ const _essaiDiv2 = (async () => {
     if (pl.indexOf("saveJSON: (jsonString, opts) => ipcRenderer.invoke('save-json', jsonString, opts)") < 0) ko('V4 preload ne passe pas opts (saveJSON(jsonString) doit rester valide)');
   } catch (er) { ko('présence : ' + er.message); }
   if (!k) ok('Sauvegarde [DIV-2] : geste voulu accepté avec copie, cas d\'origine refusé, ancien appel inchangé, signal consommé par une seule écriture, bandeau unique par épisode avec bouton du dossier');
+})();
+
+// ── 3y. Affichage : Install. sept. garde son retour automatique ; heure limite ; montant non validé d'office ([DIV-2] J5) ──
+// J1 exécuté (toggleCol + _fosseAutoOte extraits) ; J3 exécuté (_updValideSaisies extraite, DOM simulé) ; J2 et J4 :
+// contrôles de présence (texte du bandeau, heure envoyée par main.js avec repli côté page, délai inchangé ; toast).
+(() => {
+  let k = 0; const ko = (m) => { fail('Affichage [DIV-2] : ' + m); k++; };
+  const H = html.replace(/\r\n/g, '\n');
+  const ac = (debut) => { const i0 = H.indexOf(debut); if (i0 < 0) return null; let i = H.indexOf('{', i0), d = 0, j = i;
+    for (; j < H.length; j++) { const ch = H[j]; if (ch === '{') d++; else if (ch === '}') { d--; if (d === 0) break; } } return H.substring(i0, j + 1); };
+  const li = (debut) => { const i0 = H.indexOf(debut); return i0 < 0 ? '' : H.substring(i0, H.indexOf('\n', i0)); };
+  // J1
+  try {
+    const code = li('function toggleCol(tab,ci){') + '\n' + ac('function _fosseAutoOte(');
+    const essai = (champ) => { const st = { 'crmpro-cols-fosse-auto': '["pa","pa-en-vente"]' };
+      const r = new Function('localStorage', 'COLS', 'COL_VIS', 'applyColVisCSS', 'buildHeaders', 'updateStickyOffsets',
+        'var _fosseAutoTabs=["pa","pa-en-vente"];' + code + '\nvar ci=COLS.pa.findIndex(function(c){return c.f===' + JSON.stringify(champ) + ';});toggleCol("pa",ci);toggleCol("pa",ci);return _fosseAutoTabs.slice();')(
+        { getItem: (x) => st[x] || null, setItem: (x, v) => { st[x] = String(v); }, removeItem: (x) => { delete st[x]; } },
+        { pa: [{ f: 'prenom' }, { f: 'telephone' }, { f: 'fosseSept' }, { f: 'testEau' }] }, { pa: [2] }, () => {}, () => {}, () => {});
+      return { tabs: r, note: st['crmpro-cols-fosse-auto'] || null }; };
+    const autre = essai('telephone'), eau = essai('testEau'), fosse = essai('fosseSept');
+    if (autre.tabs.indexOf('pa') < 0 || eau.tabs.indexOf('pa') < 0) ko('J1 une autre case du menu Colonnes efface la note « masquée d\'office » : ' + JSON.stringify([autre, eau]));
+    if (fosse.tabs.indexOf('pa') >= 0 || fosse.note !== '["pa-en-vente"]') ko('J1 la case d\'Install. sept. n\'efface plus la note : ' + JSON.stringify(fosse));
+    if (H.indexOf('onclick="_fosseAutoOte(') < 0) ko('J1 « Tout afficher » n\'efface plus la note');
+  } catch (e) { ko('J1 essai impossible : ' + e.message); }
+  // J3
+  try {
+    const vs = ac('function _updValideSaisies(');
+    const clics = [];
+    const bt = (nom, attrs, cls) => ({ nom, attrs, cls, click: () => clics.push(nom) });
+    const tous = [bt('notes', { 'data-upd-ok': '1' }, ''), bt('condition', { 'data-upd-ok': '1' }, ''), bt('tache', { 'data-upd-ok': '1' }, ''), bt('montant', {}, 'mny-pop-ok')];
+    const document = { querySelectorAll: (sel) => tous.filter((b) => sel.split(',').some((s) => { s = s.trim(); const m = /^\[([a-z-]+)\]$/.exec(s);
+      return m ? b.attrs[m[1]] !== undefined : (s[0] === '.' && b.cls.split(' ').indexOf(s.slice(1)) >= 0); })) };
+    new Function('document', vs + '\n_updValideSaisies();')(document);
+    if (clics.indexOf('montant') >= 0) ko('J3 la bulle du montant est validée d\'office à l\'installation');
+    if (['notes', 'condition', 'tache'].some((n) => clics.indexOf(n) < 0)) ko('J3 Notes, date d\'une condition ou tâche ne sont plus validées : ' + clics.join(','));
+    if (H.indexOf("pop.className='cond-menu open mny-pop'") < 0 || !/function _updModalOpen\(\)[\s\S]{0,1500}querySelector\('\.cond-menu,/.test(H)) ko('J3 la bulle du montant ne retient plus le compte à rebours');
+  } catch (e) { ko('J3 essai impossible : ' + e.message); }
+  // J2 (présence)
+  try {
+    const mj = fs.readFileSync(path.join(ROOT, 'electron-app', 'main.js'), 'utf8');
+    if (mj.indexOf("sendUpdateStatus('force-install', { version: info.version, seconds: delaySec, limite: Date.now() + 10 * 60 * 1000 });") < 0) ko('J2 main.js n\'envoie pas l\'heure limite avec force-install');
+    if (!/\}, 10 \* 60 \* 1000\);\r?\n\}\);/.test(mj)) ko('J2 le délai de 10 minutes de main.js a changé');
+    if (H.indexOf("_updLimite=(d&&typeof d.limite==='number'&&d.limite>0)?d.limite:(Date.now()+10*60*1000);") < 0) ko('J2 pas de repli côté page quand l\'heure manque');
+    if (H.indexOf("dès que tu auras terminé ta saisie, au plus tard à '+esc(_lim)+'. Enregistre avant.") < 0 || H.indexOf('terminé ton formulaire (Enregistrer ou Annuler)') >= 0) ko('J2 le bandeau d\'attente ne dit pas l\'heure limite ni « saisie »');
+  } catch (e) { ko('J2 ' + e.message); }
+  // J4 (présence)
+  if (H.indexOf('toast("Install. sept. réaffichée"+(_nomO?" dans "+_nomO:"")+" : des fiches y ont une date");') < 0) ko('J4 le toast du retour de colonne ne dit pas pourquoi');
+  if (!k) ok('Affichage [DIV-2] : J1 seule la case d\'Install. sept. efface la note (essai) ; J3 montant non validé d\'office, les autres bulles oui (essai) ; J2 heure limite dans le bandeau ; J4 toast qui dit pourquoi');
 })();
 
 // ── 4. package.json ─────────────────────────────────────────────────

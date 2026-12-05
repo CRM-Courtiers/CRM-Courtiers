@@ -1020,7 +1020,8 @@ autoUpdater.on('update-downloaded', (info) => {
   // Filet de sécurité : si le renderer n'a pas redémarré après 10 min (page morte, etc.),
   // on force ici : sauvegarde finale + quit.
   const delaySec = 15;
-  sendUpdateStatus('force-install', { version: info.version, seconds: delaySec });
+  // [DIV-2] J2 — l'heure limite (ms) part avec l'annonce : le bandeau d'attente la montre. Le délai ne change pas.
+  sendUpdateStatus('force-install', { version: info.version, seconds: delaySec, limite: Date.now() + 10 * 60 * 1000 });
   setTimeout(() => {
     sendUpdateStatus('final-save');
     setTimeout(() => {

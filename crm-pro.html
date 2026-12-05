@@ -13155,7 +13155,7 @@ function calToday(){var n=new Date();_calCurrent={year:n.getFullYear(),month:n.g
 function toggleFltRow(tab){_showFlt[tab]=!_showFlt[tab];var row=document.getElementById("frow-"+tab);if(row)row.style.display=_showFlt[tab]?"table-row":"none";var btn=document.getElementById("btnflt-"+tab);if(btn)btn.classList.toggle("on",_showFlt[tab]);if(!_showFlt[tab]){FLT[tab]={};rall();}}
 function clearSearch(tab){SEARCH[tab]='';var inp=document.getElementById("srch-"+tab);if(inp)inp.value='';rall();}
 function toggleColPicker(tab){var panel=document.getElementById("cpanel-"+tab);if(!panel)return;var isOpen=panel.classList.contains("on");document.querySelectorAll(".cvis-panel.on").forEach(function(p){p.classList.remove("on");});if(!isOpen)panel.classList.add("on");}
-function toggleCol(tab,ci){_fosseAutoOte(tab);var idx=COL_VIS[tab].indexOf(ci);if(idx>=0)COL_VIS[tab].splice(idx,1);else COL_VIS[tab].push(ci);try{localStorage.setItem("crmprovis"+tab,JSON.stringify(COL_VIS[tab]));}catch(e){}applyColVisCSS();buildHeaders(tab);updateStickyOffsets(tab);}
+function toggleCol(tab,ci){if(((COLS[tab]||[])[ci]||{}).f==="fosseSept")_fosseAutoOte(tab); /* [DIV-2] J1 — seule sa propre case */var idx=COL_VIS[tab].indexOf(ci);if(idx>=0)COL_VIS[tab].splice(idx,1);else COL_VIS[tab].push(ci);try{localStorage.setItem("crmprovis"+tab,JSON.stringify(COL_VIS[tab]));}catch(e){}applyColVisCSS();buildHeaders(tab);updateStickyOffsets(tab);}
 function applyColVisCSS(){var sty=document.getElementById("covis-sty");if(!sty){sty=document.createElement("style");sty.id="covis-sty";document.head.appendChild(sty);}var rules="";TABS_UI.forEach(function(tab){COL_VIS[tab].forEach(function(ci){rules+="#tbl-"+tab+" .c-"+ci+"{display:none}\n";});});sty.textContent=rules;_majBtnCvis();}
 // [TERM-2c] « ≡ Colonnes · N masquée(s) » : le bouton dit qu'il cache quelque chose.
 function _majBtnCvis(){TABS_UI.forEach(function(tab){try{var b=document.querySelector("#sortbar-"+tab+" .btn-cvis");if(!b)return;var n=0;(COL_VIS[tab]||[]).forEach(function(ci){if(COLS[tab]&&COLS[tab][ci])n++;});b.textContent="≡ Colonnes"+(n?" · "+n+" masquée"+(n>1?"s":""):"");}catch(e){}});}
@@ -13236,8 +13236,9 @@ function filterData(data,tab){
 // quand des fiches qui en ont arrivent ensuite : restauration, fusion du fichier au démarrage, données d'un autre
 // poste. Toutes passent par rall() : _fosseAuto y regarde, onglet par onglet, s'il y a maintenant une fiche avec
 // fosseSept. Masquée par l'étape ou par l'utilisateur ? L'étape note les onglets qu'ELLE a masqués
-// (crmpro-cols-fosse-auto, écrit avec l'étape) ; tout geste de l'utilisateur sur les colonnes de l'onglet (case du
-// menu Colonnes, « Tout afficher ») retire l'onglet de la note : ce qu'il masque ensuite reste masqué. Poste où
+// (crmpro-cols-fosse-auto, écrit avec l'étape) ; un geste de l'utilisateur sur CETTE colonne (sa case du menu
+// Colonnes — [DIV-2] J1 : les autres cases ne disent rien d'elle) ou « Tout afficher » retire l'onglet de la note :
+// ce qu'il masque ensuite reste masqué. Poste où
 // l'étape a tourné AVANT cette version (pas de note) : impossible de distinguer, la colonne reste masquée (elle
 // revient toujours quand l'utilisateur saisit une échéance : _fosseReaffiche).
 var _fosseAutoTabs=[];
@@ -13265,7 +13266,7 @@ function _fosseAuto(){
     if(!vus.length)return;
     applyColVisCSS();vus.forEach(function(t){try{buildHeaders(t);}catch(e){}});
     var _lbO=document.querySelector('.tbtn[data-tab="'+vus[0]+'"] .sb-label'),_nomO=_lbO?(_lbO.textContent||"").trim():"";
-    setTimeout(function(){if(_toastCourant)return;toast("Install. sept. réaffichée"+(_nomO?" dans "+_nomO:""));},700);
+    setTimeout(function(){if(_toastCourant)return;toast("Install. sept. réaffichée"+(_nomO?" dans "+_nomO:"")+" : des fiches y ont une date");},700); // [DIV-2] J4
   }catch(e){}
 }
 function _fosseReaffiche(uiTab,rec){
@@ -15623,7 +15624,9 @@ var _updInstalling=false;
 // du montant, tâche) ; les éditeurs de case s'enregistrent en perdant le focus (blur, juste après). Sert au dernier
 // filet du moteur (installation forcée 10 min après l'annonce, même si une saisie est restée ouverte) : le compte à
 // rebours attend la fin des saisies, jamais au-delà.
-function _updValideSaisies(){try{document.querySelectorAll('[data-upd-ok],.mny-pop-ok').forEach(function(b){try{b.click();}catch(e){}});}catch(e){}}
+// [DIV-2] J3 — la bulle du montant n'est PAS validée d'office (un nombre à moitié tapé est plausible et faux, et
+// Ctrl+Z ne survit pas au redémarrage) ; elle compte toujours pour l'attente (.cond-menu dans _updModalOpen).
+function _updValideSaisies(){try{document.querySelectorAll('[data-upd-ok]').forEach(function(b){try{b.click();}catch(e){}});}catch(e){}}
 function _updSaveAndInstall(){
   if(_updInstalling)return;_updInstalling=true;
   _updValideSaisies(); // [DIV-1] A3
@@ -15659,7 +15662,7 @@ if(window.electronAPI&&window.electronAPI.onUpdateStatus){
       var btn=document.getElementById('btnInstallUpdate');if(btn){btn.innerHTML='&#9989; Installer la mise à jour';btn.style.display='inline-flex';}
       toast('✅ Mise à jour v'+d.version+' disponible — voir Paramètres');
     }
-    else if(s==='force-install'){_showForceUpdateOverlay(d.version,d.seconds||15);}
+    else if(s==='force-install'){_updLimite=(d&&typeof d.limite==='number'&&d.limite>0)?d.limite:(Date.now()+10*60*1000);_showForceUpdateOverlay(d.version,d.seconds||15);} // [DIV-2] J2 — repli si main.js ne donne pas l'heure
     else if(s==='final-save'){
       // Dernière sauvegarde avant le redémarrage forcé (anti-perte) : commettre le champ
       // en cours d'édition (blur déclenche son save) puis pousser le fichier.
@@ -15688,6 +15691,7 @@ function _updModalOpen(){
   }catch(e){}
   return false;
 }
+var _updLimite=null; // [DIV-2] J2 — heure limite de l'installation forcée (ms), reçue avec « force-install »
 function _showForceUpdateOverlay(version,seconds){
   if(document.getElementById('upd-force-ov')||document.getElementById('upd-wait-banner'))return;
   // Anti-perte v2 : si un FORMULAIRE est ouvert, ne pas bloquer l'écran — bandeau discret,
@@ -15696,7 +15700,9 @@ function _showForceUpdateOverlay(version,seconds){
     var ban=document.createElement('div');
     ban.id='upd-wait-banner';
     ban.style.cssText='position:fixed;top:0;left:0;right:0;z-index:199000;background:linear-gradient(90deg,#0F172A,#1E293B);color:#fff;padding:10px 18px;font-size:13px;font-weight:600;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.35)';
-    ban.innerHTML='&#128257; Mise à jour v'+esc(version)+' prête — elle s\'installera automatiquement dès que tu auras terminé ton formulaire (Enregistrer ou Annuler).';
+    // [DIV-2] J2 — l'heure limite (filet de main.js, 10 min après le téléchargement) et « saisie » plutôt que « formulaire »
+    var _lim=new Date(_updLimite||(Date.now()+10*60*1000)).toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'});
+    ban.innerHTML='&#128257; Mise à jour v'+esc(version)+' prête — elle s\'installera automatiquement dès que tu auras terminé ta saisie, au plus tard à '+esc(_lim)+'. Enregistre avant.';
     document.body.appendChild(ban);
     var poll=setInterval(function(){
       if(!_updModalOpen()){
