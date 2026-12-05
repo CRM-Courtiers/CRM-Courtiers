@@ -197,6 +197,24 @@ ipcMain.handle('backup-now', async () => {
   } catch (e) { return { ok: false, error: e.message }; }
 });
 
+// [DIV-1] S2 — taille d'une sauvegarde SANS les fiches d'exemple (notes commençant par le texte des exemples, posé
+// au semis par crm-pro.html). Contenu illisible : taille brute (la vérification de structure plus bas tranche).
+const EXEMPLE_NOTE = 'EXEMPLE — supprime cette fiche';
+function _octetsSansExemples(txt) {
+  try {
+    const o = JSON.parse(txt);
+    Object.keys(o).forEach(function(k){ if (Array.isArray(o[k])) o[k] = o[k].filter(function(r){
+      return !(r && typeof r.notes === 'string' && r.notes.indexOf(EXEMPLE_NOTE) === 0); }); });
+    return Buffer.byteLength(JSON.stringify(o, null, 2), 'utf8');
+  } catch (e) { return Buffer.byteLength(String(txt), 'utf8'); }
+}
+// [DIV-1] S3 — le refus dit quoi faire, dans les deux cas.
+function _MSG_CHUTE(oldLen, newLen) {
+  return 'Sauvegarde refusée : le fichier de sauvegarde perdrait plus de la moitié de ses données (' + oldLen + ' → ' + newLen + ' octets) ; il est gardé tel quel. '
+    + 'Si tu n\'as rien effacé : ferme et rouvre l\'app, tes fiches reviennent du fichier. '
+    + 'Si c\'est voulu (effacement, restauration) : renomme le fichier CRM-Pro-autosauve.json de ton dossier de sauvegarde (il te reste comme copie) ; la sauvegarde suivante repart de ce que montre l\'app.';
+}
+
 ipcMain.handle('save-json', async (event, jsonString) => {
   try {
     if (!fs.existsSync(AUTOSAVE_DIR)) fs.mkdirSync(AUTOSAVE_DIR, { recursive: true });
@@ -206,14 +224,16 @@ ipcMain.handle('save-json', async (event, jsonString) => {
     // ── Protection 3 : refus si CHUTE BRUTALE de taille (perte massive de données) ──
     // Si le fichier actuel est sain et que le nouveau contenu est < 50% de sa taille,
     // on REFUSE d'écraser (probable corruption/réinitialisation accidentelle).
+    // [DIV-1] S2 — les fiches d'exemple ne comptent pas dans les tailles comparées (_octetsSansExemples) : les
+    // retirer d'un coup ne fait plus « fondre » le fichier ; une base vidée l'est toujours.
     try {
       if (fs.existsSync(AUTOSAVE_PATH)) {
         const oldTxt = fs.readFileSync(AUTOSAVE_PATH, 'utf8');
         if (_isHealthyBackupContent(oldTxt)) {
-          const oldLen = Buffer.byteLength(oldTxt, 'utf8');
-          const newLen = Buffer.byteLength(jsonString, 'utf8');
+          const oldLen = _octetsSansExemples(oldTxt);
+          const newLen = _octetsSansExemples(jsonString);
           if (oldLen > 2000 && newLen < oldLen * 0.5) {
-            return { ok: false, error: 'Sauvegarde refusée : chute anormale de taille (' + oldLen + '→' + newLen + ' octets). Données préservées. Redémarrez l\'app ; si le problème persiste, contactez le support.' };
+            return { ok: false, error: _MSG_CHUTE(oldLen, newLen) };
           }
         }
       }

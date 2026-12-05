@@ -1535,6 +1535,61 @@ const _essaiDiv1 = (() => {
   if (!k) ok('Affichage [DIV-1] : A1 a) ' + r.pannes + ' pannes de stockage simulées, aucune étape à moitié ni faite deux fois ; c) sans panne, mêmes écritures qu\'avant, rejouer ne change rien ; b) filtre sans case ignoré ; A2 colonne masquée d\'office réaffichée, masquée par l\'utilisateur gardée ; A3 micro-éditeurs et bulles comptés, sauvegarde finale par leur bouton (essais exécutés + présence)');
 })();
 
+// ── 3w. Sauvegarde : le retrait des exemples ne bloque plus les sauvegardes ([DIV-1] S4) ──
+// Le gestionnaire « save-json » est EXTRAIT de electron-app/main.js (avec ses aides) et exécuté sur un disque simulé.
+// a) fichier de poste neuf (exemples seuls, > 2 000 octets) → exemples retirés d'un coup : acceptée, et les trois
+//    sauvegardes suivantes aussi ; b) cas d'origine de la garde (v0.3.41) : vraies fiches, puis base vidée ou fiches
+//    d'exemple seules (semis refait) → refusée, fichier intact ; c) le message de refus dit quoi faire.
+const _essaiGarde = (async () => {
+  const MJ = path.join(ROOT, 'electron-app', 'main.js');
+  const src = fs.readFileSync(MJ, 'utf8').replace(/\r\n/g, '\n');
+  const accolM = (debut) => { const k = src.indexOf(debut); if (k < 0) return null; let i = src.indexOf('{', k), d = 0, j = i;
+    for (; j < src.length; j++) { const ch = src[j]; if (ch === '{') d++; else if (ch === '}') { d--; if (d === 0) break; } } return src.substring(k, j + 1); };
+  const ligneM = (debut) => { const k = src.indexOf(debut); return k < 0 ? '' : src.substring(k, src.indexOf('\n', k)); };
+  let k = 0; const ko = (m) => { fail('Sauvegarde [DIV-1] : ' + m); k++; };
+  try {
+    const h = accolM("ipcMain.handle('save-json'");
+    if (!h) throw new Error("gestionnaire save-json introuvable dans main.js");
+    const aides = [ligneM('const CRM_TABS'), accolM('function _isHealthyBackupContent('), ligneM('const EXEMPLE_NOTE'),
+      accolM('function _octetsSansExemples('), accolM('function _MSG_CHUTE(')].filter(Boolean).join('\n');
+    const disque = {};
+    const fsM = { existsSync: (p) => p in disque || p === 'D', mkdirSync: () => {}, readFileSync: (p) => { if (!(p in disque)) throw new Error('absent'); return disque[p]; },
+      writeFileSync: (p, t) => { disque[p] = String(t); }, statSync: (p) => ({ size: Buffer.byteLength(disque[p], 'utf8') }),
+      unlinkSync: (p) => { delete disque[p]; }, renameSync: (a, b) => { disque[b] = disque[a]; delete disque[a]; } };
+    let fn = null; const ipcMain = { handle: (n, f) => { fn = f; } };
+    new Function('fs', 'ipcMain', 'AUTOSAVE_DIR', 'AUTOSAVE_PATH', '_backupBeforeOverwrite', 'Buffer', aides + '\n' + h + ');')(fsM, ipcMain, 'D', 'F', () => {}, Buffer);
+    const EXN = 'EXEMPLE — supprime cette fiche après avoir parcouru l\'app';
+    const ex = (i) => ({ id: 'ex' + i, prenom: 'Exemple' + i, nom: 'Fictif', telephone: '514-555-01' + i, adresse: i + ' rue Imaginaire, Longueuil', notes: EXN, inspection: '2027-01-0' + (i % 9 + 1) });
+    const vrai = (i) => ({ id: 'v' + i, prenom: 'Vrai' + i, nom: 'Client', telephone: '418-555-' + (1000 + i), adresse: i + ' rue des Vrais, Québec', notes: 'vraie note de suivi ' + i });
+    const base = (o) => JSON.stringify(Object.assign({ version: 1, cp: [], vp: [], a: [], pa: [], v: [], demandes: [], courtiers: [] }, o), null, 2);
+    // a) poste neuf : exemples seuls, puis retirés d'un coup, puis trois sauvegardes
+    disque.F = base({ cp: [0, 1].map(ex), vp: [2, 3].map(ex), a: [4, 5].map(ex), pa: [6, 7, 8, 9].map(ex), v: [10, 11].map(ex), demandes: [12, 13].map(ex) });
+    const taille0 = Buffer.byteLength(disque.F);
+    if (taille0 <= 2000) throw new Error('fichier d\'exemples trop petit pour l\'essai (' + taille0 + ')');
+    const reels = [];
+    let r = await fn(null, base({}));
+    if (!r.ok) ko('a) exemples retirés d\'un coup : sauvegarde refusée (' + taille0 + ' octets → vide) — ' + r.error);
+    for (let n = 1; n <= 3; n++) { reels.push(vrai(n)); r = await fn(null, base({ cp: reels.slice() }));
+      if (!r.ok || JSON.parse(disque.F).cp.length !== n) { ko('a) sauvegarde ' + n + ' après le retrait des exemples refusée ou non écrite'); break; } }
+    // a) bis : un vrai client garde un exemple (désigné) et en retire d'autres
+    disque.F = base({ cp: [vrai(1)], v: [10, 11].map(ex), pa: [6, 7, 8, 9].map(ex), demandes: [12, 13].map(ex) });
+    r = await fn(null, base({ cp: [vrai(1)], v: [ex(10)] }));
+    if (!r.ok) ko('a) retrait partiel des exemples à côté d\'une vraie fiche refusé');
+    // b) cas d'origine : 40 vraies fiches, puis base vidée / semis refait / moitié perdue
+    const vrais = base({ cp: Array.from({ length: 40 }, (_, i) => vrai(i)) });
+    const cas = [['base vidée', base({})], ['exemples seuls (semis refait)', base({ cp: [0, 1].map(ex), vp: [2, 3].map(ex), a: [4, 5].map(ex), pa: [6, 7, 8, 9].map(ex), v: [10, 11].map(ex), demandes: [12, 13].map(ex) })],
+      ['13 vraies fiches sur 40, le reste en exemples', base({ cp: Array.from({ length: 13 }, (_, i) => vrai(i)).concat(Array.from({ length: 30 }, (_, i) => ex(i))) })]];
+    let msg = '';
+    for (const [nom, contenu] of cas) { disque.F = vrais; r = await fn(null, contenu);
+      if (r.ok || disque.F !== vrais) ko('b) cas d\'origine non refusé : ' + nom); else msg = r.error; }
+    disque.F = vrais; r = await fn(null, base({ cp: Array.from({ length: 30 }, (_, i) => vrai(i)) }));
+    if (!r.ok) ko('b) baisse ordinaire (40 → 30 vraies fiches) refusée');
+    // c) le message dit quoi faire
+    if (!/rouvre l'app/.test(msg) || !/renomme le fichier CRM-Pro-autosauve\.json/.test(msg)) ko('c) le message de refus ne dit pas quoi faire : « ' + msg.slice(0, 120) + ' »');
+    if (!k) ok('Sauvegarde [DIV-1] : garde extraite de main.js — exemples retirés d\'un coup acceptés (puis 3 sauvegardes), cas d\'origine refusé (base vidée, semis refait, vraies fiches perdues), message qui dit quoi faire');
+  } catch (e) { ko('essai impossible : ' + e.message); }
+})();
+
 // ── 4. package.json ─────────────────────────────────────────────────
 (() => {
   const raw = fs.readFileSync(PKG);
@@ -1547,7 +1602,7 @@ const _essaiDiv1 = (() => {
 })();
 
 // ── Verdict ─────────────────────────────────────────────────────────
-Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
+Promise.all([_essaiSemis, _essaiTardif, _essaiDiv1, _essaiGarde]).catch((e) => fail('essai asynchrone : ' + e.message)).then(() => {
 console.log('\n' + '─'.repeat(50));
 if (errors > 0) {
   console.log('❌ ' + errors + ' ERREUR(S) — NE PAS PUBLIER avant correction.');
