@@ -4,7 +4,7 @@
 //   node dev\preparer-dev.js D:\Autre   → un autre dossier (absolu)
 //
 // Crée :
-//   <racine>\moteur\      Electron + dépendances (copiés UNE fois depuis electron-app\node_modules), et une copie
+//   <racine>\moteur\      Electron + dépendances (copiés depuis electron-app\node_modules ; recopiés quand package-lock.json change), et une copie
 //                         des fichiers source, rafraîchie par le lanceur à chaque démarrage. Jetable : jamais de git
 //                         ici, jamais de code modifié ici. La seule copie de travail du code reste le dépôt.
 //   <racine>\donnees\     données d'essai (userData + sauvegardes). Créé s'il manque, JAMAIS touché s'il existe.
@@ -38,15 +38,33 @@ fs.mkdirSync(APP, { recursive: true });
 if (fs.existsSync(DONNEES)) etape('donnees existe déjà : laissé tel quel → ' + DONNEES);
 else { fs.mkdirSync(DONNEES, { recursive: true }); etape('donnees créé → ' + DONNEES); }
 
-// 2. Dépendances (une seule fois). robocopy : codes 0-7 = réussite, 8+ = échec.
+// [DEV-1c] C4 — la copie d'essai ne doit pas tourner pendant qu'on remplace ses fichiers.
+function devOuverte() {
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      "@(Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '" + MOTEUR + "\\*' }).Count"],
+      { encoding: 'utf8', windowsHide: true }).trim();
+    return parseInt(out, 10) > 0;
+  } catch (e) { return false; }
+}
+if (devOuverte()) { console.error('TRI-ANGLE DEV est ouverte : ferme-la, puis relance ce script.'); process.exit(1); }
+
+// 2. Dépendances. robocopy : codes 0-7 = réussite, 8+ = échec.
+// [DEV-1c] C4 — refaites quand electron-app\package-lock.json du dépôt diffère de la copie gardée dans le moteur
+// (le lanceur compare les deux à chaque démarrage et prévient).
 const electronExe = path.join(APP, 'node_modules', 'electron', 'dist', 'electron.exe');
-if (fs.existsSync(MARQUE) && fs.existsSync(electronExe)) {
-  etape('dépendances déjà en place (copie faite le ' + fs.readFileSync(MARQUE, 'utf8').trim() + ')');
+const LOCK_DEPOT = path.join(DEPOT, 'electron-app', 'package-lock.json');
+const LOCK_MOTEUR = path.join(APP, 'package-lock.json');
+const memeLock = fs.existsSync(LOCK_MOTEUR) && fs.readFileSync(LOCK_MOTEUR).equals(fs.readFileSync(LOCK_DEPOT));
+if (fs.existsSync(MARQUE) && fs.existsSync(electronExe) && memeLock) {
+  etape('dépendances déjà en place et à jour (copie faite le ' + fs.readFileSync(MARQUE, 'utf8').trim() + ')');
 } else {
   const src = path.join(DEPOT, 'electron-app', 'node_modules');
+  if (fs.existsSync(MARQUE) && !memeLock) etape('package-lock.json a changé (ou copie jamais notée) : les dépendances sont recopiées');
   etape('copie des dépendances depuis ' + src + ' (long depuis le disque H:)…');
   const t0 = Date.now();
-  const r = spawnSync('robocopy', [src, path.join(APP, 'node_modules'), '/E', '/MT:16', '/R:2', '/W:2', '/NFL', '/NDL', '/NP', '/NJH'], { stdio: 'inherit' });
+  // /MIR : le node_modules du MOTEUR (jetable, sous <racine>\moteur) devient identique à celui du dépôt.
+  const r = spawnSync('robocopy', [src, path.join(APP, 'node_modules'), '/MIR', '/MT:16', '/R:2', '/W:2', '/NFL', '/NDL', '/NP', '/NJH'], { stdio: 'inherit' });
   let ok = r.status !== null && r.status < 8 && fs.existsSync(electronExe);
   if (!ok) {
     etape('copie incomplète (code ' + r.status + ') → npm ci dans le moteur');
@@ -56,6 +74,7 @@ if (fs.existsSync(MARQUE) && fs.existsSync(electronExe)) {
     ok = n.status === 0 && fs.existsSync(electronExe);
   }
   if (!ok) { console.error('ÉCHEC : Electron introuvable dans le moteur. Rien d\'autre n\'a été touché.'); process.exit(2); }
+  fs.copyFileSync(LOCK_DEPOT, LOCK_MOTEUR); // [DEV-1c] C4 — référence pour le lanceur
   fs.writeFileSync(MARQUE, new Date().toISOString() + '\n');
   etape('dépendances copiées en ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
@@ -71,6 +90,13 @@ const cmd = [
   'set "ELECTRON_RUN_AS_NODE="',
   'set "TRIANGLE_TEST_USERDATA="',
   'set "TRIANGLE_DEV=' + DONNEES + '"',
+  // [DEV-1c] C4 — déjà ouverte : l'ancienne fenêtre garderait l'ancien code. On le dit, on ne recopie rien.
+  'powershell -NoProfile -NonInteractive -Command "if (@(Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like \'%MOTEUR%\\*\' }).Count) { exit 3 } else { exit 0 }"',
+  'if errorlevel 3 goto :ouverte',
+  // [DEV-1c] C4 — dépendances du dépôt changées depuis la copie : on le dit et on indique quoi faire.
+  'fc /b "%DEPOT%\\electron-app\\package-lock.json" "%MOTEUR%\\electron-app\\package-lock.json" >nul 2>&1',
+  'if errorlevel 1 goto :dependances',
+  ':copier',
   'copy /Y "%DEPOT%\\crm-pro.html" "%MOTEUR%\\crm-pro.html" >nul || goto :erreur',
   'copy /Y "%DEPOT%\\triangle-logo-full.png" "%MOTEUR%\\triangle-logo-full.png" >nul',
   'copy /Y "%DEPOT%\\triangle-logo-light.png" "%MOTEUR%\\triangle-logo-light.png" >nul',
@@ -84,6 +110,23 @@ const cmd = [
   'if errorlevel 8 goto :erreur',
   'start "" "%MOTEUR%\\electron-app\\node_modules\\electron\\dist\\electron.exe" "%MOTEUR%\\electron-app" %*',
   'exit /b 0',
+  ':ouverte',
+  'echo.',
+  'echo   TRI-ANGLE DEV est deja ouverte.',
+  'echo   Ferme sa fenetre, puis relance ce raccourci pour charger le nouveau code.',
+  'echo   (Rien n\'a ete recopie ni demarre.)',
+  'echo.',
+  'pause',
+  'exit /b 2',
+  ':dependances',
+  'echo.',
+  'echo   Les dependances du depot ont change (electron-app\\package-lock.json).',
+  'echo   Pour les mettre a jour : ferme TRI-ANGLE DEV, puis, dans le depot, lance :',
+  'echo       node dev\\preparer-dev.js',
+  'echo.',
+  'choice /c ON /n /m "  Demarrer quand meme avec les anciennes dependances ? [O = oui, N = non] "',
+  'if errorlevel 2 exit /b 3',
+  'goto :copier',
   ':erreur',
   'echo Copie des fichiers source impossible depuis %DEPOT% (Google Drive en pause ?).',
   'pause',
