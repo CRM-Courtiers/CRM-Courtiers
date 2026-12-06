@@ -78,7 +78,7 @@ function createWindow() {
     title: 'TRI-ANGLE — Courtage immobilier',
     icon: path.join(__dirname, 'build', 'icon.png'),
     show: false,                 // ne pas afficher avant que la page soit prête (évite le flash)
-    backgroundColor: '#0F172A',  // fond slate sombre pendant le chargement (pas de flash blanc)
+    backgroundColor: '#10151B',  // fond slate sombre pendant le chargement (pas de flash blanc)
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
