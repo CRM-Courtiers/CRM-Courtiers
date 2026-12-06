@@ -5,10 +5,10 @@
 // UNE page à donner aux gens : DEUX boutons (PC, Mac) qui mènent à /api/download. Le bouton Mac
 // donne la version Intel, qui fonctionne sur tous les Mac (Rosetta sur les Mac à puce Apple) :
 // personne n'a à savoir quel Mac il a. Quand le navigateur dit avec certitude « puce Apple »,
-// le script fait pointer le bouton vers la version puce Apple. Un lien discret reste pour qui sait.
+// le script fait pointer le bouton vers la version puce Apple. Rien de tout cela n'est expliqué à l'écran.
 // Un petit script DANS la page met en avant le bon bouton selon l'appareil ;
 // sur téléphone, il dit d'ouvrir le lien sur un ordinateur (les boutons restent visibles,
-// atténués). Sans script, les deux boutons et le lien « puce Apple » restent affichés.
+// atténués). Sans script, les deux boutons restent affichés.
 // Page autonome : aucun fichier externe, aucun témoin, aucune mesure d'audience. La même
 // page est servie à tout le monde (cache CDN 10 min, comme /api/download).
 // Si GitHub ne répond pas, la page s'affiche quand même, sans numéro de version.
@@ -65,8 +65,6 @@ h1{font-size:24px;line-height:1.25;margin:0 0 6px}
 .choix>a.avant small{color:#161C23}
 .choix>a.avant:hover,.choix>a.avant:focus-visible{background:#A5DB00;border-color:#A5DB00}
 .tel .choix>a{opacity:.6}
-.aide{color:#A0AAB5;font-size:14px;margin:6px 0 0}
-.aide a{color:#F2F4F6}
 h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#A0AAB5;margin:26px 0 8px}
 .apres{margin:0;padding:0;list-style:none}
 .apres li{border-top:1px solid #424B54;padding:10px 0;font-size:15px;color:#A0AAB5}
@@ -94,13 +92,12 @@ ${v}
 </div>
 <div class="choix">
 <a id="b-win" href="/api/download"><b>Windows (PC)</b><small>Windows affichera un avertissement bleu&nbsp;: c’est prévu, la marche à suivre est plus bas.</small></a>
-<a id="b-mac" href="/api/download?os=mac"><b>Mac</b><small>Convient à tous les Mac.</small></a>
-<p class="aide" id="aide-mac">Tu sais que ton Mac a une puce Apple (M1, M2, M3…)&nbsp;? Tu peux prendre la <a href="/api/download?os=mac-arm">version pour puce Apple</a>. Dans le doute, garde le bouton «&nbsp;Mac&nbsp;»&nbsp;: il convient à tous.</p>
+<a id="b-mac" href="/api/download?os=mac"><b>Mac</b></a>
 </div>
 <h2>Après le téléchargement</h2>
 <ul class="apres">
 <li><b>Windows&nbsp;:</b> ouvre le fichier téléchargé (dossier Téléchargements). Si ton navigateur hésite à garder le fichier, choisis «&nbsp;Conserver&nbsp;». Si un écran bleu «&nbsp;Windows a protégé votre ordinateur&nbsp;» apparaît, c’est normal&nbsp;: Windows ne connaît pas encore TRI-ANGLE. Clique «&nbsp;Informations complémentaires&nbsp;», puis «&nbsp;Exécuter quand même&nbsp;».</li>
-<li><b>Mac&nbsp;:</b> ouvre le fichier téléchargé, glisse TRI-ANGLE dans le dossier Applications, puis ouvre-le à partir d’Applications. Si le Mac propose d’installer «&nbsp;Rosetta&nbsp;», c’est normal sur un Mac récent&nbsp;: clique «&nbsp;Installer&nbsp;».</li>
+<li><b>Mac&nbsp;:</b> ouvre le fichier téléchargé, glisse TRI-ANGLE dans le dossier Applications, puis ouvre-le à partir d’Applications. Si le Mac propose d’installer «&nbsp;Rosetta&nbsp;», clique «&nbsp;Installer&nbsp;».</li>
 <li><b>Au premier lancement&nbsp;:</b> si on t’a envoyé une clé, choisis «&nbsp;J’ai reçu une clé&nbsp;». Sinon, choisis «&nbsp;Démarrer mon essai gratuit&nbsp;».</li>
 </ul>
 </div>
@@ -111,7 +108,7 @@ ${v}
     var ua=navigator.userAgent||'';
     var tactileMac=/Macintosh/.test(ua)&&navigator.maxTouchPoints>1; // iPad qui se présente comme un Mac
     var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||tactileMac;
-    var win=document.getElementById('b-win'),mac=document.getElementById('b-mac'),aide=document.getElementById('aide-mac');
+    var win=document.getElementById('b-win'),mac=document.getElementById('b-mac');
     if(mobile){
       var champ=document.getElementById('lien'),bouton=document.getElementById('copier'),ko=document.getElementById('copie-ko');
       document.body.className='tel';
@@ -126,13 +123,12 @@ ${v}
       });
       return;
     }
-    if(/Windows/i.test(ua)){win.className='avant';aide.style.display='none';return;}
+    if(/Windows/i.test(ua)){win.className='avant';return;}
     if(/Macintosh|Mac OS X/i.test(ua)){
       mac.className='avant';
       var d=navigator.userAgentData;
       if(d&&d.getHighEntropyValues){d.getHighEntropyValues(['architecture']).then(function(r){
-        if(r&&r.architecture==='arm'){mac.href='/api/download?os=mac-arm';aide.style.display='none';} // certitude : on sert la bonne version sans rien demander
-        else if(r&&r.architecture==='x86'){aide.style.display='none';}
+        if(r&&r.architecture==='arm'){mac.href='/api/download?os=mac-arm';} // certitude : on sert la bonne version sans rien demander
       },function(){});}
     }
   }catch(e){}
