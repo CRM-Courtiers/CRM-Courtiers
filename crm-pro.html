@@ -21,12 +21,12 @@ body{font-family:"Segoe UI",Calibri,system-ui,-apple-system,sans-serif;font-size
 .sb-logo .sb-logo-img{width:100%;max-width:200px;height:auto;display:block}
 .sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:14px}
 .sb-section{display:flex;flex-direction:column;gap:2px}
-.sb-section-title{font-size:10px;font-weight:700;color:#626C78;text-transform:uppercase;letter-spacing:.12em;padding:6px 12px 4px}
+.sb-section-title{font-size:10px;font-weight:700;color:#98A2AD;text-transform:uppercase;letter-spacing:.12em;padding:6px 12px 4px}
 .sb-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0;color:#98A2AD}
 .sb-icon svg{width:18px;height:18px;stroke-width:2}
 .tbtn:hover:not(.on) .sb-icon{color:#D0D5DC}
 .tbtn.on .sb-icon{color:#B6F000}
-.sb-foot{padding:14px 18px;border-top:1px solid #1C232B;font-size:10px;color:#424B54;flex-shrink:0}
+.sb-foot{padding:14px 18px;border-top:1px solid #1C232B;font-size:10px;color:#626C78;flex-shrink:0}
 
 /* ── PALETTE TRI-ANGLE (Corporate moderne — slate + emerald) ──
    Primaire    : #10151B   Accent vert : #10B981
@@ -91,7 +91,7 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 /* Le montant tient sur une ligne ; « 3 dossiers · à chiffrer » non — même carte, corps réduit. */
 .sval-sm{font-size:16px;line-height:1.2}
 /* « estimé » sous le montant : la carte annonce elle-même qu'elle projette, sans survol à découvrir. */
-.ssub{font-size:10px;color:#626C78;font-weight:600;margin-top:7px;letter-spacing:.04em;min-height:12px}
+.ssub{font-size:10px;color:#98A2AD;font-weight:600;margin-top:7px;letter-spacing:.04em;min-height:12px}
 /* Œil de confidentialité : le bandeau est visible sur TOUS les onglets, écran tourné vers un client
    compris. Le montant du pipeline est la donnée la plus privée qui s'y trouve — masquable en 1 clic. */
 .stat-eye{float:right;cursor:pointer;opacity:.4;font-size:12px;line-height:1;transition:opacity .15s}
@@ -1496,12 +1496,12 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
       <div class="slbl">Demandes &agrave; traiter</div>
       <div style="display:flex;gap:18px;align-items:flex-start;margin-top:4px">
         <div style="flex:1" id="s-dem-ach-zone" title="Voir les int&eacute;r&ecirc;ts de mes acheteurs">
-          <div style="font-size:9px;color:#626C78;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Acheteurs</div>
+          <div style="font-size:9px;color:#98A2AD;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Acheteurs</div>
           <div class="sval" id="s-dem-ach" style="font-size:24px">0</div>
         </div>
         <div style="width:1px;background:#2F3841;align-self:stretch"></div>
         <div style="flex:1">
-          <div style="font-size:9px;color:#626C78;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Inscriptions</div>
+          <div style="font-size:9px;color:#98A2AD;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Inscriptions</div>
           <div class="sval" id="s-dem-insc" style="font-size:24px">0</div>
         </div>
       </div>
@@ -1988,7 +1988,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
             <button class="btn-import" id="btnRemoveLicense" onclick="removeLicense()" style="display:none;color:#DC2626;border-color:#FECACA">Retirer la cl&eacute;</button>
           </div>
           <div class="settings-actions" style="margin-top:10px">
-            <button class="btn-csv" onclick="openRenewModal()" style="background:#00B4E6;color:#fff;border-color:#00B4E6">&#128179; Renouveler ma licence</button>
+            <button class="btn-csv" onclick="openRenewModal()">&#128179; Renouveler ma licence</button>
           </div>
         </div>
         </div><!-- /compte -->
