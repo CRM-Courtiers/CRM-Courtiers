@@ -85,7 +85,26 @@
       "notarize": true
     },
     "dmg": {
-      "title": "${productName}-${arch}"
+      "title": "${productName}-${arch}",
+      "background": "build/background.png",
+      "iconSize": 80,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 190,
+          "type": "file"
+        },
+        {
+          "x": 400,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "publish": {
       "provider": "github",
