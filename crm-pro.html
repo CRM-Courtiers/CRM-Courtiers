@@ -15917,6 +15917,7 @@ function onboardingGcalSkip(){
 
 async function showOnboardingWizard(){
   if(!window.electronAPI||!window.electronAPI.detectCloudFolders)return false;
+  try{var _dv=await window.electronAPI.getAppVersion();if(_dv&&_dv.devCopy===true){try{localStorage.setItem('crmpro-onboarded','1');}catch(e){}return false;}}catch(e){} // [DEV-1] E9 — copie d'essai (dit par le processus principal) : pas d'accueil
   try{
     var lock=document.getElementById('lockOverlay');if(lock)lock.style.display='none';
     // Si l'utilisateur a déjà une clé valide (cas rare: install fraîche sans données mais clé déjà saisie ailleurs), skip trial

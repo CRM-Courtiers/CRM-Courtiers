@@ -5,11 +5,61 @@ const os = require('os');
 const crypto = require('crypto');
 const { autoUpdater } = require('electron-updater');
 
+// ─── [DEV-1] Copie d'essai TRI-ANGLE DEV (code source seulement) ───
+// TRIANGLE_DEV=<dossier absolu> : userData = <dossier>/userData, données = <dossier>/sauvegardes, et rien
+// n'écrit hors de ce dossier. N'existe JAMAIS dans l'application installée (app.isPackaged) : là, la variable
+// est ignorée et rien ne change. Valeur dangereuse = fermeture immédiate, avant toute écriture.
+const DEV_MSG = 'Indisponible dans la copie d\'essai';
+function _devEstDans(p, base) {
+  const a = path.resolve(p).toLowerCase(), b = path.resolve(base).toLowerCase();
+  return a === b || a.startsWith(b.endsWith(path.sep) ? b : b + path.sep);
+}
+function _devABackup(p) {
+  return String(p).split(/[\\/]+/).some(function (s) { return s.toLowerCase() === 'tri-angle backup'; });
+}
+// Décision PURE (testée isolée) : emballe = app.isPackaged ; interdits() = dossiers des vraies données.
+function _devDecision(valeur, emballe, interdits) {
+  if (emballe) return { actif: false };
+  if (valeur === undefined || valeur === null || valeur === '') return { actif: false };
+  const v = String(valeur);
+  if (!path.isAbsolute(v)) return { erreur: 'le chemin doit être absolu (' + v + ')' };
+  const racine = path.resolve(v);
+  if (_devABackup(racine)) return { erreur: 'un dossier « TRI-ANGLE Backup » est interdit (' + racine + ')' };
+  const liste = interdits();
+  for (let i = 0; i < liste.length; i++) {
+    const d = liste[i];
+    if (d && (_devEstDans(racine, d) || _devEstDans(d, racine))) return { erreur: 'ce dossier touche aux vraies données (' + d + ')' };
+  }
+  return { actif: true, racine: racine };
+}
+const _DEV = _devDecision(process.env.TRIANGLE_DEV, app.isPackaged, function () {
+  // userData de cette exécution + ceux de l'application installée (TRI-ANGLE) et lancée du code (crm-pro-courtage)
+  return [app.getPath('documents'), app.getPath('userData'),
+    path.join(app.getPath('appData'), 'TRI-ANGLE'), path.join(app.getPath('appData'), 'crm-pro-courtage')];
+});
+if (_DEV.actif) {
+  try { app.setPath('userData', path.join(_DEV.racine, 'userData')); }
+  catch (e) { _DEV.actif = false; _DEV.erreur = 'userData impossible à déplacer (' + e.message + ')'; }
+}
+if (_DEV.erreur) {
+  try { process.stderr.write('[TRI-ANGLE DEV] démarrage refusé : ' + _DEV.erreur + '\n'); } catch (e) {}
+  try { dialog.showErrorBox('TRI-ANGLE DEV — démarrage refusé', 'TRIANGLE_DEV : ' + _DEV.erreur + '.\n\nRien n\'a été écrit. L\'application se ferme.'); } catch (e) {}
+  app.exit(1);
+  process.exit(1);
+}
+const DEV_RACINE = _DEV.actif ? _DEV.racine : null;
+// Vrai si p est HORS de la copie d'essai (toujours faux hors mode DEV) → l'appel est refusé.
+function _devHors(p) {
+  if (!DEV_RACINE) return false;
+  return !(typeof p === 'string' && path.isAbsolute(p) && _devEstDans(p, DEV_RACINE) && !_devABackup(p));
+}
+
 // ─── Mode BAC À SABLE (dev seulement) ───────────────────────
 // TRIANGLE_TEST_USERDATA=<dossier> isole complètement l'instance : localStorage,
 // réglages et verrou single-instance séparés — permet de tester avec des données
 // importées (ex. JSON d'un client) sans toucher la vraie base ni la sync.
-if (process.env.TRIANGLE_TEST_USERDATA) {
+// [DEV-1] Ignoré quand TRIANGLE_DEV est actif (la copie d'essai a déjà son userData).
+if (!DEV_RACINE && process.env.TRIANGLE_TEST_USERDATA) {
   try { app.setPath('userData', process.env.TRIANGLE_TEST_USERDATA); } catch (e) {}
 }
 
@@ -29,7 +79,11 @@ function getMachineFingerprint() {
 }
 
 // ─── Chemins ────────────────────────────────────────────────
-const DEFAULT_DIR = path.join(os.homedir(), 'Documents', 'TRI-ANGLE Backup');
+// [DEV-1] E4 : copie d'essai → <racine>/sauvegardes. E12 : bac à sable sans saveDir → sous-dossier de SON userData,
+// plus jamais le vrai Documents\TRI-ANGLE Backup. Application normale : inchangé.
+const DEFAULT_DIR = DEV_RACINE ? path.join(DEV_RACINE, 'sauvegardes')
+  : (process.env.TRIANGLE_TEST_USERDATA ? path.join(app.getPath('userData'), 'sauvegardes')
+  : path.join(os.homedir(), 'Documents', 'TRI-ANGLE Backup'));
 let AUTOSAVE_DIR = DEFAULT_DIR;
 let AUTOSAVE_PATH = path.join(AUTOSAVE_DIR, 'CRM-Pro-autosauve.json');
 const SETTINGS_PATH = path.join(app.getPath('userData'), 'crm-pro-settings.json');
@@ -46,14 +100,14 @@ function getHtmlPath() {
 try {
   if (fs.existsSync(SETTINGS_PATH)) {
     const s = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf8'));
-    if (s.saveDir && fs.existsSync(s.saveDir)) {
+    if (s.saveDir && fs.existsSync(s.saveDir) && !_devHors(s.saveDir)) { // [DEV-1] E4
       AUTOSAVE_DIR = s.saveDir;
       AUTOSAVE_PATH = path.join(AUTOSAVE_DIR, 'CRM-Pro-autosauve.json');
     }
   }
 } catch (e) {}
 
-app.setAppUserModelId('com.crmpro.courtage');
+app.setAppUserModelId(DEV_RACINE ? 'com.crmpro.courtage.dev' : 'com.crmpro.courtage'); // [DEV-1] E6
 
 // ─── Single instance lock ───────────────────────────────────
 const gotTheLock = app.requestSingleInstanceLock();
@@ -89,9 +143,19 @@ function createWindow() {
   mainWindow.loadFile(getHtmlPath());
   mainWindow.setMenuBarVisibility(false);
   // Bac à sable : titre distinctif pour ne JAMAIS confondre avec la vraie app
-  if (process.env.TRIANGLE_TEST_USERDATA) {
+  if (!DEV_RACINE && process.env.TRIANGLE_TEST_USERDATA) {
     mainWindow.on('page-title-updated', function (e) { e.preventDefault(); });
     mainWindow.setTitle('🧪 BAC À SABLE — TRI-ANGLE (données de test isolées)');
+  }
+  // [DEV-1] E11 — copie d'essai : titre fixe + repère « DEV » posé par le processus principal (rien dans la page
+  // des clients : ni texte ni style n'existent hors mode DEV).
+  if (DEV_RACINE) {
+    mainWindow.on('page-title-updated', function (e) { e.preventDefault(); });
+    mainWindow.setTitle('TRI-ANGLE DEV — données de test');
+    mainWindow.webContents.on('did-finish-load', function () {
+      mainWindow.webContents.insertCSS('#triangleDevRepere{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#FF3158;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;padding:5px 14px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35)}').catch(function () {});
+      mainWindow.webContents.executeJavaScript("(function(){if(document.getElementById('triangleDevRepere'))return;var b=document.createElement('div');b.id='triangleDevRepere';b.textContent='DEV';document.body.appendChild(b);})()").catch(function () {});
+    });
   }
   // Afficher seulement quand le rendu est prêt → plus de prévisualisation/flash transitoire
   mainWindow.once('ready-to-show', function () {
@@ -433,6 +497,7 @@ ipcMain.handle('collab-pick-folder', async () => {
     buttonLabel: 'Choisir ce dossier'
   });
   if (result.canceled || !result.filePaths.length) return { ok: false };
+  if (_devHors(result.filePaths[0])) return { ok: false, error: DEV_MSG }; // [DEV-1] E5
   return { ok: true, path: result.filePaths[0] };
 });
 ipcMain.handle('collab-append', async (event, payload) => {
@@ -440,6 +505,7 @@ ipcMain.handle('collab-append', async (event, payload) => {
     const dir = (payload && payload.dir) || '';
     const fileName = (payload && payload.fileName) || '';
     const text = (payload && payload.text) || '';
+    if (_devHors(dir)) return { ok: false, error: DEV_MSG }; // [DEV-1] E5
     if (!_collabOk(dir, fileName) || !SYNC_FILE_RE.test(fileName)) return { ok: false, error: 'paramètres invalides' };
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(path.join(dir, fileName), text, 'utf8');
@@ -449,6 +515,7 @@ ipcMain.handle('collab-append', async (event, payload) => {
 ipcMain.handle('collab-list', async (event, payload) => {
   try {
     const dir = (payload && payload.dir) || '';
+    if (_devHors(dir)) return { ok: false, error: DEV_MSG }; // [DEV-1] E5
     if (!dir || !path.isAbsolute(dir)) return { ok: false, error: 'dossier invalide' };
     if (!fs.existsSync(dir)) return { ok: true, files: [] };
     const files = fs.readdirSync(dir).filter(f => SYNC_FILE_RE.test(f)).map(f => {
@@ -463,6 +530,7 @@ ipcMain.handle('collab-read', async (event, payload) => {
     const dir = (payload && payload.dir) || '';
     const fileName = (payload && payload.fileName) || '';
     const fromByte = Math.max(0, parseInt((payload && payload.fromByte) || 0, 10) || 0);
+    if (_devHors(dir)) return { ok: false, error: DEV_MSG }; // [DEV-1] E5
     if (!_collabOk(dir, fileName) || !SYNC_FILE_RE.test(fileName)) return { ok: false, error: 'paramètres invalides' };
     const p = path.join(dir, fileName);
     if (!fs.existsSync(p)) return { ok: true, data: '', size: 0 };
@@ -491,6 +559,7 @@ function _safeFileName(n) { return String(n || '').replace(/[\\/:*?"<>|]/g, '_')
 function _migrateAttachments(oldDir, newDir) {
   try {
     if (!oldDir || !newDir || oldDir === newDir) return;
+    if (_devHors(oldDir) || _devHors(newDir)) return; // [DEV-1] E5 — rien ne se déplace hors de la copie d'essai
     var src = path.join(oldDir, 'PiecesJointes');
     var dst = path.join(newDir, 'PiecesJointes');
     if (!fs.existsSync(src)) return;            // rien à migrer
@@ -854,6 +923,7 @@ ipcMain.handle('pick-folder', async () => {
   });
   if (result.canceled || !result.filePaths.length) return { ok: false };
   const dir = result.filePaths[0];
+  if (_devHors(dir)) return { ok: false, error: DEV_MSG }; // [DEV-1] E5 — refusé avant tout déplacement ou réglage
   _migrateAttachments(AUTOSAVE_DIR, dir);
   AUTOSAVE_DIR = dir;
   AUTOSAVE_PATH = path.join(dir, 'CRM-Pro-autosauve.json');
@@ -863,6 +933,7 @@ ipcMain.handle('pick-folder', async () => {
 
 // ─── IPC : Détecter les dossiers cloud disponibles ───────
 ipcMain.handle('detect-cloud-folders', async () => {
+  if (DEV_RACINE) return { cloudFolders: [], localPath: path.join(DEV_RACINE, 'sauvegardes') }; // [DEV-1] E5 — aucun vrai dossier
   const home = os.homedir();
   const candidates = [
     // Dropbox — variations courantes
@@ -906,6 +977,7 @@ ipcMain.handle('detect-cloud-folders', async () => {
 ipcMain.handle('set-autosave-folder', async (event, folderPath) => {
   try {
     if (!folderPath) return { ok: false, error: 'Chemin manquant' };
+    if (_devHors(folderPath)) return { ok: false, error: DEV_MSG }; // [DEV-1] E5 — rien créé, rien déplacé
     if (!fs.existsSync(folderPath)) {
       fs.mkdirSync(folderPath, { recursive: true });
     }
@@ -941,26 +1013,32 @@ ipcMain.handle('open-external', async (event, url) => {
 const outlook = require('./outlook-calendar');
 
 ipcMain.handle('outlook-status', async () => {
+  if (DEV_RACINE) return { connected: false }; // [DEV-1] E8
   try { return await outlook.getStatus(); }
   catch (e) { return { connected: false, error: e.message }; }
 });
 ipcMain.handle('outlook-connect', async () => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await outlook.connect(); }
   catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('outlook-disconnect', async () => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await outlook.disconnect(); }
   catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('outlook-create-event', async (event, payload) => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await outlook.createEvent(payload); }
   catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('outlook-update-event', async (event, payload) => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await outlook.updateEvent(payload); }
   catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('outlook-delete-event', async (event, payload) => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await outlook.deleteEvent(payload); }
   catch (e) { return { ok: false, error: e.message }; }
 });
@@ -969,45 +1047,54 @@ ipcMain.handle('outlook-delete-event', async (event, payload) => {
 const gcal = require('./google-calendar');
 
 ipcMain.handle('gcal-status', async () => {
+  if (DEV_RACINE) return { connected: false }; // [DEV-1] E8
   try { return await gcal.getStatus(); }
   catch (e) { return { connected: false, error: e.message }; }
 });
 
 ipcMain.handle('gcal-connect', async () => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await gcal.connect(); }
   catch (e) { return { ok: false, error: e.message }; }
 });
 
 ipcMain.handle('gcal-disconnect', async () => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await gcal.disconnect(); }
   catch (e) { return { ok: false, error: e.message }; }
 });
 
 ipcMain.handle('gcal-create-event', async (event, payload) => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await gcal.createEvent(payload); }
   catch (e) { return { ok: false, error: e.message, code: e.code || null }; }
 });
 
 ipcMain.handle('gcal-update-event', async (event, payload) => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await gcal.updateEvent(payload); }
   catch (e) { return { ok: false, error: e.message, code: e.code || null }; }
 });
 
 ipcMain.handle('gcal-delete-event', async (event, payload) => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E8
   try { return await gcal.deleteEvent(payload); }
   catch (e) { return { ok: false, error: e.message, code: e.code || null }; }
 });
 
 // ─── IPC : Version & mises à jour ───────────────────────────
 ipcMain.handle('get-app-version', async () => {
-  return {
+  const info = {
     version: app.getVersion(),
     isPackaged: app.isPackaged,
     platform: process.platform
   };
+  if (DEV_RACINE) info.devCopy = true; // [DEV-1] E9 — seule source de vérité pour la page
+  return info;
 });
 
 ipcMain.handle('check-for-updates', async () => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E7
   try {
     const result = await autoUpdater.checkForUpdates();
     return {
@@ -1022,6 +1109,7 @@ ipcMain.handle('check-for-updates', async () => {
 });
 
 ipcMain.handle('install-update', async () => {
+  if (DEV_RACINE) return { ok: false, error: DEV_MSG }; // [DEV-1] E7
   autoUpdater.quitAndInstall();
   return { ok: true };
 });
@@ -1072,9 +1160,17 @@ autoUpdater.on('error', (err) => sendUpdateStatus('error', { message: err && err
 
 // ─── App lifecycle ──────────────────────────────────────────
 app.whenReady().then(() => {
+  // [DEV-1] E9 — copie d'essai : toute requête de la page vers le serveur de licences est annulée
+  // (validation, essai gratuit, clé adjointe, textos) avant même de partir.
+  if (DEV_RACINE) {
+    require('electron').session.defaultSession.webRequest.onBeforeRequest(
+      { urls: ['*://license-server-ebon-xi.vercel.app/*'] },
+      function (details, callback) { console.log('[TRI-ANGLE DEV] requête bloquée :', details.url); callback({ cancel: true }); }
+    );
+  }
   createWindow();
   // Vérifier les mises à jour 3 secondes après le démarrage (laisse le temps à l'app de se charger)
-  if (app.isPackaged) {
+  if (app.isPackaged && !DEV_RACINE) { // [DEV-1] E7
     setTimeout(() => {
       autoUpdater.checkForUpdatesAndNotify().catch(err => {
         console.warn('[update] check failed:', err && err.message);
