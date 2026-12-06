@@ -1,4 +1,7 @@
-// Endpoint GET /api/install (servi sous /installer) — [LIEN-1]
+// Page d'installation, servie sous /installer — [LIEN-1]
+// Elle vit dans lib/ et NON dans api/ : le forfait Vercel du projet accepte 12 fonctions et
+// api/ en compte déjà 12. Elle est donc servie par api/download.js (?page=installer), vers
+// lequel vercel.json réécrit /installer. Ne pas la remettre dans api/.
 // UNE page à donner aux gens : trois boutons (PC, Mac à puce Apple, Mac Intel) qui mènent à
 // /api/download. Un petit script DANS la page met en avant le bon bouton selon l'appareil ;
 // sur téléphone, il dit d'ouvrir le lien sur un ordinateur (les boutons restent visibles,
@@ -9,7 +12,7 @@
 // Les libellés entre guillemets du « premier lancement » sont ceux de l'assistant de bienvenue
 // de l'application (crm-pro.html) : les garder identiques.
 
-const { lireReleases, choisir } = require('../lib/installeurs');
+const { lireReleases, choisir } = require('./installeurs');
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -138,7 +141,7 @@ ${v}
 `;
 }
 
-module.exports = async (req, res) => {
+async function servirPage(req, res) {
   let version = '';
   try {
     const trouve = choisir(await lireReleases(), 'win');
@@ -149,6 +152,6 @@ module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=3600');
   res.status(200).send(page(version));
-};
+}
 
-module.exports.page = page;
+module.exports = { page, servirPage };

@@ -2,7 +2,7 @@
   "version": 2,
   "rewrites": [
     { "source": "/admin", "destination": "/api/admin" },
-    { "source": "/installer", "destination": "/api/install" }
+    { "source": "/installer", "destination": "/api/download?page=installer" }
   ],
   "headers": [
     {

@@ -11,10 +11,16 @@
 // Les deux premiers liens sont cités par l'application et déjà distribués : leur réponse ne
 // change pas. Le choix de l'installateur vit dans lib/installeurs.js.
 // Cache CDN 10 min (ménage le rate-limit GitHub). En cas de pépin : page releases.
+//
+// Cette fonction sert AUSSI la page /installer (vercel.json réécrit /installer vers
+// /api/download?page=installer) : le forfait Vercel du projet accepte 12 fonctions, api/ en
+// compte 12, la page ne peut donc pas avoir sa propre fonction. Son contenu : lib/page-installation.js.
 
 const { FALLBACK, lireReleases, choisir } = require('../lib/installeurs');
+const { servirPage } = require('../lib/page-installation');
 
 module.exports = async (req, res) => {
+  if ((((req.query || {}).page) || '').toString().toLowerCase() === 'installer') return servirPage(req, res);
   const os = (((req.query || {}).os) || 'win').toString().toLowerCase();
   try {
     const trouve = choisir(await lireReleases(), os);
