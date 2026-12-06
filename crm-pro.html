@@ -44,10 +44,10 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .hdr-actions + #hdate{margin-left:0}
 .hdr-btn{font-size:11px;padding:6px 14px;background:transparent;color:#fff;border:1px solid #424B54;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
 .hdr-btn:hover{background:#1C232B;border-color:#626C78;color:#F1F3F5}
-.hdr-btn.primary{background:#0EA5E9;color:#fff;border-color:#0EA5E9}
-.hdr-btn.primary:hover{background:#0284C7;border-color:#0284C7}
-.hdr-btn.warn{background:#0EA5E9;color:#fff;border-color:#0EA5E9;animation:flashBtn 1.4s infinite}
-.hdr-btn.warn:hover{background:#0284C7;border-color:#0284C7}
+.hdr-btn.primary{background:#B6F000;color:#161C23;border-color:#B6F000}
+.hdr-btn.primary:hover{background:#A5DB00;border-color:#A5DB00}
+.hdr-btn.warn{background:#B6F000;color:#161C23;border-color:#B6F000;animation:flashBtn 1.4s infinite}
+.hdr-btn.warn:hover{background:#A5DB00;border-color:#A5DB00}
 .hdr-btn.connected{background:rgba(182,240,0,.10);color:#B6F000;border-color:#B6F000;animation:none;font-weight:700}
 .hdr-btn.connected:hover{background:rgba(182,240,0,.18);border-color:#B6F000}
 @keyframes flashBtn{0%,100%{opacity:1}50%{opacity:.3}}
@@ -55,8 +55,8 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 #lockOverlay .lock-icon{font-size:80px;margin-bottom:20px;animation:lockPulse 2s infinite}
 #lockOverlay .lock-msg{color:#fff;font-size:22px;font-weight:700;margin-bottom:10px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 #lockOverlay .lock-sub{color:rgba(255,255,255,.7);font-size:14px;margin-bottom:30px;text-align:center}
-#lockOverlay .lock-btn{padding:16px 42px;font-size:16px;font-weight:700;font-family:inherit;border:1px solid #0EA5E9;border-radius:10px;background:#0EA5E9;color:#fff;cursor:pointer;letter-spacing:.03em;box-shadow:0 0 30px rgba(14,165,233,.4),0 4px 20px rgba(0,0,0,.3);animation:flashBtn 1.4s infinite;transition:all .15s}
-#lockOverlay .lock-btn:hover{background:#0284C7;border-color:#0284C7;transform:scale(1.03)}
+#lockOverlay .lock-btn{padding:16px 42px;font-size:16px;font-weight:700;font-family:inherit;border:1px solid #B6F000;border-radius:10px;background:#B6F000;color:#161C23;cursor:pointer;letter-spacing:.03em;box-shadow:0 0 30px rgba(182,240,0,.4),0 4px 20px rgba(0,0,0,.3);animation:flashBtn 1.4s infinite;transition:all .15s}
+#lockOverlay .lock-btn:hover{background:#A5DB00;border-color:#A5DB00;transform:scale(1.03)}
 #lockOverlay .lock-btn:hover{transform:scale(1.05)}
 @keyframes lockPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
 
@@ -176,7 +176,7 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .dem-tbl tbody tr:hover td{background:#E8EBEF!important}
 .dem-tbl td.ei:hover{outline:1px solid #D0D5DC!important;outline-offset:-1px}
 .dem-tbl td.ei.editing{padding:2px 4px!important;overflow:visible!important;outline:2px solid #10B981!important;background:#FAFBFC!important}
-.dem-tbl td.ei input,.dem-tbl td.ei textarea,.dem-tbl td.ei select{width:100%;padding:4px 6px;border:1.5px solid #0EA5E9;border-radius:4px;font-family:inherit;font-size:12px;outline:none;background:#fff;color:#10151B;box-sizing:border-box}
+.dem-tbl td.ei input,.dem-tbl td.ei textarea,.dem-tbl td.ei select{width:100%;padding:4px 6px;border:1.5px solid #161C23;border-radius:4px;font-family:inherit;font-size:12px;outline:none;background:#fff;color:#10151B;box-sizing:border-box}
 .dem-tbl td.ei textarea{min-height:50px;resize:vertical}
 .dem-tbl tr.dem-archived-row td{opacity:.55}
 .dem-tbl tr.dem-archived-row td.dem-actions-cell{opacity:1}
@@ -266,8 +266,8 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .bank-sub{font-size:12px;color:#626C78;margin-bottom:18px;max-width:760px;line-height:1.5}
 .bank-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .bank-search{flex:1;min-width:200px;padding:8px 12px;border:1.5px solid #D0D5DC;border-radius:8px;font-family:inherit;font-size:13px}
-.bank-add-btn{font-size:12px;padding:9px 16px;background:#0EA5E9;color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-weight:700;white-space:nowrap}
-.bank-add-btn:hover{background:#0284C7}
+.bank-add-btn{font-size:12px;padding:9px 16px;background:#B6F000;color:#161C23;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-weight:700;white-space:nowrap}
+.bank-add-btn:hover{background:#A5DB00}
 .bank-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #E8EBEF;border-radius:10px;overflow:hidden}
 .bank-table th{text-align:left;font-size:10px;font-weight:800;color:#626C78;text-transform:uppercase;letter-spacing:.06em;padding:10px 14px;background:#FAFBFC;border-bottom:1px solid #E8EBEF}
 .bank-table td{font-size:13px;color:#10151B;padding:11px 14px;border-bottom:1px solid #F1F3F5}
@@ -275,7 +275,7 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .bank-table tr:hover td{background:#FAFBFC}
 .bank-name{font-weight:700}
 .bank-agence{font-size:11px;color:#98A2AD}
-.bank-contact{color:#0EA5E9;cursor:pointer}
+.bank-contact{color:#161C23;cursor:pointer}
 .bank-contact:hover{text-decoration:underline}
 .bank-count{display:inline-block;min-width:20px;padding:1px 8px;font-size:11px;font-weight:700;text-align:center;background:#F1F3F5;color:#424B54;border-radius:10px}
 .bank-act{display:flex;gap:6px;justify-content:flex-end}
@@ -314,8 +314,8 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .tpl-row-actions{display:flex;gap:6px;flex-shrink:0}
 .tpl-btn{font-size:11px;padding:5px 11px;background:#fff;border:1px solid #D0D5DC;border-radius:6px;color:#10151B;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s;white-space:nowrap}
 .tpl-btn:hover{background:#F1F3F5;border-color:#626C78}
-.tpl-btn.primary{background:#0EA5E9;color:#fff;border-color:#0EA5E9}
-.tpl-btn.primary:hover{background:#0284C7;border-color:#0284C7}
+.tpl-btn.primary{background:#B6F000;color:#161C23;border-color:#B6F000}
+.tpl-btn.primary:hover{background:#A5DB00;border-color:#A5DB00}
 .tpl-btn.danger{background:#fff;color:#DC2626;border-color:#FECACA}
 .tpl-btn.danger:hover{background:#FEF2F2;border-color:#F87171}
 .tpl-btn.muted{color:#626C78}
@@ -373,13 +373,13 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .tpl-fg{margin-bottom:14px}
 .tpl-fg label{display:block;font-size:11px;font-weight:700;color:#424B54;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
 .tpl-fg input,.tpl-fg textarea{width:100%;font-size:13px;padding:9px 12px;border:1.5px solid #D0D5DC;border-radius:7px;font-family:inherit;background:#fff;box-sizing:border-box;color:#10151B}
-.tpl-fg input:focus,.tpl-fg textarea:focus{outline:none;border-color:#0EA5E9}
+.tpl-fg input:focus,.tpl-fg textarea:focus{outline:none;border-color:#161C23}
 .tpl-fg textarea{resize:vertical;min-height:240px;line-height:1.6;font-family:inherit;font-size:13px}
 .tpl-ph-bar{background:#FAFBFC;border:1px solid #E8EBEF;border-radius:8px;padding:10px 12px;margin-bottom:12px}
 .tpl-ph-title{font-size:10px;font-weight:700;color:#626C78;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
 .tpl-ph-list{display:flex;flex-wrap:wrap;gap:5px}
-.tpl-ph-chip{font-size:11px;padding:4px 9px;background:#fff;border:1px solid #D0D5DC;border-radius:5px;cursor:pointer;color:#0EA5E9;font-family:'SF Mono','Monaco','Consolas',monospace;font-weight:600;transition:all .12s}
-.tpl-ph-chip:hover{background:#0EA5E9;color:#fff;border-color:#0EA5E9}
+.tpl-ph-chip{font-size:11px;padding:4px 9px;background:#fff;border:1px solid #D0D5DC;border-radius:5px;cursor:pointer;color:#161C23;font-family:'SF Mono','Monaco','Consolas',monospace;font-weight:600;transition:all .12s}
+.tpl-ph-chip:hover{background:#E8EBEF;color:#161C23;border-color:#D0D5DC}
 .tpl-modal-foot{padding:14px 22px;border-top:1px solid #E8EBEF;display:flex;justify-content:flex-end;gap:10px;background:#FBFBFB}
 /* Section Signature */
 .tpl-sig{margin-top:32px;background:#fff;border:1px solid #E8EBEF;border-radius:10px;overflow:hidden}
@@ -415,13 +415,13 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .aide-sec-title{font-size:10px;font-weight:800;color:#98A2AD;text-transform:uppercase;letter-spacing:.08em;padding:14px 18px 5px}
 .aide-item{display:flex;align-items:center;gap:8px;padding:8px 18px;font-size:13px;color:#2F3841;cursor:pointer;border-left:3px solid transparent;line-height:1.3}
 .aide-item:hover{background:#F1F3F4;color:#10151B}
-.aide-item.on{background:#E0F2FE;color:#0369A1;border-left-color:#0EA5E9;font-weight:600}
+.aide-item.on{background:#E8EBEF;color:#161C23;border-left-color:#161C23;font-weight:600}
 .aide-item-num{flex-shrink:0;font-size:10px;font-weight:700;color:#98A2AD;min-width:20px}
-.aide-item.on .aide-item-num{color:#0EA5E9}
+.aide-item.on .aide-item-num{color:#161C23}
 .aide-content{flex:1;min-width:0;overflow-y:auto;padding:34px 44px;background:#fff}
 .aide-art{max-width:760px}
 .aide-art h1{font-size:24px;font-weight:800;color:#10151B;margin-bottom:6px;letter-spacing:-.01em}
-.aide-art .aide-art-sec{font-size:11px;font-weight:700;color:#0EA5E9;text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.aide-art .aide-art-sec{font-size:11px;font-weight:700;color:#424B54;text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
 .aide-art h2{font-size:16px;font-weight:700;color:#10151B;margin:26px 0 10px}
 .aide-art p{font-size:14px;line-height:1.65;color:#2F3841;margin-bottom:12px}
 .aide-art ol,.aide-art ul{margin:0 0 14px 4px;padding-left:22px}
@@ -466,8 +466,8 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .int-row-wrap{border:1px solid #E8EBEF;border-radius:10px;overflow:hidden;background:#fff}
 .int-row-wrap.expanded{border-color:#67E0FF;box-shadow:0 2px 8px rgba(0,180,230,.10)}
 .int-row{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;transition:background .1s}
-.int-row:hover{background:#F0F9FF}
-.int-row-wrap.expanded .int-row{background:#F0F9FF;border-bottom:1px solid #E0F2FE}
+.int-row:hover{background:#F1F3F5}
+.int-row-wrap.expanded .int-row{background:#F1F3F5;border-bottom:1px solid #E8EBEF}
 .int-row-caret{flex-shrink:0;color:#00B4E6;font-size:11px;width:10px}
 .int-row-adr{flex:1;min-width:0;font-size:13px;font-weight:600;color:#10151B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .int-row-centris{flex-shrink:0;font-size:12px;font-weight:600;color:#00B4E6;text-decoration:none}
@@ -534,7 +534,7 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .acc-row.urgent .acc-row-sub{color:#DC2626}
 /* E6 — le geste sur la ligne de l'Accueil : la liste ne se contente plus de nommer le problème. */
 .acc-row-act{flex-shrink:0;border:1px solid #E8EBEF;background:#fff;border-radius:6px;padding:7px 10px;font-size:12px;line-height:1;cursor:pointer;font-family:inherit;opacity:.65;transition:all .12s}
-.acc-row-act:hover{opacity:1;border-color:#0EA5E9;background:#F0F9FF}
+.acc-row-act:hover{opacity:1;border-color:#D0D5DC;background:#E8EBEF}
 /* E10 — zone de choix sur une ligne déjà filtrée par son état (clause « listes filtrées ») : les
    boutons portent le GESTE, pas l'état — donc NEUTRES, jamais tricolores. Ce n'est pas trois boutons
    d'action concurrents, c'est UNE question à trois sorties exhaustives, et chacune fait sortir la
@@ -543,11 +543,11 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .acc-row.has-choix{flex-wrap:wrap}
 .acc-choix{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
 .acc-choix-btn{border:1px solid #E8EBEF;background:#fff;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:600;line-height:1;color:#2F3841;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .12s}
-.acc-choix-btn:hover{border-color:#0EA5E9;background:#F0F9FF;color:#10151B}
+.acc-choix-btn:hover{border-color:#D0D5DC;background:#E8EBEF;color:#10151B}
 .acc-row-badge{font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
 .acc-badge-urgent{background:#FEE2E2;color:#B91C1C}
 .acc-badge-soon{background:#FEF3C7;color:#92400E}
-.acc-badge-info{background:#E0F2FE;color:#075985}
+.acc-badge-info{background:#E8EBEF;color:#424B54}
 .acc-badge-late{background:#FEE2E2;color:#B91C1C}
 .acc-badge-purple{background:#F3E8FF;color:#7E22CE}
 .acc-badge-warn{background:#FEF3C7;color:#92400E}
@@ -561,7 +561,7 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .settings-tabs{display:flex;gap:6px;margin-bottom:28px;padding:6px;background:#10151B;border-radius:12px;box-shadow:0 4px 12px rgba(16,21,27,.15)}
 .settings-tab-btn{flex:1;font-size:13px;padding:11px 18px;background:transparent;border:none;border-radius:8px;color:#98A2AD;cursor:pointer;font-family:inherit;font-weight:700;letter-spacing:.02em;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .settings-tab-btn:hover{color:#fff;background:rgba(255,255,255,.06)}
-.settings-tab-btn.on{color:#10151B;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.settings-tab-btn.on{color:#10151B;background:#fff;box-shadow:0 0 0 2px #B6F000,0 2px 8px rgba(0,0,0,.15)}
 .settings-tab-content{display:none}
 .settings-tab-content.on{display:block;animation:settingsTabFade .2s ease-out}
 @keyframes settingsTabFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
@@ -631,10 +631,10 @@ header h1{font-size:18px;font-weight:500;color:#F1F3F5;letter-spacing:.02em;font
 .sb-section[data-color="amber"] .sb-section-title::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#424B54;margin-right:7px;vertical-align:middle}
 .sb-section[data-color="gray"] .sb-section-title::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#424B54;margin-right:7px;vertical-align:middle}
 .sp{flex:1}
-.badd{font-size:12px;padding:7px 16px;background:#0EA5E9;color:#fff;border:1px solid #0EA5E9;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;letter-spacing:.02em;transition:all .15s}
-.badd:hover{background:#0284C7;border-color:#0284C7}
-.bmail{font-size:12px;padding:7px 14px;background:#fff;color:#0EA5E9;border:1px solid #0EA5E9;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;letter-spacing:.02em;transition:all .15s;margin-right:8px}
-.bmail:hover{background:#E0F2FE;border-color:#0284C7;color:#0284C7}
+.badd{font-size:12px;padding:7px 16px;background:#B6F000;color:#161C23;border:1px solid #B6F000;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;letter-spacing:.02em;transition:all .15s}
+.badd:hover{background:#A5DB00;border-color:#A5DB00}
+.bmail{font-size:12px;padding:7px 14px;background:#fff;color:#161C23;border:1px solid #D0D5DC;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;letter-spacing:.02em;transition:all .15s;margin-right:8px}
+.bmail:hover{background:#E8EBEF;border-color:#D0D5DC;color:#161C23}
 .bmail:disabled{opacity:.5;cursor:not-allowed}
 
 /* Étape 33 — marqueurs collaboration : barre mauve = dossier partagé (sortant) ou reçu (entrant) */
@@ -934,7 +934,7 @@ td.emc:hover .cpb{opacity:1}
 .wiz-section-title{font-size:10px;font-weight:700;color:#626C78;text-transform:uppercase;letter-spacing:.1em;text-align:left;margin:18px 0 8px}
 .wiz-section-title:first-of-type{margin-top:0}
 .wiz-option{display:flex;align-items:center;gap:14px;padding:14px 18px;border:1.5px solid #D0D5DC;border-radius:10px;margin-bottom:8px;cursor:pointer;text-align:left;transition:all .15s;background:#fff;width:100%;font-family:inherit}
-.wiz-option:hover{border-color:#0EA5E9;background:#F0F9FF;transform:translateY(-1px);box-shadow:0 4px 12px rgba(14,165,233,.1)}
+.wiz-option:hover{border-color:#D0D5DC;background:#E8EBEF;transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,21,27,.1)}
 .wiz-option.recommended{border-color:#22C55E;background:#F0FDF4}
 .wiz-option.recommended:hover{border-color:#16A34A;background:#DCFCE7}
 .wiz-option.local{border-color:#FCD34D;background:#FFFBEB}
@@ -946,22 +946,22 @@ td.emc:hover .cpb{opacity:1}
 .wiz-option-path{font-size:11px;color:#626C78;font-family:'Consolas',monospace;word-break:break-all}
 .wiz-option-warn{font-size:11px;color:#92400E;margin-top:4px;font-style:italic}
 .wiz-option-arrow{font-size:20px;color:#98A2AD;flex-shrink:0}
-.wiz-option:hover .wiz-option-arrow{color:#0EA5E9}
+.wiz-option:hover .wiz-option-arrow{color:#161C23}
 /* Trial signup form dans le wizard */
 .wiz-form{text-align:left;margin-top:4px}
 .wiz-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .wiz-form-field{margin-bottom:12px}
 .wiz-form-field label{display:block;font-size:11px;font-weight:700;color:#424B54;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
 .wiz-form-field input{width:100%;padding:10px 12px;border:1.5px solid #D0D5DC;border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:#fff;color:#10151B}
-.wiz-form-field input:focus{border-color:#0EA5E9;box-shadow:0 0 0 3px rgba(14,165,233,.15)}
+.wiz-form-field input:focus{border-color:#161C23;box-shadow:0 0 0 3px rgba(182,240,0,.35)}
 .wiz-form-error{color:#991B1B;font-size:12px;margin:4px 0 10px;min-height:16px;font-weight:500}
-.wiz-cta{width:100%;padding:13px 16px;background:#0EA5E9;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px;transition:all .15s;letter-spacing:.02em}
-.wiz-cta:hover:not(:disabled){background:#0284C7;transform:translateY(-1px);box-shadow:0 4px 12px rgba(14,165,233,.25)}
+.wiz-cta{width:100%;padding:13px 16px;background:#B6F000;color:#161C23;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px;transition:all .15s;letter-spacing:.02em}
+.wiz-cta:hover:not(:disabled){background:#A5DB00;transform:translateY(-1px);box-shadow:0 4px 12px rgba(182,240,0,.35)}
 .wiz-cta:disabled{opacity:.5;cursor:not-allowed}
 .wiz-cta.secondary{background:#22C55E}
 .wiz-cta.secondary:hover:not(:disabled){background:#16A34A;box-shadow:0 4px 12px rgba(34,197,94,.25)}
 .wiz-form-hint{font-size:12px;color:#626C78;margin-top:14px;text-align:center;line-height:1.5}
-.wiz-link{display:inline-block;margin-top:14px;font-size:13px;color:#0EA5E9;text-decoration:none;cursor:pointer;background:none;border:none;font-family:inherit;padding:4px 8px}
+.wiz-link{display:inline-block;margin-top:14px;font-size:13px;color:#161C23;text-decoration:none;cursor:pointer;background:none;border:none;font-family:inherit;padding:4px 8px}
 .wiz-link:hover{text-decoration:underline}
 .wiz-trial-badge{display:inline-flex;align-items:center;gap:6px;background:#DCFCE7;color:#15803D;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:14px}
 
@@ -988,7 +988,7 @@ td.emc:hover .cpb{opacity:1}
 .renew-plan.featured .renew-plan-desc{color:#15803D;font-weight:700}
 .renew-steps-title{font-size:11px;font-weight:700;color:#626C78;text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
 .renew-step{display:flex;gap:14px;margin-bottom:14px;align-items:flex-start}
-.renew-step-num{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:#0EA5E9;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.renew-step-num{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:#B6F000;color:#161C23;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 .renew-step-content{flex:1;min-width:0}
 .renew-step-title{font-size:14px;font-weight:700;color:#10151B;margin-bottom:4px}
 .renew-step-detail{font-size:12px;color:#424B54;line-height:1.7}
@@ -998,10 +998,10 @@ td.emc:hover .cpb{opacity:1}
 .renew-btn{padding:10px 18px;font-size:13px;font-weight:700;border-radius:8px;border:none;cursor:pointer;font-family:inherit;transition:all .15s}
 .renew-btn-ghost{background:#fff;color:#424B54;border:1px solid #D0D5DC}
 .renew-btn-ghost:hover{background:#F1F3F5}
-.renew-btn-primary{background:#0EA5E9;color:#fff}
-.renew-btn-primary:hover{background:#0284C7;transform:translateY(-1px);box-shadow:0 4px 12px rgba(14,165,233,.25)}
+.renew-btn-primary{background:#B6F000;color:#161C23}
+.renew-btn-primary:hover{background:#A5DB00;transform:translateY(-1px);box-shadow:0 4px 12px rgba(182,240,0,.35)}
 .renew-banner-cta{display:inline-block;padding:4px 10px;background:#fff;color:#10151B;border-radius:6px;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;border:none;margin-left:8px;text-decoration:none}
-.renew-banner-cta:hover{background:#F0F9FF;color:#0284C7}
+.renew-banner-cta:hover{background:#E8EBEF;color:#161C23}
 
 /* Modal pré-OAuth Google Calendar */
 #gcalPreOverlay{display:none;position:fixed;inset:0;background:rgba(16,21,27,.7);backdrop-filter:blur(6px);z-index:100002;align-items:center;justify-content:center;padding:30px 16px;overflow-y:auto}
@@ -1014,7 +1014,7 @@ td.emc:hover .cpb{opacity:1}
 .gcal-pre-subtitle{font-size:12px;color:#98A2AD}
 .gcal-pre-body{padding:22px 28px}
 .gcal-pre-step{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start;font-size:13px;line-height:1.5;color:#2F3841}
-.gcal-pre-step-num{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:#0EA5E9;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.gcal-pre-step-num{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:#B6F000;color:#161C23;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
 .gcal-pre-step strong{color:#10151B}
 .gcal-pre-warning{background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:12px 14px;margin:14px 0;font-size:12.5px;color:#78350F;line-height:1.5}
 .gcal-pre-warning strong{color:#92400E}
@@ -1024,7 +1024,7 @@ td.emc:hover .cpb{opacity:1}
 /* ── BANNIÈRE LICENCE (état activation/expiration) ──── */
 .lic-banner{display:none;align-items:center;gap:12px;padding:9px 18px;font-size:12px;font-weight:600;letter-spacing:.02em;border-bottom:1px solid transparent}
 .lic-banner.show{display:flex}
-.lic-banner.info{background:#E0F2FE;color:#075985;border-bottom-color:#7DD3FC}
+.lic-banner.info{background:#E8EBEF;color:#424B54;border-bottom-color:#D0D5DC}
 .lic-banner.warn{background:#FEF3C7;color:#78350F;border-bottom-color:#FCD34D}
 .lic-banner.error{background:#FEE2E2;color:#991B1B;border-bottom-color:#FCA5A5}
 .lic-banner-msg{flex:1}
@@ -1053,8 +1053,8 @@ body.app-readonly th .rz{pointer-events:none}
 .cal-nav-btn{width:34px;height:34px;border-radius:8px;border:1px solid #D0D5DC;background:#fff;color:#424B54;cursor:pointer;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:inherit}
 .cal-nav-btn:hover{background:#F1F3F5;border-color:#98A2AD;color:#10151B}
 .cal-title{font-size:20px;font-weight:700;color:#10151B;min-width:180px;text-align:center;text-transform:capitalize}
-.cal-today-btn{padding:7px 14px;border-radius:8px;border:1px solid #0EA5E9;background:#fff;color:#0EA5E9;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;letter-spacing:.04em;transition:all .15s}
-.cal-today-btn:hover{background:#0EA5E9;color:#fff}
+.cal-today-btn{padding:7px 14px;border-radius:8px;border:1px solid #D0D5DC;background:#fff;color:#161C23;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;letter-spacing:.04em;transition:all .15s}
+.cal-today-btn:hover{background:#E8EBEF;color:#161C23}
 .cal-stats{display:flex;gap:14px;align-items:center;font-size:11px;color:#626C78;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .cal-stats span{padding:3px 8px;background:#F1F3F5;border-radius:10px}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:#E8EBEF;border:1px solid #E8EBEF;border-radius:10px;overflow:hidden}
@@ -1065,8 +1065,8 @@ body.app-readonly th .rz{pointer-events:none}
 .cal-cell.other-month .cal-day-num{color:#D0D5DC}
 .cal-cell.weekend{background:#FCFDFD}
 .cal-cell.weekend.other-month{background:#F8F9FA}
-.cal-cell.today{background:#FEF3C7}
-.cal-cell.today .cal-day-num{color:#92400E;font-weight:800;background:#F59E0B;color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.cal-cell.today{background:#F6FDE0}
+.cal-cell.today .cal-day-num{color:#161C23;font-weight:800;background:#B6F000;color:#161C23;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
 .cal-day-num{font-size:12px;font-weight:600;color:#424B54;flex-shrink:0}
 .cal-events{display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1}
 .cal-event{display:flex;align-items:center;gap:4px;padding:2px 5px;border-radius:4px;font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid;transition:all .1s;line-height:1.4}
@@ -1080,7 +1080,7 @@ body.app-readonly th .rz{pointer-events:none}
 .cal-ev-amber{background:#FEF3C7;border-left-color:#F59E0B;color:#92400E}
 .cal-ev-purple{background:#FAF5FF;border-left-color:#7C3AED;color:#6B21A8}
 .cal-more{font-size:10px;color:#626C78;padding:2px 5px;cursor:pointer;font-weight:600}
-.cal-more:hover{color:#0EA5E9;text-decoration:underline}
+.cal-more:hover{color:#161C23;text-decoration:underline}
 
 /* ── DASHBOARD ─────────────────────────────────────────── */
 .dash-wrap{padding:18px 22px 32px;max-width:1200px;margin:0 auto}
@@ -1088,18 +1088,18 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-todo{background:#fff;border:1px solid #E8EBEF;border-radius:14px;padding:18px 20px;margin-top:24px;box-shadow:0 1px 3px rgba(16,21,27,.05)}
 .dash-todo-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .dash-todo-title{font-size:15px;font-weight:700;color:#10151B}
-.dash-todo-count{font-size:11px;font-weight:700;color:#0EA5E9;background:#E0F2FE;padding:2px 9px;border-radius:10px}
+.dash-todo-count{font-size:11px;font-weight:700;color:#424B54;background:#E8EBEF;padding:2px 9px;border-radius:10px}
 .dash-todo-add{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .dash-todo-add #todo-input{flex:1;min-width:180px;padding:9px 12px;border:1.5px solid #D0D5DC;border-radius:8px;font-size:13px;font-family:inherit;color:#10151B}
 .dash-todo-add #todo-date{padding:9px 10px;border:1.5px solid #D0D5DC;border-radius:8px;font-size:13px;font-family:inherit;color:#10151B}
-.dash-todo-add #todo-input:focus,.dash-todo-add #todo-date:focus{outline:none;border-color:#0EA5E9;box-shadow:0 0 0 2px rgba(14,165,233,.15)}
-.dash-todo-addbtn{background:#0EA5E9;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
-.dash-todo-addbtn:hover{background:#0284C7}
+.dash-todo-add #todo-input:focus,.dash-todo-add #todo-date:focus{outline:none;border-color:#161C23;box-shadow:0 0 0 2px rgba(182,240,0,.35)}
+.dash-todo-addbtn{background:#B6F000;color:#161C23;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
+.dash-todo-addbtn:hover{background:#A5DB00}
 .dash-todo-list{display:flex;flex-direction:column;gap:2px}
 .dash-todo-empty{text-align:center;color:#98A2AD;font-style:italic;font-size:13px;padding:18px}
 .todo-row{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:8px;transition:background .1s}
 .todo-row:hover{background:#FAFBFC}
-.todo-row input[type=checkbox]{width:17px;height:17px;cursor:pointer;flex-shrink:0;accent-color:#0EA5E9}
+.todo-row input[type=checkbox]{width:17px;height:17px;cursor:pointer;flex-shrink:0;accent-color:#161C23}
 .todo-txt{flex:1;min-width:0;font-size:13px;color:#10151B;line-height:1.4}
 .todo-row.done .todo-txt{text-decoration:line-through;color:#98A2AD}
 .todo-ech{font-size:11px;font-weight:600;color:#626C78;background:#F1F3F5;padding:2px 8px;border-radius:8px;white-space:nowrap;flex-shrink:0}
@@ -1115,7 +1115,7 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-todo-ech{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-6px 0 14px;padding:9px 12px;background:#FAFBFC;border:1.5px solid #E8EBEF;border-radius:8px}
 .dash-todo-ech-q{font-size:12px;color:#424B54;font-weight:600}
 .dash-todo-ech input[type=date]{padding:7px 10px;border:1.5px solid #D0D5DC;border-radius:8px;font-size:13px;font-family:inherit;color:#10151B}
-.dash-todo-ech input[type=date]:focus{outline:none;border-color:#0EA5E9;box-shadow:0 0 0 2px rgba(14,165,233,.15)}
+.dash-todo-ech input[type=date]:focus{outline:none;border-color:#161C23;box-shadow:0 0 0 2px rgba(182,240,0,.35)}
 .dash-todo-ech-btn{background:#fff;color:#424B54;border:1.5px solid #D0D5DC;border-radius:8px;padding:7px 14px;font-size:12px;font-family:inherit;cursor:pointer}
 .dash-todo-ech-btn:hover{border-color:#98A2AD;color:#10151B}
 .dash-todo-ech-x{margin-left:auto;border:none;background:none;color:#D0D5DC;cursor:pointer;font-size:14px;font-family:inherit;padding:2px 6px}
@@ -1124,7 +1124,7 @@ body.app-readonly th .rz{pointer-events:none}
 .todo-cal:hover{opacity:1;filter:none}
 .todo-cal.on{opacity:1;filter:none}
 .todo-edit{border:none;background:none;color:#D0D5DC;cursor:pointer;font-size:13px;padding:2px 6px;flex-shrink:0;line-height:1}
-.todo-edit:hover{color:#0EA5E9}
+.todo-edit:hover{color:#161C23}
 .todo-del{border:none;background:none;color:#D0D5DC;cursor:pointer;font-size:14px;padding:2px 6px;flex-shrink:0;line-height:1}
 .todo-del:hover{color:#DC2626}
 /* Flash de surlignage quand on saute vers une PA archivée depuis le badge Acheteur */
@@ -1135,7 +1135,7 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-section{margin-bottom:28px}
 .dash-section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap}
 .dash-section-title{font-size:11px;font-weight:800;color:#424B54;text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:8px}
-.dash-section-title::before{content:'';width:6px;height:18px;border-radius:3px;background:var(--accent,#0EA5E9)}
+.dash-section-title::before{content:'';width:6px;height:18px;border-radius:3px;background:var(--accent,#161C23)}
 .dash-section.dash-funnel .dash-section-title{--accent:#84CC16}
 .dash-section.dash-trend .dash-section-title{--accent:#7C3AED}
 .dash-section-period{font-size:12px;color:#626C78;font-weight:500;text-transform:none;letter-spacing:0}
@@ -1180,7 +1180,7 @@ body.app-readonly th .rz{pointer-events:none}
 .dash-funnel-bar.color-cyan{background:linear-gradient(90deg,#0193BD,#00B4E6)}
 .dash-funnel-bar.color-red{background:linear-gradient(90deg,#E11D48,#F43F5E)}
 .dash-funnel-bar.color-amber{background:linear-gradient(90deg,#D97706,#F59E0B)}
-.dash-funnel-conv{font-size:11px;color:#0EA5E9;font-weight:700;margin-top:4px;padding-left:12px;display:flex;align-items:center;gap:4px}
+.dash-funnel-conv{font-size:11px;color:#424B54;font-weight:700;margin-top:4px;padding-left:12px;display:flex;align-items:center;gap:4px}
 
 .dash-card{background:#fff;border:1px solid #E8EBEF;border-radius:10px;padding:20px}
 .dash-bars{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:180px;padding:8px 0;border-bottom:1px solid #E8EBEF}
@@ -1218,6 +1218,10 @@ body.app-readonly th .rz{pointer-events:none}
 /* [HAB-1a] habillage graphite et lime : règles ajoutées (couleurs seulement, rien ne bouge) */
 .stat:not(.stat-rose){background-image:linear-gradient(135deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,0) 55%)}
 header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;height:20px;background:#B6F000;transform:skewX(-14deg);pointer-events:none}
+/* [HAB-1b] bleu générique vers lime et graphite : règles ajoutées (ombres et accent seulement) */
+.badd,.tpl-btn.primary,.bank-add-btn,.dash-todo-addbtn,.wiz-cta,.renew-btn-primary{box-shadow:0 2px 8px rgba(182,240,0,.35)}
+.tpl-fg input:focus,.tpl-fg textarea:focus{box-shadow:0 0 0 3px rgba(182,240,0,.35)}
+:where(input[type=checkbox],input[type=radio]){accent-color:#161C23}
 </style>
 <style id="covis-sty"></style></head>
 <body>
@@ -1393,7 +1397,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
       <div class="wiz-title">Connecter Google Calendar</div>
       <div class="wiz-sub">Synchronise automatiquement tes rendez-vous, inspections et signatures avec ton agenda &mdash; accessible partout.</div>
       <div class="wiz-form">
-        <div style="background:#F0F9FF;border:1px solid #BAE6FD;border-radius:10px;padding:14px 16px;margin-bottom:14px;font-size:13px;color:#0C4A6E;text-align:left;line-height:1.6">
+        <div style="background:#F1F3F5;border:1px solid #D0D5DC;border-radius:10px;padding:14px 16px;margin-bottom:14px;font-size:13px;color:#424B54;text-align:left;line-height:1.6">
           <strong>Pourquoi connecter ?</strong>
           <ul style="margin:8px 0 0 18px;padding:0">
             <li>&#128241; Voir tes &eacute;v&eacute;nements TRI-ANGLE sur ton t&eacute;l&eacute;phone</li>
@@ -1560,7 +1564,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
         <div class="accueil-grid">
           <div class="acc-card" id="acc-rdv-card">
             <div class="acc-card-head">
-              <div class="acc-card-title"><span class="acc-dot" style="background:#0EA5E9"></span> Rendez-vous du jour</div>
+              <div class="acc-card-title"><span class="acc-dot" style="background:#161C23"></span> Rendez-vous du jour</div>
               <div class="acc-card-count" id="acc-rdv-count">0</div>
             </div>
             <div class="acc-list" id="acc-rdv-list"></div>
@@ -1940,7 +1944,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
             <button class="btn-export" id="btnSmsConnect" onclick="smsConnect()">&#10003; Activer la capture SMS</button>
             <button class="btn-import" id="btnSmsDisconnect" onclick="smsDisconnect()" style="display:none;color:#DC2626;border-color:#FECACA">D&eacute;sactiver</button>
           </div>
-          <div style="font-size:11px;color:#626C78;margin-top:12px;line-height:1.6;background:#F0F9FF;padding:12px 14px;border-radius:6px;border-left:3px solid #0EA5E9">
+          <div style="font-size:11px;color:#626C78;margin-top:12px;line-height:1.6;background:#F1F3F5;padding:12px 14px;border-radius:6px;border-left:3px solid #626C78">
             <strong style="color:#10151B">&#128161; Comment l'utiliser :</strong><br>
             <strong>1.</strong> Active la capture (ton num&eacute;ro perso ci-dessus).<br>
             <strong>2.</strong> Sauve le num&eacute;ro TRI-ANGLE comme contact sur ton t&eacute;l&eacute;phone (affich&eacute; ci-dessous une fois activ&eacute;).<br>
@@ -1964,7 +1968,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
           </div>
           <div id="updateProgressWrap" style="display:none;margin-bottom:12px">
             <div style="height:6px;background:#E8EBEF;border-radius:3px;overflow:hidden">
-              <div id="updateProgressBar" style="height:100%;width:0%;background:#0EA5E9;transition:width .25s ease-out;border-radius:3px"></div>
+              <div id="updateProgressBar" style="height:100%;width:0%;background:#161C23;transition:width .25s ease-out;border-radius:3px"></div>
             </div>
             <div id="updateProgressMeta" style="font-size:11px;color:#626C78;margin-top:6px;font-family:'Consolas',monospace;letter-spacing:.02em"></div>
           </div>
@@ -2081,7 +2085,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
           <button class="btn-import" onclick="_impPickFile()" style="font-size:14px;padding:10px 18px">&#128193; Choisir un fichier&hellip;</button>
           <div style="font-size:12px;color:#626C78;margin-top:10px">Excel (.xlsx, .xls) ou CSV. <strong>Rien ne sera &eacute;crit avant ton accord.</strong></div>
         </div>
-        <div id="impFileInfo" style="display:none;margin-top:16px;padding:12px 14px;background:#FAFBFC;border:1px solid #E8EBEF;border-left:4px solid #0EA5E9;border-radius:6px"></div>
+        <div id="impFileInfo" style="display:none;margin-top:16px;padding:12px 14px;background:#FAFBFC;border:1px solid #E8EBEF;border-left:4px solid #626C78;border-radius:6px"></div>
         <div id="impSheetPick" style="display:none;margin-top:14px"></div>
         <div id="impErr1" style="display:none;margin-top:14px;padding:12px 14px;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;border-radius:6px;font-size:13px;color:#991B1B"></div>
       </div>
@@ -2110,7 +2114,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
       <div id="impScreen4" style="display:none">
         <div id="impPreviewHead" style="font-size:13px;color:#424B54;margin-bottom:12px"></div>
         <div id="impPreview"></div>
-        <div style="margin-top:18px;padding:12px 14px;background:#F0F9FF;border:1px solid #BAE6FD;border-left:4px solid #0EA5E9;border-radius:6px;font-size:13px;color:#0C4A6E">
+        <div style="margin-top:18px;padding:12px 14px;background:#F1F3F5;border:1px solid #D0D5DC;border-left:4px solid #626C78;border-radius:6px;font-size:13px;color:#424B54">
           Tout ira dans <strong>Autres contacts</strong>. Rien n'est class&eacute; en prospect et <strong>aucune relance ne sera d&eacute;clench&eacute;e</strong> : tu ranges ensuite qui tu veux, quand tu veux. Une copie de s&eacute;curit&eacute; est prise juste avant, et cet import pourra &ecirc;tre annul&eacute; d'un clic.
         </div>
         <div class="settings-actions" style="margin-top:16px">
@@ -2172,7 +2176,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
             <option>Centris</option><option>Messenger</option><option>Courriel</option><option>Téléphone</option><option selected>SMS</option><option>Walk-in</option><option>Autre</option>
           </select>
         </div>
-        <div class="tpl-fg" style="margin-bottom:8px"><label>&nbsp;</label><div id="smsCf-addrHint" style="font-size:11px;color:#0EA5E9;padding:9px 0">—</div></div>
+        <div class="tpl-fg" style="margin-bottom:8px"><label>&nbsp;</label><div id="smsCf-addrHint" style="font-size:11px;color:#424B54;padding:9px 0">—</div></div>
       </div>
       <div class="tpl-fg" style="margin-bottom:8px">
         <label>Propriété concernée</label>
@@ -5723,7 +5727,7 @@ function _openCentris(no){if(!no)return;var url='https://www.centris.ca/fr/propr
 // \u00c9tape 24 \u2014 Courtier : lookup nom dans db.courtiers, clic ouvre popup info, "(non assign\u00e9)" si vide
 function _courtierById(id){if(!id)return null;for(var i=0;i<(db.courtiers||[]).length;i++){if(db.courtiers[i].id===id)return db.courtiers[i];}return null;}
 function _courtierFullName(c){if(!c)return'';return((c.prenom||'')+' '+(c.nom||'')).trim()||'(sans nom)';}
-function fmCourtier(id){var c=_courtierById(id);if(!c)return'<span style="color:#98A2AD;font-style:italic">+ Assigner</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#98A2AD">'+esc(c.agence)+'</span>':'');}
+function fmCourtier(id){var c=_courtierById(id);if(!c)return'<span style="color:#98A2AD;font-style:italic">+ Assigner</span>';return'<span style="color:#161C23;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#98A2AD">'+esc(c.agence)+'</span>':'');}
 // Étape 24 — Représentation (côté pa-en-vente) : vide → badge mauve "Double rep.", set → badge bleu "[Nom courtier]"
 // [TERM-2d] « Non représenté » décidé EXACTEMENT comme la cellule « Courtier » (ex-« Représentation », [TERM-2f]) (fmCourtierColl) : aucun
 // courtier trouvé dans la banque — vide, OU assigné puis supprimé de la banque.
@@ -5732,13 +5736,13 @@ function _paNonRepresente(rec){return !_courtierById(rec&&rec.courtierId)&&!_paC
 // (le courtier est dans la banque du collègue). Seul un nom envoyé VIDE (inconnu chez le collègue aussi) la laisse
 // « Non représenté ». Sans nom du tout (collègue resté en 0.3.55) : représenté, nom inconnu.
 function _paCourtierCollegue(rec){return !!(rec&&rec.courtierId&&_collabRecu(rec)&&!_courtierById(rec.courtierId)&&rec._collabCourtierNom!=='');}
-function _fmCourtierCollegue(rec){return'<span style="color:#0EA5E9;font-weight:600" title="Courtier inscrit chez ton collègue">'+(rec._collabCourtierNom?esc(rec._collabCourtierNom):'Courtier du collègue')+'</span><br><span style="font-size:10px;color:#98A2AD">chez ton collègue</span>';}
+function _fmCourtierCollegue(rec){return'<span style="color:#161C23;font-weight:600" title="Courtier inscrit chez ton collègue">'+(rec._collabCourtierNom?esc(rec._collabCourtierNom):'Courtier du collègue')+'</span><br><span style="font-size:10px;color:#98A2AD">chez ton collègue</span>';}
 // [COND-6] C — promesse créée par la mise à jour, acheteur pas encore indiqué, sans courtier : on ne sait PAS s'il est
 // représenté. Badge neutre « À préciser », pas de cases VI / CVAN. _paNonRepresente ne change pas pour les autres.
 function _paCourtierAPreciser(rec){return _cond4APreciser(rec)&&!rec.courtierId;}
 var BADGE_COURTIER_APRECISER='<span class="badge bbg" style="background:#F1F3F5;color:#626C78;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">À préciser</span>';
 var CASES_NR={viFait:1,cvanRemis:1}; // [TERM-2d] cases de l'acheteur non représenté (promesses reçues)
-function fmCourtierColl(id,rec){var c=_courtierById(id);if(!c&&_paCourtierCollegue(rec))return _fmCourtierCollegue(rec);if(!c)return'<span class="badge bbg" style="background:#F3E8FF;color:#7E22CE;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Non représenté</span>';return'<span style="color:#0EA5E9;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#98A2AD">'+esc(c.agence)+'</span>':'');}
+function fmCourtierColl(id,rec){var c=_courtierById(id);if(!c&&_paCourtierCollegue(rec))return _fmCourtierCollegue(rec);if(!c)return'<span class="badge bbg" style="background:#F3E8FF;color:#7E22CE;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Non représenté</span>';return'<span style="color:#161C23;font-weight:600">'+esc(_courtierFullName(c))+'</span>'+(c.agence?'<br><span style="font-size:10px;color:#98A2AD">'+esc(c.agence)+'</span>':'');}
 
 function etd(col,tab,id,display,extra,titleAttr){
   var ci=COLS[tab].indexOf(col);
@@ -6535,8 +6539,8 @@ function renderTab(tab){
         if(col.f==="notaire"){
           var notH=condCell(rec[col.f]);
           var notObj=rec.notaireId?_notaireById(rec.notaireId):null;
-          if(notObj)notH+='<br><span style="font-size:10px;color:#0EA5E9;font-weight:600">⚖️ '+esc(_notaireFullName(notObj))+'</span>';
-          else if(rec.notaireId&&_collabRecu(rec)&&rec._collabNotaireNom)notH+='<br><span style="font-size:10px;color:#0EA5E9;font-weight:600" title="Notaire inscrit chez ton collègue">⚖️ '+esc(rec._collabNotaireNom)+'</span>'; // [COND-8]
+          if(notObj)notH+='<br><span style="font-size:10px;color:#161C23;font-weight:600">⚖️ '+esc(_notaireFullName(notObj))+'</span>';
+          else if(rec.notaireId&&_collabRecu(rec)&&rec._collabNotaireNom)notH+='<br><span style="font-size:10px;color:#161C23;font-weight:600" title="Notaire inscrit chez ton collègue">⚖️ '+esc(rec._collabNotaireNom)+'</span>'; // [COND-8]
           h+=etd(col,tab,rec.id,notH);
         } else {
           h+=etd(col,tab,rec.id,condCell(rec[col.f],col.f==='paEcheance'));
@@ -6581,7 +6585,7 @@ function renderTab(tab){
         var dv=rec[col.f];
         var dDisp=dv?'<span title="'+esc(fdTitle(dv))+'">'+fd(dv)+'</span>':fd(dv);
         // Étape 26/35 — colonne "Notaire (signé)" des archives : afficher aussi le nom du notaire
-        if(col.f==="dateNotaire"&&rec.notaireId){var _no=_notaireById(rec.notaireId);if(_no)dDisp+='<br><span style="font-size:10px;color:#0EA5E9;font-weight:600">⚖️ '+esc(_notaireFullName(_no))+'</span>';}
+        if(col.f==="dateNotaire"&&rec.notaireId){var _no=_notaireById(rec.notaireId);if(_no)dDisp+='<br><span style="font-size:10px;color:#161C23;font-weight:600">⚖️ '+esc(_notaireFullName(_no))+'</span>';}
         h+=etd(col,tab,rec.id,dDisp);
       } else if(col.t==="select"){
         var val=rec[col.f]||"\u2014";
@@ -9189,7 +9193,7 @@ function renderDemandes(){
       +'<div class="dem-prop-meta">'+esc(lbl.name)+(lbl.prix?' · '+esc(lbl.prix):'')+'</div>'
       +'</div>'
       +'<div class="dem-prop-badges">'+badges+'</div>'
-      +(actives.length?'<button class="dem-btn" style="color:#0EA5E9;border-color:#BAE6FD" onclick="event.stopPropagation();openMailPickerBulkForProperty(\''+v.id+'\')" title="Envoyer un courriel à toutes les demandes actives de cette propriété">&#9993; Envoyer à tous</button>':'')
+      +(actives.length?'<button class="dem-btn" style="color:#161C23;border-color:#D0D5DC" onclick="event.stopPropagation();openMailPickerBulkForProperty(\''+v.id+'\')" title="Envoyer un courriel à toutes les demandes actives de cette propriété">&#9993; Envoyer à tous</button>':'')
       +'<button class="dem-btn" style="color:#0F766E;border-color:#99F6E4" onclick="event.stopPropagation();openPJModal(\''+v.id+'\')" title="Pièces jointes de la propriété (fiche, zonage, cadastre, taxes, déclaration du vendeur...)">📎 PJ'+(_pjCountById(v.id)?' <span class="pj-dem-badge">'+_pjCountById(v.id)+'</span>':'')+'</button>'
       +'<button class="dem-btn muted" onclick="event.stopPropagation();doEdit(\'v\',\''+v.id+'\')">Ouvrir fiche</button>'
       +'</div>');
@@ -9252,7 +9256,7 @@ function _demRowHtml(d,status,archived){
     }
     else disp=val?esc(val):'<span style="color:#D0D5DC">—</span>';
     // En mode broker-only : la première cellule vide (prenom) affiche "🤝 via courtier" pour expliquer le vide
-    if(isBrokerOnly&&field==='prenom'&&!val)disp='<span style="color:#0EA5E9;font-style:italic;font-weight:600">🤝 via courtier</span>';
+    if(isBrokerOnly&&field==='prenom'&&!val)disp='<span style="color:#424B54;font-style:italic;font-weight:600">🤝 via courtier</span>';
     var titleAttr=(type==='textarea'&&val)?' title="'+esc(val)+'"':'';
     return '<td class="ei" onclick="editDemandeCell(event,\''+did+'\',\''+field+'\',\''+type+'\')"'+titleAttr+'>'+disp+'</td>';
   };
@@ -9280,9 +9284,9 @@ function _demRowHtml(d,status,archived){
   var couRep=d.courtierId?_courtierById(d.courtierId):null;
   var couCellHtml;
   if(couRep){
-    couCellHtml='<span style="color:#0EA5E9;font-weight:600;cursor:pointer" onclick="event.stopPropagation();openCourtierInfo(\''+esc(d.courtierId)+'\',\'demandes\',\''+did+'\',true)" title="Voir fiche courtier">'+esc(_courtierFullName(couRep))+'</span>'+(couRep.agence?'<br><span style="font-size:10px;color:#98A2AD">'+esc(couRep.agence)+'</span>':'');
+    couCellHtml='<span style="color:#161C23;font-weight:600;cursor:pointer" onclick="event.stopPropagation();openCourtierInfo(\''+esc(d.courtierId)+'\',\'demandes\',\''+did+'\',true)" title="Voir fiche courtier">'+esc(_courtierFullName(couRep))+'</span>'+(couRep.agence?'<br><span style="font-size:10px;color:#98A2AD">'+esc(couRep.agence)+'</span>':'');
   } else {
-    couCellHtml='<span style="cursor:pointer" onclick="event.stopPropagation();openCourtierPicker(\'demandes\',\''+did+'\',true)"><span class="badge bbg" style="background:#F1F3F5;color:#424B54;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Direct</span> <span style="font-size:10px;color:#0EA5E9">+ courtier?</span></span>';
+    couCellHtml='<span style="cursor:pointer" onclick="event.stopPropagation();openCourtierPicker(\'demandes\',\''+did+'\',true)"><span class="badge bbg" style="background:#F1F3F5;color:#424B54;border-radius:10px;padding:2px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Direct</span> <span style="font-size:10px;color:#424B54">+ courtier?</span></span>';
   }
   var couCell='<td>'+couCellHtml+'</td>';
   // Si broker-only, on ajoute une classe pour le tint bleu pâle de la ligne
@@ -10058,11 +10062,11 @@ function openMailPicker(section,recordId){
   var sec=_tplFindSection(section);
   var tag=document.getElementById('tpl-pick-section');
   if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}
-  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(fullName)+'</strong>'+(courriel?' &middot; <span style="color:#0EA5E9">'+esc(courriel)+'</span>':' <span style="color:#DC2626">(pas de courriel)</span>');
+  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(fullName)+'</strong>'+(courriel?' &middot; <span style="color:#424B54">'+esc(courriel)+'</span>':' <span style="color:#DC2626">(pas de courriel)</span>');
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#0EA5E9;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -10107,7 +10111,7 @@ function _renderCourtierPickList(filter){
   var all=(db.courtiers||[]).slice().sort(function(a,b){return _courtierFullName(a).localeCompare(_courtierFullName(b),'fr');});
   if(f){all=all.filter(function(c){return norm(_courtierFullName(c)+' '+(c.agence||'')+' '+(c.courriel||'')).indexOf(f)!==-1;});}
   if(all.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">'+(filter?'Aucun courtier trouvé pour « '+esc(filter)+' »':'Aucun courtier enregistré.')+'<br><a href="javascript:void(0)" onclick="openCourtierEdit(null)" style="color:#0EA5E9;font-weight:700">+ Créer un courtier</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">'+(filter?'Aucun courtier trouvé pour « '+esc(filter)+' »':'Aucun courtier enregistré.')+'<br><a href="javascript:void(0)" onclick="openCourtierEdit(null)" style="color:#161C23;font-weight:700">+ Créer un courtier</a></div>';
     return;
   }
   var html=['<div class="tpl-list">'];
@@ -10159,12 +10163,12 @@ function openCourtierInfo(courtierId,tab,recId,isColl){
   if(c.agence)rows.push('<div style="font-size:12px;color:#424B54;margin-bottom:14px"><span style="font-weight:700">Agence :</span> '+esc(c.agence)+'</div>');
   if(c.telephone){
     var telSafe=esc(c.telephone).replace(/[^0-9+]/g,'');
-    rows.push('<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#FAFBFC;border:1px solid #E8EBEF;border-radius:8px;margin-bottom:8px;cursor:pointer" onclick="_courtierCallPhone(\''+telSafe+'\')"><span style="color:#0EA5E9;font-size:16px">📞</span><div style="flex:1"><div style="font-size:11px;color:#626C78;text-transform:uppercase;letter-spacing:.05em">Téléphone</div><div style="font-size:14px;font-weight:600;color:#10151B">'+esc(c.telephone)+'</div></div><span style="font-size:11px;color:#0EA5E9">Appeler →</span></div>');
+    rows.push('<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#FAFBFC;border:1px solid #E8EBEF;border-radius:8px;margin-bottom:8px;cursor:pointer" onclick="_courtierCallPhone(\''+telSafe+'\')"><span style="color:#161C23;font-size:16px">📞</span><div style="flex:1"><div style="font-size:11px;color:#626C78;text-transform:uppercase;letter-spacing:.05em">Téléphone</div><div style="font-size:14px;font-weight:600;color:#10151B">'+esc(c.telephone)+'</div></div><span style="font-size:11px;color:#161C23">Appeler →</span></div>');
   }
   if(c.courriel){
-    rows.push('<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;cursor:pointer" onclick="_courtierMailFlow()"><span style="color:#0EA5E9;font-size:16px">✉</span><div style="flex:1"><div style="font-size:11px;color:#626C78;text-transform:uppercase;letter-spacing:.05em">Courriel</div><div style="font-size:14px;font-weight:600;color:#0EA5E9">'+esc(c.courriel)+'</div></div><span style="font-size:11px;color:#0EA5E9">Envoyer →</span></div>');
+    rows.push('<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#F1F3F5;border:1px solid #D0D5DC;border-radius:8px;cursor:pointer" onclick="_courtierMailFlow()"><span style="color:#161C23;font-size:16px">✉</span><div style="flex:1"><div style="font-size:11px;color:#626C78;text-transform:uppercase;letter-spacing:.05em">Courriel</div><div style="font-size:14px;font-weight:600;color:#161C23">'+esc(c.courriel)+'</div></div><span style="font-size:11px;color:#161C23">Envoyer →</span></div>');
   }
-  if(!c.telephone&&!c.courriel){rows.push('<div style="padding:14px;text-align:center;color:#98A2AD;font-style:italic">Aucun contact enregistré pour ce courtier.<br><a href="javascript:void(0)" onclick="openCourtierEdit(_currentCourtierId)" style="color:#0EA5E9;font-weight:700">+ Ajouter téléphone / courriel</a></div>');}
+  if(!c.telephone&&!c.courriel){rows.push('<div style="padding:14px;text-align:center;color:#98A2AD;font-style:italic">Aucun contact enregistré pour ce courtier.<br><a href="javascript:void(0)" onclick="openCourtierEdit(_currentCourtierId)" style="color:#161C23;font-weight:700">+ Ajouter téléphone / courriel</a></div>');}
   body.innerHTML=rows.join('');
   // Cache le bouton "Retirer" si on n'a pas de contexte PA
   document.getElementById('cou-info-unassign').style.display=(_currentCourtierTab&&_currentCourtierRecId)?'inline-block':'none';
@@ -10180,12 +10184,12 @@ function _courtierMailFlow(){
   var sec=_tplFindSection(secKey);
   var tag=document.getElementById('tpl-pick-section');
   if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}
-  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(_courtierFullName(c))+'</strong> &middot; <span style="color:#0EA5E9">'+esc(c.courriel)+'</span>'+(c.agence?'<br><span style="font-size:11px;color:#98A2AD">'+esc(c.agence)+'</span>':'');
+  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(_courtierFullName(c))+'</strong> &middot; <span style="color:#424B54">'+esc(c.courriel)+'</span>'+(c.agence?'<br><span style="font-size:11px;color:#98A2AD">'+esc(c.agence)+'</span>':'');
   var tpls=(db.templates||[]).filter(function(t){return t.section===secKey;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
     var secLbl=sec?sec.label:'Courtiers';
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « '+esc(secLbl)+' ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#0EA5E9;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « '+esc(secLbl)+' ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -10425,11 +10429,11 @@ function _notaireMailFlow(id){
   var sec=_tplFindSection(secKey);
   var tag=document.getElementById('tpl-pick-section');
   if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}
-  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(_notaireFullName(n))+'</strong> &middot; <span style="color:#0EA5E9">'+esc(n.courriel)+'</span>'+(n.agence?'<br><span style="font-size:11px;color:#98A2AD">'+esc(n.agence)+'</span>':'');
+  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(_notaireFullName(n))+'</strong> &middot; <span style="color:#424B54">'+esc(n.courriel)+'</span>'+(n.agence?'<br><span style="font-size:11px;color:#98A2AD">'+esc(n.agence)+'</span>':'');
   var tpls=(db.templates||[]).filter(function(t){return t.section===secKey;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « Notaires ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#0EA5E9;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « Notaires ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -10456,11 +10460,11 @@ function _financierMailFlow(id){
   var sec=_tplFindSection(secKey);
   var tag=document.getElementById('tpl-pick-section');
   if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}
-  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(_financierFullName(c))+'</strong> &middot; <span style="color:#0EA5E9">'+esc(c.courriel)+'</span>'+(c.agence?'<br><span style="font-size:11px;color:#98A2AD">'+esc(c.agence)+'</span>':'');
+  document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(_financierFullName(c))+'</strong> &middot; <span style="color:#424B54">'+esc(c.courriel)+'</span>'+(c.agence?'<br><span style="font-size:11px;color:#98A2AD">'+esc(c.agence)+'</span>':'');
   var tpls=(db.templates||[]).filter(function(t){return t.section===secKey;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « Financement ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#0EA5E9;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « Financement ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -10649,7 +10653,7 @@ function _renderFinancierPickList(filter){
   var all=(db.financiers||[]).slice().sort(function(a,b){return _financierFullName(a).localeCompare(_financierFullName(b),'fr');});
   if(f)all=all.filter(function(n){return norm(_financierFullName(n)+' '+(n.agence||'')+' '+(n.courriel||'')).indexOf(f)!==-1;});
   if(all.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">'+(filter?'Aucun contact trouvé.':'Aucun contact financement enregistré.')+'<br><a href="javascript:void(0)" onclick="closeFinancierPicker();openFinancierEdit(null)" style="color:#0EA5E9;font-weight:700">+ Créer un contact</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">'+(filter?'Aucun contact trouvé.':'Aucun contact financement enregistré.')+'<br><a href="javascript:void(0)" onclick="closeFinancierPicker();openFinancierEdit(null)" style="color:#161C23;font-weight:700">+ Créer un contact</a></div>';
     return;
   }
   var html=['<div class="tpl-list">'];
@@ -10819,7 +10823,7 @@ function _renderNotairePickList(filter){
   var all=(db.notaires||[]).slice().sort(function(a,b){return _notaireFullName(a).localeCompare(_notaireFullName(b),'fr');});
   if(f)all=all.filter(function(n){return norm(_notaireFullName(n)+' '+(n.agence||'')+' '+(n.courriel||'')).indexOf(f)!==-1;});
   if(all.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">'+(filter?'Aucun notaire trouvé.':'Aucun notaire enregistré.')+'<br><a href="javascript:void(0)" onclick="openNotaireEdit(null)" style="color:#0EA5E9;font-weight:700">+ Créer un notaire</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">'+(filter?'Aucun notaire trouvé.':'Aucun notaire enregistré.')+'<br><a href="javascript:void(0)" onclick="openNotaireEdit(null)" style="color:#161C23;font-weight:700">+ Créer un notaire</a></div>';
     return;
   }
   var html=['<div class="tpl-list">'];
@@ -11308,7 +11312,7 @@ function _smsShowPendingNotice(){
     }
     existing=b;
   }
-  existing.innerHTML='📥 <span><strong>'+_smsPendingCache.length+' demande(s) SMS</strong> en attente</span> <span style="background:#0EA5E9;padding:5px 12px;border-radius:6px;font-size:12px">Confirmer →</span>';
+  existing.innerHTML='📥 <span><strong>'+_smsPendingCache.length+' demande(s) SMS</strong> en attente</span> <span style="background:#424B54;padding:5px 12px;border-radius:6px;font-size:12px">Confirmer →</span>';
 }
 
 // Modal de confirmation : on traite les SMS un par un
@@ -11370,11 +11374,11 @@ function _renderSmsConfirmModal(){
       _smsCfRenderCourtierStatus();
     } else {
       // Pas de fiche existante — suggestion à confirmer
-      section.style.borderLeftColor='#0EA5E9';
-      section.style.background='#EFF6FF';
-      hint.innerHTML='<strong style="color:#0EA5E9">🤝 Courtier détecté par le parser : '+esc(couLabel)+(p.courtier_agence?' ('+esc(p.courtier_agence)+')':'')+'</strong><br>Crée la fiche pour lier la demande.';
-      document.getElementById('smsConfirmCourtierStatus').innerHTML='<span style="color:#0EA5E9;font-weight:600">Suggestion : '+esc(couLabel)+'</span>'+(p.courtier_agence?' · '+esc(p.courtier_agence):'');
-      document.getElementById('smsConfirmCourtierStatus').style.color='#0EA5E9';
+      section.style.borderLeftColor='#626C78';
+      section.style.background='#F1F3F5';
+      hint.innerHTML='<strong style="color:#161C23">🤝 Courtier détecté par le parser : '+esc(couLabel)+(p.courtier_agence?' ('+esc(p.courtier_agence)+')':'')+'</strong><br>Crée la fiche pour lier la demande.';
+      document.getElementById('smsConfirmCourtierStatus').innerHTML='<span style="color:#161C23;font-weight:600">Suggestion : '+esc(couLabel)+'</span>'+(p.courtier_agence?' · '+esc(p.courtier_agence):'');
+      document.getElementById('smsConfirmCourtierStatus').style.color='#161C23';
       document.getElementById('smsConfirmCourtierStatus').style.fontStyle='normal';
       document.getElementById('smsConfirmCourtierBtnCreate').textContent='+ Créer cette fiche';
     }
@@ -11432,7 +11436,7 @@ function _renderSmsConfirmModal(){
   // Hint adresse parsée
   var hintEl=document.getElementById('smsCf-addrHint');
   hintEl.textContent=p.address_hint?'Adresse devinée : « '+p.address_hint+' »':'Aucune adresse devinée';
-  hintEl.style.color=p.address_hint?'#0EA5E9':'#98A2AD';
+  hintEl.style.color=p.address_hint?'#424B54':'#98A2AD';
   // Boutons next/prev visibilité
   document.getElementById('smsCfBtnPrev').style.visibility=_smsConfirmIndex>0?'visible':'hidden';
   document.getElementById('smsCfBtnSkip').textContent=(_smsConfirmIndex<total-1)?'Suivant →':'Fermer';
@@ -11724,7 +11728,7 @@ function _openBulkMailPicker(section,emails,label,subLabel,vId){
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#0EA5E9;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -12131,9 +12135,9 @@ async function outlookRefreshStatus(){
     var isConnected=r&&r.connected;
     if(statusEl){
       if(isConnected){
-        statusEl.style.borderLeftColor='#0EA5E9';
-        statusEl.style.background='#F0F9FF';
-        statusEl.style.color='#0C4A6E';
+        statusEl.style.borderLeftColor='#626C78';
+        statusEl.style.background='#F1F3F5';
+        statusEl.style.color='#424B54';
         statusEl.innerHTML='<strong>✅ Outlook Calendar connecté</strong>'+(r.connectedAt?'<br>Depuis le '+r.connectedAt.substring(0,10):'')+'<br>Les changements de dates dans le CRM créent maintenant des événements automatiquement dans votre Outlook.';
       } else {
         statusEl.style.borderLeftColor='#98A2AD';
@@ -13082,7 +13086,7 @@ function _tacheEdit(id,surLaDate){
   // prompt() est désactivé dans Electron → édition EN PLACE dans la ligne (titre + date)
   var row=document.querySelector('.todo-row[data-tid="'+id+'"]');
   if(!row)return;
-  var inpStyle='padding:4px 8px;border:1.5px solid #0EA5E9;border-radius:6px;font-family:inherit;font-size:12px;color:inherit;background:#fff;outline:none';
+  var inpStyle='padding:4px 8px;border:1.5px solid #161C23;border-radius:6px;font-family:inherit;font-size:12px;color:inherit;background:#fff;outline:none';
   var inpTxt=document.createElement('input');
   inpTxt.type='text';inpTxt.value=t.texte||'';inpTxt.style.cssText='flex:1;min-width:110px;'+inpStyle;
   var inpDate=document.createElement('input');
@@ -13506,7 +13510,7 @@ function _paProlonger(id){
     tr.scrollIntoView({block:'center'}); // pas d'animation : ie() cale un menu en position:fixed
     var td=tr.querySelector('td[data-f="paEcheance"]');
     if(!td){toast('La colonne \u00ab \u00c9ch\u00e9ance PA \u00bb est masqu\u00e9e \u2014 r\u00e9affiche-la pour changer la date');return;}
-    td.style.boxShadow='inset 0 0 0 2px #0EA5E9';
+    td.style.boxShadow='inset 0 0 0 2px #161C23';
     setTimeout(function(){td.style.boxShadow='';},1400);
     ie(td);
     toast('\ud83d\udcc5 '+qui+' \u2014 choisis la nouvelle \u00e9ch\u00e9ance');
@@ -13808,7 +13812,7 @@ function formForTab(tab,e){
       +'<div class="g2">'+condFpaev("fr21","R2.1",e.r21)+condFpaev("fr22","R2.2",e.r22)+'</div>'
       +'<div class="g2">'+condFpaev("fassur","Assur. immeuble",e.assurImm)+condFpaev("ffosse","Installations septiques",e.fosseSept)+'</div>'
       +'<div class="g2">'+condFpaev("feau","Test eau",e.testEau)+condFpaev("fnot","Notaire",e.notaire)+'</div>'
-      +'<div style="margin-top:14px;padding:10px 12px;background:#FEF3C7;border-left:3px solid #F59E0B;border-radius:6px;font-size:11px;color:#78350F">💡 <strong>Montant et rétribution :</strong> non éditables ici — déjà comptabilisés sur la fiche <a href="javascript:void(0)" onclick="closeModal();doEdit(\'v\',\''+esc(e.propertyId)+'\')" style="color:#0EA5E9;font-weight:700">En Vente correspondante</a>.</div>';
+      +'<div style="margin-top:14px;padding:10px 12px;background:#FEF3C7;border-left:3px solid #F59E0B;border-radius:6px;font-size:11px;color:#78350F">💡 <strong>Montant et rétribution :</strong> non éditables ici — déjà comptabilisés sur la fiche <a href="javascript:void(0)" onclick="closeModal();doEdit(\'v\',\''+esc(e.propertyId)+'\')" style="color:#161C23;font-weight:700">En Vente correspondante</a>.</div>';
   }
   if(tab==="pa"){
     var condFpa=function(id,lbl,val){
@@ -14733,7 +14737,7 @@ function _impRenderQuestions(){
       var nRel=_impCompteRelances();
       var sel=function(v,lbl,sub){
         var on=((_imp.importerDates?'1':'0')===v);
-        return '<label style="display:block;padding:8px 10px;border:1px solid '+(on?'#0EA5E9':'#E8EBEF')+';border-radius:6px;margin-top:6px;cursor:pointer;background:'+(on?'#F0F9FF':'#fff')+'">'
+        return '<label style="display:block;padding:8px 10px;border:1px solid '+(on?'#161C23':'#E8EBEF')+';border-radius:6px;margin-top:6px;cursor:pointer;background:'+(on?'#F1F3F5':'#fff')+'">'
           +'<input type="radio" name="impDates" value="'+v+'"'+(on?' checked':'')+' onchange="_impSetDates(this.value)" style="margin-right:8px">'
           +'<strong style="font-size:13px">'+lbl+'</strong>'
           +'<div style="font-size:11px;color:#626C78;margin-left:22px">'+sub+'</div></label>';
@@ -14750,7 +14754,7 @@ function _impRenderQuestions(){
     q++;
     var choix=function(v,lbl,sub){
       var on=((_imp.doublons||'ignorer')===v);
-      return '<label style="display:block;padding:8px 10px;border:1px solid '+(on?'#0EA5E9':'#E8EBEF')+';border-radius:6px;margin-top:6px;cursor:pointer;background:'+(on?'#F0F9FF':'#fff')+'">'
+      return '<label style="display:block;padding:8px 10px;border:1px solid '+(on?'#161C23':'#E8EBEF')+';border-radius:6px;margin-top:6px;cursor:pointer;background:'+(on?'#F1F3F5':'#fff')+'">'
         +'<input type="radio" name="impDup" value="'+v+'"'+(on?' checked':'')+' onchange="_impSetDoublons(this.value)" style="margin-right:8px">'
         +'<strong style="font-size:13px">'+lbl+'</strong>'
         +'<div style="font-size:11px;color:#626C78;margin-left:22px">'+sub+'</div></label>';
@@ -14768,8 +14772,8 @@ function _impRenderQuestions(){
     var oui=(_imp.copierIgnorees!==false);
     var bt=function(v,lbl){
       var on=(oui===(v==='1'));
-      return '<label style="display:inline-block;padding:7px 14px;border:1px solid '+(on?'#0EA5E9':'#E8EBEF')
-        +';border-radius:6px;margin-right:8px;cursor:pointer;background:'+(on?'#F0F9FF':'#fff')+'">'
+      return '<label style="display:inline-block;padding:7px 14px;border:1px solid '+(on?'#161C23':'#E8EBEF')
+        +';border-radius:6px;margin-right:8px;cursor:pointer;background:'+(on?'#F1F3F5':'#fff')+'">'
         +'<input type="radio" name="impQ8" value="'+v+'"'+(on?' checked':'')
         +' onchange="_impSetCopie(this.value)" style="margin-right:6px">'
         +'<strong style="font-size:13px">'+lbl+'</strong></label>';
@@ -15865,7 +15869,7 @@ function _showForceUpdateOverlay(version,seconds){
   ov.innerHTML='<div style="font-size:21px;font-weight:800;margin-bottom:10px;letter-spacing:-.01em">Mise à jour v'+esc(version)+' prête</div>'
     +'<div style="font-size:14px;color:#D0D5DC;margin-bottom:22px;max-width:430px;line-height:1.55">TRI-ANGLE va redémarrer automatiquement pour installer la mise à jour.<br>Tes données sont sauvegardées.</div>'
     +'<div style="font-size:14px;color:#98A2AD;margin-bottom:18px">Redémarrage dans <strong id="upd-force-count" style="color:#fff;font-size:16px">'+seconds+'</strong> seconde(s)</div>'
-    +'<button onclick="_updSaveAndInstall()" style="background:#0EA5E9;color:#fff;border:none;border-radius:9px;padding:11px 24px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">Redémarrer maintenant</button>';
+    +'<button onclick="_updSaveAndInstall()" style="background:#B6F000;color:#161C23;border:none;border-radius:9px;padding:11px 24px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">Redémarrer maintenant</button>';
   document.body.appendChild(ov);
   // Anti-perte v2 : c'est l'INTERFACE qui déclenche le redémarrage à la fin du compte à
   // rebours (sauvegarde finale incluse) — le moteur ne garde qu'un filet à 10 minutes.
