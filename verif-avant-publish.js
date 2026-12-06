@@ -2164,6 +2164,8 @@ const _essaiDiv3 = (async () => {
 // S2 deux backup-now dans la même seconde : deux copies, aucune écrasée, toutes vues par la liste. S3 à S5 : textes.
 // [SAUV-4] (vraie undo en plus) : l'attente d'« Effacer » tombe quand l'effacement est défait (Ctrl+Z) ou remplacé
 // (restauration / Import JSON) ; elle reste tant que l'effacement tient.
+// [SAUV-5] écritures qui se chevauchent (réponse de saveJSON différée, servie dans l'ordre des appels) : la réussite d'une
+// écriture ordinaire partie avant « Effacer » ne lève pas l'attente.
 const _essaiSauv3 = (async () => {
   let k = 0; const ko = (m) => { fail('Sauvegarde [SAUV-3] : ' + m); k++; };
   const vm = require('vm');
@@ -2277,6 +2279,48 @@ const _essaiSauv3 = (async () => {
       if (JSON.stringify(a) !== '[1,20,0,"effacement"]') ko('[SAUV-4] A3 deux « Effacer », un Ctrl+Z (retour à la première base effacée) : app, fichier, copies, ligne d\'état = ' + JSON.stringify(a) + ' (attendu [1,20,0,"effacement"])');
       if (JSON.stringify(b) !== '[20,20,0,"normal"]') ko('[SAUV-4] A1 second Ctrl+Z (premier effacement défait) : ' + JSON.stringify(b) + ' (attendu [20,20,0,"normal"])'); }
   } catch (e) { ko('[SAUV-4] essai impossible : ' + e.message); }
+  // [SAUV-5] B5 — écritures qui se chevauchent : réponses de saveJSON différées, servies dans l'ordre des appels
+  try {
+    const EFF = 'Effacer les dossiers clients', dit = /Effacement pas encore écrit/;
+    const depart = async () => { const E = monter(), P = E.P; P.TABS.forEach((t) => { P.db[t] = []; }); for (let i = 0; i < 20; i++) P.db.cp.push(E.fiche(i));
+      P.db.templates = []; for (let i = 0; i < 6; i++) P.db.templates.push({ id: 't' + i, corps: 'Bonjour, voici un gabarit de courriel assez long. '.repeat(40) }); // la garde de taille ne joue pas
+      await P.writeAutoSave(); E.avance(60000);
+      const file = [], direct = E.M.h_save_json_; let differe = true;
+      E.M.h_save_json_ = (j, o) => (differe ? new Promise((res) => { file.push(() => direct(j, o).then(res)); }) : direct(j, o));
+      E.servir = async () => { while (file.length) { await file.shift()(); await new Promise((r) => setTimeout(r, 0)); } };
+      E.direct = () => { differe = false; };
+      return E; };
+    const etat = (E) => dit.test(E.etats.slice(-1)[0] || '') ? 'effacement' : /^✅/.test(E.etats.slice(-1)[0] || '') ? 'normal' : 'autre';
+    const avis = (E) => E.toasts.filter((t) => dit.test(t)).length;
+    // e) une écriture ordinaire encore en cours quand « Effacer » part ; la copie de l'effacement échoue
+    { const E = await depart(), P = E.P; E.panne(true);
+      P.db.cp[0].notes = 'retouche'; const w1 = P.writeAutoSave();
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; }); const w2 = P.writeAutoSave();
+      await E.servir(); await w1; await w2; E.direct();
+      const a = [E.nb(), E.copies().length, avis(E), etat(E)];
+      E.avance(5000); await P.writeAutoSave();
+      const b = [E.nb(), E.copies().length, avis(E), etat(E)];
+      E.panne(false); E.avance(5000); await P.writeAutoSave();
+      const c = [E.nb(), E.copies().length, E.copies().length ? JSON.parse(E.disk[E.copies()[0]].t).cp.length : -1, etat(E)];
+      if (JSON.stringify(a) !== '[20,0,1,"effacement"]') ko('[SAUV-5] B1/B2 écriture ordinaire en cours, puis « Effacer » dont la copie échoue : fichier, copies, avis, ligne d\'état = ' + JSON.stringify(a) + ' (attendu [20,0,1,"effacement"] : rien d\'écrit, l\'utilisateur averti)');
+      if (JSON.stringify(b) !== '[20,0,1,"effacement"]') ko('[SAUV-5] B1 l\'écriture suivante, copie toujours impossible : ' + JSON.stringify(b) + ' (attendu [20,0,1,"effacement"] : l\'effacement n\'est pas écrit sans sa copie)');
+      if (JSON.stringify(c) !== '[0,1,20,"normal"]') ko('[SAUV-5] B1 copie redevenue possible : ' + JSON.stringify(c) + ' (attendu [0,1,20,"normal"] : effacement écrit avec la copie des 20 fiches)'); }
+    // f) « Effacer » en cours, Ctrl+Z avant sa réponse (copie impossible) : le fichier n'est pas figé, la ligne d'état finit juste
+    { const E = await depart(), P = E.P; E.panne(true);
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; }); const w1 = P.writeAutoSave();
+      P.undo(); const w2 = P.writeAutoSave();
+      await E.servir(); await w1; await w2; E.direct();
+      E.avance(5000); P.db.cp.find((x) => x.id === 'r3').telephone = '418-555-NOUVEAU'; await P.writeAutoSave();
+      const a = [E.nb(), (JSON.parse(E.disk['DIR/CRM-Pro-autosauve.json'].t).cp.find((x) => x.id === 'r3') || {}).telephone, E.copies().length, avis(E), etat(E)];
+      if (JSON.stringify(a) !== '[20,"418-555-NOUVEAU",0,0,"normal"]') ko('[SAUV-5] B3 « Effacer » en cours, Ctrl+Z avant sa réponse (copie impossible), une saisie : ' + JSON.stringify(a) + ' (attendu [20,"418-555-NOUVEAU",0,0,"normal"])'); }
+    // g) « Effacer » en cours (copie possible), Ctrl+Z avant sa réponse : l'effacement part avec sa copie, puis le fichier reprend les fiches
+    { const E = await depart(), P = E.P;
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; }); const w1 = P.writeAutoSave();
+      P.undo(); const w2 = P.writeAutoSave();
+      await E.servir(); await w1; await w2; E.direct();
+      const a = [E.nb(), E.copies().length, E.copies().length ? JSON.parse(E.disk[E.copies()[0]].t).cp.length : -1, etat(E)];
+      if (JSON.stringify(a) !== '[20,1,20,"normal"]') ko('[SAUV-5] B3 « Effacer » en cours (copie possible), Ctrl+Z avant sa réponse : ' + JSON.stringify(a) + ' (attendu [20,1,20,"normal"])'); }
+  } catch (e) { ko('[SAUV-5] essai impossible : ' + e.message); }
   // S2
   try {
     const E = monter(); const P = E.P;
@@ -2306,7 +2350,7 @@ const _essaiSauv3 = (async () => {
   if (H.indexOf(DEUX) < 0 || /Sur l’autre poste, fais Ctrl\+Z/.test(H)) ko('S4 le bandeau du travail à deux promet encore sans condition');
   if (H.split('renomme le fichier CRM-Pro-autosauve.json (par exemple en ancien-CRM-Pro-autosauve.json) : la sauvegarde reprend').length - 1 !== 2) ko('S5 les deux bandeaux ne donnent pas l\'exemple de nom');
   if (H.indexOf('juste avant un import</strong>, une restauration ou un effacement.') < 0) ko('S8 l\'aide ne cite pas l\'effacement');
-  if (!k) ok('Sauvegarde [SAUV-3] : S1 « Effacer » jamais écrit sans sa copie, raison dite, nouvel essai à l\'écriture suivante (essai) ; S2 copies à la seconde, aucune écrasée, toutes listées (essai) ; S3 annonce complète partout, en toast long ou dans le message de fin ; S4 bandeau du travail à deux conditionnel ; S5 exemple de nom ; S8 aide alignée ; [SAUV-4] l\'attente d\'« Effacer » tombe quand l\'effacement est défait (Ctrl+Z) ou remplacé (restauration / Import JSON), reste tant qu\'il tient, et la garde de taille rejoue ensuite (essais)');
+  if (!k) ok('Sauvegarde [SAUV-3] : S1 « Effacer » jamais écrit sans sa copie, raison dite, nouvel essai à l\'écriture suivante (essai) ; S2 copies à la seconde, aucune écrasée, toutes listées (essai) ; S3 annonce complète partout, en toast long ou dans le message de fin ; S4 bandeau du travail à deux conditionnel ; S5 exemple de nom ; S8 aide alignée ; [SAUV-4] l\'attente d\'« Effacer » tombe quand l\'effacement est défait (Ctrl+Z) ou remplacé (restauration / Import JSON), reste tant qu\'il tient, et la garde de taille rejoue ensuite (essais) ; [SAUV-5] la réussite d\'une écriture ordinaire en cours ne lève pas l\'attente (essai, écritures qui se chevauchent)');
 })();
 
 // ── 3zd. Données : exemple (promesse) désigné par le acheteurId d'une vraie fiche ([DIV-4] D2) ──

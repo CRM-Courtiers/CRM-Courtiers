@@ -4485,8 +4485,12 @@ async function writeAutoSave(){
       // pendant l'attente la note (snap.effacerDu) : le défaire ramène une base effacée, donc l'attente. Elle reste
       // après tout autre geste, après le Ctrl+Z d'un geste plus récent, et quand l'instantané est sorti de la pile.
       if(_voulu==='Effacer les dossiers clients')writeAutoSave.effacerDu=true;
-      var res=await window.electronAPI.saveJSON(JSON.stringify(payload,null,2),writeAutoSave.effacerDu?{voulu:'Effacer les dossiers clients',copie:true}:(_voulu?{voulu:_voulu}:undefined));
-      if(res.ok){if(writeAutoSave.effacerDu&&typeof UNDO!=='undefined')UNDO.forEach(function(s){if(s)delete s.effacerDu;}); /* [SAUV-4] effacement écrit avec sa copie : plus rien à tenir */writeAutoSave.effacerDu=false;writeAutoSave.copieKoDit=false;_sauvRefusFin();showSaveStatus("✅ Sauvegardé automatiquement à "+res.time);if(res.copie)toast("Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)",{jalon:true});} // [SAUV-2] G3 [SAUV-3] S3 : copie d'avant annoncée (où la retrouver), toast long, jamais alert()
+      // [SAUV-5] Les écritures ne sont pas sérialisées (scheduleAutoSave relance writeAutoSave même si la précédente attend
+      // encore main.js). _porte : CETTE écriture part avec l'effacement (copie:true). Seule sa réussite lève l'attente ;
+      // la réussite d'une écriture ordinaire partie avant « Effacer » et finie après ne lève rien.
+      var _porte=!!writeAutoSave.effacerDu;
+      var res=await window.electronAPI.saveJSON(JSON.stringify(payload,null,2),_porte?{voulu:'Effacer les dossiers clients',copie:true}:(_voulu?{voulu:_voulu}:undefined));
+      if(res.ok){if(_porte){if(typeof UNDO!=='undefined')UNDO.forEach(function(s){if(s)delete s.effacerDu;}); /* [SAUV-4] effacement écrit avec sa copie : plus rien à tenir */writeAutoSave.effacerDu=false;writeAutoSave.copieKoDit=false;}_sauvRefusFin();showSaveStatus("✅ Sauvegardé automatiquement à "+res.time);if(res.copie)toast("Copie de ton fichier d’avant gardée : Paramètres → Sauvegarde → Restaurer une sauvegarde (étiquette « Avant import »)",{jalon:true});} // [SAUV-2] G3 [SAUV-3] S3 : copie d'avant annoncée (où la retrouver), toast long, jamais alert()
       else if(res.copieKo){ // [SAUV-3] S1 — l'utilisateur voit pourquoi : toast long une fois par attente, la ligne d'état le redit à chaque essai
         showSaveStatus("⚠ Effacement pas encore écrit dans ton fichier : la copie de ton fichier d’avant n’a pas pu être faite — nouvel essai à la prochaine sauvegarde");
         if(writeAutoSave.effacerDu&&!writeAutoSave.copieKoDit){writeAutoSave.copieKoDit=true;toast("⚠ Effacement pas encore écrit dans ton fichier de sauvegarde : la copie de ton fichier d’avant n’a pas pu être faite (disque plein ou dossier inaccessible ?). Ton fichier est gardé tel quel ; nouvel essai à la prochaine sauvegarde.",{jalon:true});}
