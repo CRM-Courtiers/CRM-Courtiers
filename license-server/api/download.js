@@ -6,7 +6,7 @@
 //   Windows          : https://license-server-ebon-xi.vercel.app/api/download
 //   Mac Intel        : https://license-server-ebon-xi.vercel.app/api/download?os=mac
 //   Mac à puce Apple : https://license-server-ebon-xi.vercel.app/api/download?os=mac-arm
-//   Page à trois boutons (à donner aux gens) : https://license-server-ebon-xi.vercel.app/installer
+//   Page à deux boutons, PC et Mac (à donner aux gens) : https://license-server-ebon-xi.vercel.app/installer
 //
 // Les deux premiers liens sont cités par l'application et déjà distribués : leur réponse ne
 // change pas. Le choix de l'installateur vit dans lib/installeurs.js.
