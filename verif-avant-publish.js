@@ -1758,7 +1758,8 @@ const _essaiDiv2 = (async () => {
   // 4) présence : étiquettes après confirm, effacement écrit, consommation dans writeAutoSave, preload
   try {
     const H = html.replace(/\r\n/g, '\n');
-    if (H.indexOf("function pushUndo(label){if(/^(Suppression|Suppr |Import JSON$|Annuler l'import |Effacer les dossiers clients$)/.test(String(label||'')))_sauvVoulue=String(label);") < 0) ko('V1 pushUndo ne pose pas le signal');
+    // [FIN-1a] pushUndo lit d'abord le signal précédent (un « Effacer » pas encore écrit), puis pose le sien : on cherche la pose sur SA ligne.
+    if (((H.match(/^function pushUndo\(label\)\{.*$/m) || [''])[0]).indexOf("if(/^(Suppression|Suppr |Import JSON$|Annuler l'import |Effacer les dossiers clients$)/.test(String(label||'')))_sauvVoulue=String(label);") < 0) ko('V1 pushUndo ne pose pas le signal');
     if (!/var snap=UNDO\.pop\(\);_sauvVoulue='Ctrl\+Z';/.test(H)) ko('V1 Ctrl+Z ne pose pas le signal');
     const rc = ac(H, 'function _resetConfirm(') || ''; if (rc.indexOf('scheduleAutoSave(); // [DIV-2] V1') < 0) ko('V1 « Effacer les dossiers clients » ne lance pas de sauvegarde');
     const apres = [['function _applyRestorePayload(', 'if(!confirm(msg))return false;', 'pushUndo("Import JSON")'], ['function _impAnnulerLot(', 'if(!confirm(msg))return;', "pushUndo(\"Annuler l'import "]];
@@ -2278,6 +2279,24 @@ const _essaiSauv3 = (async () => {
       const b = [P.db.cp.length, E.nb(), E.copies().length, etat(E)];
       if (JSON.stringify(a) !== '[1,20,0,"effacement"]') ko('[SAUV-4] A3 deux « Effacer », un Ctrl+Z (retour à la première base effacée) : app, fichier, copies, ligne d\'état = ' + JSON.stringify(a) + ' (attendu [1,20,0,"effacement"])');
       if (JSON.stringify(b) !== '[20,20,0,"normal"]') ko('[SAUV-4] A1 second Ctrl+Z (premier effacement défait) : ' + JSON.stringify(b) + ' (attendu [20,20,0,"normal"])'); }
+    // h) [FIN-1a] A1 (cas Q3b de [SAFE-11]) — copie impossible, petite base (5 fiches : la garde de taille ne joue pas) ;
+    //    « Effacer », 1 fiche saisie, « Effacer », SANS écriture entre les deux (moins d'une seconde), 1re écriture, Ctrl+Z :
+    //    l'attente tient, rien n'est écrit sans la copie, la ligne d'état le dit ; le Ctrl+Z du premier la lève.
+    { const E = monter(), P = E.P; P.TABS.forEach((t) => { P.db[t] = []; }); for (let i = 0; i < 5; i++) P.db.cp.push(E.fiche(i));
+      await P.writeAutoSave(); E.avance(60000); E.panne(true);
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; });
+      P.db.cp.push(E.fiche(66));
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; });
+      await P.writeAutoSave(); E.avance(60000);
+      const attente = () => vm.runInContext('!!writeAutoSave.effacerDu', P);
+      const a = [P.db.cp.length, E.nb(), E.copies().length, attente(), etat(E)];
+      P.undo(); await P.writeAutoSave(); E.avance(60000);
+      const b = [P.db.cp.length, E.nb(), E.copies().length, attente(), etat(E)];
+      P.undo(); await P.writeAutoSave();
+      const c = [P.db.cp.length, E.nb(), E.copies().length, attente(), etat(E)];
+      if (JSON.stringify(a) !== '[0,5,0,true,"effacement"]') ko('[FIN-1a] deux « Effacer » en moins d\'une seconde, 1re écriture (copie impossible) : app, fichier, copies, attente, ligne d\'état = ' + JSON.stringify(a) + ' (attendu [0,5,0,true,"effacement"])');
+      if (JSON.stringify(b) !== '[1,5,0,true,"effacement"]') ko('[FIN-1a] Ctrl+Z du second « Effacer » : ' + JSON.stringify(b) + ' (attendu [1,5,0,true,"effacement"] : l\'attente tient, la base effacée n\'est pas écrite sans sa copie)');
+      if (JSON.stringify(c) !== '[5,5,0,false,"normal"]') ko('[FIN-1a] Ctrl+Z du premier « Effacer » : ' + JSON.stringify(c) + ' (attendu [5,5,0,false,"normal"] : l\'attente tombe comme avant)'); }
   } catch (e) { ko('[SAUV-4] essai impossible : ' + e.message); }
   // [SAUV-5] B5 — écritures qui se chevauchent : réponses de saveJSON différées, servies dans l'ordre des appels
   try {
