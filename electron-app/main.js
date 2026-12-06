@@ -10,12 +10,38 @@ const { autoUpdater } = require('electron-updater');
 // n'écrit hors de ce dossier. N'existe JAMAIS dans l'application installée (app.isPackaged) : là, la variable
 // est ignorée et rien ne change. Valeur dangereuse = fermeture immédiate, avant toute écriture.
 const DEV_MSG = 'Indisponible dans la copie d\'essai';
+// [DEV-1c] C1 — emplacement RÉEL : chemin réel (jonctions, liens, noms courts, casse) du premier parent qui existe,
+// puis le reste du chemin. null = emplacement inconnu (lien cassé, accès refusé, lecteur absent) → traité comme dehors.
+function _devReel(p) {
+  let cur = path.resolve(String(p));
+  // Windows ignore les points et espaces en fin de nom (« Documents. » = « Documents ») : même chose ici.
+  if (path.sep === '\\') cur = path.resolve(cur.split('\\').map(function (x, i) { return i ? x.replace(/[. ]+$/, '') : x; }).join('\\'));
+  const reste = [];
+  for (let i = 0; i < 512; i++) {
+    try { return path.join.apply(path, [fs.realpathSync.native(cur)].concat(reste)); }
+    catch (e) {
+      if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') return null;
+      try { fs.lstatSync(cur); return null; } catch (x) {} // l'entrée existe mais ne se résout pas (lien cassé)
+      const parent = path.dirname(cur);
+      if (parent === cur) return null;
+      reste.unshift(path.basename(cur));
+      cur = parent;
+    }
+  }
+  return null;
+}
+// Chemin réseau ou préfixé (\\serveur, \\?\, \\.\) : refusé d'office.
+function _devReseau(p) { return /^[\\/]{2}/.test(String(p)); }
 function _devEstDans(p, base) {
-  const a = path.resolve(p).toLowerCase(), b = path.resolve(base).toLowerCase();
+  const ra = _devReel(p), rb = _devReel(base);
+  if (!ra || !rb || _devReseau(ra) || _devReseau(rb)) return false;
+  const a = ra.toLowerCase(), b = rb.toLowerCase();
   return a === b || a.startsWith(b.endsWith(path.sep) ? b : b + path.sep);
 }
 function _devABackup(p) {
-  return String(p).split(/[\\/]+/).some(function (s) { return s.toLowerCase() === 'tri-angle backup'; });
+  const nom = function (x) { return String(x).split(/[\\/]+/).some(function (s) { return s.toLowerCase() === 'tri-angle backup'; }); };
+  const r = _devReel(p);
+  return nom(p) || !r || nom(r); // le texte OU l'emplacement réel ; emplacement inconnu = refusé
 }
 // Décision PURE (testée isolée) : emballe = app.isPackaged ; interdits() = dossiers des vraies données.
 function _devDecision(valeur, emballe, interdits) {
@@ -23,12 +49,21 @@ function _devDecision(valeur, emballe, interdits) {
   if (valeur === undefined || valeur === null || valeur === '') return { actif: false };
   const v = String(valeur);
   if (!path.isAbsolute(v)) return { erreur: 'le chemin doit être absolu (' + v + ')' };
+  if (_devReseau(v)) return { erreur: 'chemin réseau ou préfixé interdit (' + v + ')' }; // [DEV-1c] C1
   const racine = path.resolve(v);
+  const reel = _devReel(racine);
+  if (!reel || _devReseau(reel)) return { erreur: 'emplacement réel introuvable ou réseau (' + racine + ')' };
   if (_devABackup(racine)) return { erreur: 'un dossier « TRI-ANGLE Backup » est interdit (' + racine + ')' };
   const liste = interdits();
   for (let i = 0; i < liste.length; i++) {
     const d = liste[i];
+    if (d && !_devReel(d)) return { erreur: 'emplacement des vraies données illisible (' + d + ')' };
     if (d && (_devEstDans(racine, d) || _devEstDans(d, racine))) return { erreur: 'ce dossier touche aux vraies données (' + d + ')' };
+  }
+  // [DEV-1c] C1 — userData et sauvegardes doivent être réellement DANS la racine (pas une jonction vers dehors).
+  const sous = ['userData', 'sauvegardes'];
+  for (let i = 0; i < sous.length; i++) {
+    if (!_devEstDans(path.join(racine, sous[i]), racine)) return { erreur: '« ' + sous[i] + ' » pointe hors du dossier (' + racine + ')' };
   }
   return { actif: true, racine: racine };
 }
@@ -41,17 +76,47 @@ if (_DEV.actif) {
   try { app.setPath('userData', path.join(_DEV.racine, 'userData')); }
   catch (e) { _DEV.actif = false; _DEV.erreur = 'userData impossible à déplacer (' + e.message + ')'; }
 }
-if (_DEV.erreur) {
-  try { process.stderr.write('[TRI-ANGLE DEV] démarrage refusé : ' + _DEV.erreur + '\n'); } catch (e) {}
-  try { dialog.showErrorBox('TRI-ANGLE DEV — démarrage refusé', 'TRIANGLE_DEV : ' + _DEV.erreur + '.\n\nRien n\'a été écrit. L\'application se ferme.'); } catch (e) {}
+function _refusDemarrage(qui, variable, erreur) {
+  try { process.stderr.write('[TRI-ANGLE ' + qui + '] démarrage refusé : ' + erreur + '\n'); } catch (e) {}
+  try { dialog.showErrorBox('TRI-ANGLE ' + qui + ' — démarrage refusé', variable + ' : ' + erreur + '.\n\nRien n\'a été écrit. L\'application se ferme.'); } catch (e) {}
   app.exit(1);
   process.exit(1);
 }
+if (_DEV.erreur) _refusDemarrage('DEV', 'TRIANGLE_DEV', _DEV.erreur);
 const DEV_RACINE = _DEV.actif ? _DEV.racine : null;
 // Vrai si p est HORS de la copie d'essai (toujours faux hors mode DEV) → l'appel est refusé.
 function _devHors(p) {
   if (!DEV_RACINE) return false;
-  return !(typeof p === 'string' && path.isAbsolute(p) && _devEstDans(p, DEV_RACINE) && !_devABackup(p));
+  return !(typeof p === 'string' && path.isAbsolute(p) && !_devReseau(p) && _devEstDans(p, DEV_RACINE) && !_devABackup(p));
+}
+// [DEV-1c] C1 — copie d'essai SEULEMENT : avant chaque canal qui lit ou écrit le dossier de données, les copies ou
+// les pièces jointes, on vérifie que l'emplacement RÉEL est encore dans la racine (une jonction posée en cours de route
+// = refus). Les gestionnaires eux-mêmes ne changent pas ; hors mode DEV, ipcMain.handle n'est pas touché.
+if (DEV_RACINE) {
+  const _pj = function (a) { return a && typeof a === 'object' ? [_attachPropDir(a.propertyId), path.join(_attachPropDir(a.propertyId), _safeFileName(a.fileName))] : []; };
+  const _journal = function (a) { return [_syncDir()].concat(a && typeof a.fileName === 'string' ? [path.join(_syncDir(), a.fileName)] : []); };
+  const _cibles = {
+    'save-json': function () { return [AUTOSAVE_PATH, BACKUP_DIR]; },
+    'load-json': function () { return [AUTOSAVE_PATH]; },
+    'backup-now': function () { return [AUTOSAVE_PATH, BACKUP_DIR]; },
+    'backup-list': function () { return [BACKUP_DIR]; },
+    'backup-read': function (n) { return [BACKUP_DIR].concat(typeof n === 'string' ? [path.join(BACKUP_DIR, n)] : []); },
+    'sync-append': _journal, 'sync-list': _journal, 'sync-rewrite': _journal, 'sync-read': _journal,
+    'attachment-save': _pj, 'attachment-open': _pj, 'attachment-delete': _pj, 'attachment-delete-property': _pj, 'attachment-open-folder': _pj,
+    'email-create-eml': function (a) {
+      return ((a && a.attachments) || []).map(function (x) { return path.join(_attachPropDir((x && x.bucket) || a.propertyId), _safeFileName(x && x.file)); });
+    }
+  };
+  const _handle = ipcMain.handle.bind(ipcMain);
+  ipcMain.handle = function (canal, f) {
+    const cibles = _cibles[canal];
+    if (!cibles) return _handle(canal, f);
+    return _handle(canal, function (event, a) {
+      try { if (cibles(a).some(_devHors)) return Promise.resolve({ ok: false, error: DEV_MSG }); }
+      catch (e) { return Promise.resolve({ ok: false, error: DEV_MSG }); }
+      return f.apply(this, arguments);
+    });
+  };
 }
 
 // ─── Mode BAC À SABLE (dev seulement) ───────────────────────
@@ -59,9 +124,16 @@ function _devHors(p) {
 // réglages et verrou single-instance séparés — permet de tester avec des données
 // importées (ex. JSON d'un client) sans toucher la vraie base ni la sync.
 // [DEV-1] Ignoré quand TRIANGLE_DEV est actif (la copie d'essai a déjà son userData).
-if (!DEV_RACINE && process.env.TRIANGLE_TEST_USERDATA) {
-  try { app.setPath('userData', process.env.TRIANGLE_TEST_USERDATA); } catch (e) {}
+// [DEV-1c] C2 — valeur non absolue ou userData impossible à déplacer : refus de démarrer (plus de repli silencieux
+// sur le userData par défaut). C3 — dans le bac à sable, aucun dossier « TRI-ANGLE Backup » (texte ou emplacement réel).
+const BAC = (!DEV_RACINE && process.env.TRIANGLE_TEST_USERDATA) ? String(process.env.TRIANGLE_TEST_USERDATA) : null;
+const BAC_MSG = 'Dossier « TRI-ANGLE Backup » interdit dans le bac à sable';
+if (BAC) {
+  if (!path.isAbsolute(BAC)) _refusDemarrage('BAC À SABLE', 'TRIANGLE_TEST_USERDATA', 'le chemin doit être absolu (' + BAC + ')');
+  try { app.setPath('userData', BAC); }
+  catch (e) { _refusDemarrage('BAC À SABLE', 'TRIANGLE_TEST_USERDATA', 'userData impossible à déplacer (' + e.message + ')'); }
 }
+function _bacInterdit(p) { return !!BAC && _devABackup(p); }
 
 // Machine fingerprint — utilisé pour empêcher l'abus de l'essai gratuit
 let _machineId = null;
@@ -100,7 +172,7 @@ function getHtmlPath() {
 try {
   if (fs.existsSync(SETTINGS_PATH)) {
     const s = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf8'));
-    if (s.saveDir && fs.existsSync(s.saveDir) && !_devHors(s.saveDir)) { // [DEV-1] E4
+    if (s.saveDir && fs.existsSync(s.saveDir) && !_devHors(s.saveDir) && !_bacInterdit(s.saveDir)) { // [DEV-1] E4 · [DEV-1c] C3
       AUTOSAVE_DIR = s.saveDir;
       AUTOSAVE_PATH = path.join(AUTOSAVE_DIR, 'CRM-Pro-autosauve.json');
     }
@@ -560,6 +632,7 @@ function _migrateAttachments(oldDir, newDir) {
   try {
     if (!oldDir || !newDir || oldDir === newDir) return;
     if (_devHors(oldDir) || _devHors(newDir)) return; // [DEV-1] E5 — rien ne se déplace hors de la copie d'essai
+    if (_devHors(path.join(oldDir, 'PiecesJointes')) || _devHors(path.join(newDir, 'PiecesJointes'))) return; // [DEV-1c] C1
     var src = path.join(oldDir, 'PiecesJointes');
     var dst = path.join(newDir, 'PiecesJointes');
     if (!fs.existsSync(src)) return;            // rien à migrer
@@ -924,6 +997,7 @@ ipcMain.handle('pick-folder', async () => {
   if (result.canceled || !result.filePaths.length) return { ok: false };
   const dir = result.filePaths[0];
   if (_devHors(dir)) return { ok: false, error: DEV_MSG }; // [DEV-1] E5 — refusé avant tout déplacement ou réglage
+  if (_bacInterdit(dir)) return { ok: false, error: BAC_MSG }; // [DEV-1c] C3
   _migrateAttachments(AUTOSAVE_DIR, dir);
   AUTOSAVE_DIR = dir;
   AUTOSAVE_PATH = path.join(dir, 'CRM-Pro-autosauve.json');
@@ -933,7 +1007,7 @@ ipcMain.handle('pick-folder', async () => {
 
 // ─── IPC : Détecter les dossiers cloud disponibles ───────
 ipcMain.handle('detect-cloud-folders', async () => {
-  if (DEV_RACINE) return { cloudFolders: [], localPath: path.join(DEV_RACINE, 'sauvegardes') }; // [DEV-1] E5 — aucun vrai dossier
+  if (DEV_RACINE || BAC) return { cloudFolders: [], localPath: DEFAULT_DIR }; // [DEV-1] E5 · [DEV-1c] C3 — aucun vrai dossier
   const home = os.homedir();
   const candidates = [
     // Dropbox — variations courantes
@@ -978,6 +1052,7 @@ ipcMain.handle('set-autosave-folder', async (event, folderPath) => {
   try {
     if (!folderPath) return { ok: false, error: 'Chemin manquant' };
     if (_devHors(folderPath)) return { ok: false, error: DEV_MSG }; // [DEV-1] E5 — rien créé, rien déplacé
+    if (_bacInterdit(folderPath)) return { ok: false, error: BAC_MSG }; // [DEV-1c] C3
     if (!fs.existsSync(folderPath)) {
       fs.mkdirSync(folderPath, { recursive: true });
     }
