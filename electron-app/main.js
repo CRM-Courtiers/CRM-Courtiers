@@ -54,7 +54,9 @@ function _devDecision(valeur, emballe, interdits) {
   const reel = _devReel(racine);
   if (!reel || _devReseau(reel)) return { erreur: 'emplacement réel introuvable ou réseau (' + racine + ')' };
   if (_devABackup(racine)) return { erreur: 'un dossier « TRI-ANGLE Backup » est interdit (' + racine + ')' };
-  const liste = interdits();
+  // [FIN-2b] B1 — un emplacement que le système ne sait pas donner (app.getPath lève) = refus propre, pas l'erreur brute.
+  let liste;
+  try { liste = interdits(); } catch (e) { return { erreur: 'emplacement des vraies données illisible (' + String((e && e.message) || e).slice(0, 120) + ')' }; }
   for (let i = 0; i < liste.length; i++) {
     const d = liste[i];
     if (d && !_devReel(d)) return { erreur: 'emplacement des vraies données illisible (' + d + ')' };
@@ -107,12 +109,15 @@ if (DEV_RACINE) {
       return ((a && a.attachments) || []).map(function (x) { return path.join(_attachPropDir((x && x.bucket) || a.propertyId), _safeFileName(x && x.file)); });
     }
   };
+  // [FIN-2b] B3 — un fichier qui porte plusieurs noms (lien physique, nlink > 1) a pour chemin réel son propre nom :
+  // il pourrait viser un fichier hors de la racine. Refusé comme une cible hors racine.
+  const _plusieursNoms = function (p) { try { const st = fs.lstatSync(p); return st.isFile() && st.nlink > 1; } catch (e) { return false; } };
   const _handle = ipcMain.handle.bind(ipcMain);
   ipcMain.handle = function (canal, f) {
     const cibles = _cibles[canal];
     if (!cibles) return _handle(canal, f);
     return _handle(canal, function (event, a) {
-      try { if (cibles(a).some(_devHors)) return Promise.resolve({ ok: false, error: DEV_MSG }); }
+      try { if (cibles(a).some(function (p) { return _devHors(p) || _plusieursNoms(p); })) return Promise.resolve({ ok: false, error: DEV_MSG }); }
       catch (e) { return Promise.resolve({ ok: false, error: DEV_MSG }); }
       return f.apply(this, arguments);
     });
@@ -224,8 +229,10 @@ function createWindow() {
   if (DEV_RACINE) {
     mainWindow.on('page-title-updated', function (e) { e.preventDefault(); });
     mainWindow.setTitle('TRI-ANGLE DEV — données de test');
+    // [FIN-2b] B2 — pastille en haut à gauche, au-dessus du logo de la barre latérale (zone vide qui ne défile pas) :
+    // elle ne recouvre plus le bandeau de licence. Seule la position change.
     mainWindow.webContents.on('did-finish-load', function () {
-      mainWindow.webContents.insertCSS('#triangleDevRepere{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#FF3158;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;padding:5px 14px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35)}').catch(function () {});
+      mainWindow.webContents.insertCSS('#triangleDevRepere{position:fixed;top:6px;left:8px;z-index:2147483647;pointer-events:none;background:#FF3158;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;padding:5px 14px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35)}').catch(function () {});
       mainWindow.webContents.executeJavaScript("(function(){if(document.getElementById('triangleDevRepere'))return;var b=document.createElement('div');b.id='triangleDevRepere';b.textContent='DEV';document.body.appendChild(b);})()").catch(function () {});
     });
   }

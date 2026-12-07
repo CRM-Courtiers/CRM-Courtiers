@@ -60,6 +60,12 @@ verifie('code source, variable vide', _devDecision('', false, interdits), inacti
 verifie('C:\\Tri-Angle-DEV\\donnees', _devDecision('C:\\Tri-Angle-DEV\\donnees', false, interdits), actif);
 verifie('casse : C:\\TRI-ANGLE-DEV\\DONNEES', _devDecision('C:\\TRI-ANGLE-DEV\\DONNEES', false, interdits), actif);
 
+// [FIN-2b] B1 — app.getPath lève (vu par LP : « Failed to get 'appData' path ») : refus propre avec une raison courte,
+// au lieu de l'erreur brute d'Electron ; version empaquetée : la fonction n'est jamais appelée.
+const leve = () => { throw new Error("Failed to get 'appData' path"); };
+verifie("B1 refus propre : app.getPath('appData') lève", _devDecision('C:\\Tri-Angle-DEV\\donnees', false, leve), (r) => refus(r) && /illisible/.test(r.erreur) && /appData/.test(r.erreur) && r.erreur.length < 200);
+verifie('B1 empaquetée : même avec un emplacement illisible, rien ne change', _devDecision('C:\\Tri-Angle-DEV\\donnees', true, leve), inactif);
+
 // P4 — valeurs interdites (E3)
 const interditesE3 = {
   'chemin relatif': 'donnees',
