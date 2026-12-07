@@ -85,7 +85,7 @@
       "notarize": true
     },
     "dmg": {
-      "title": "Glisse TRI-ANGLE dans Applications",
+      "title": "Glisse TRI-ANGLE dans Applications${arch}",
       "background": "build/background.png",
       "iconSize": 80,
       "window": {
