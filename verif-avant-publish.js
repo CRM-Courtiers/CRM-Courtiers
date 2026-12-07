@@ -2297,6 +2297,17 @@ const _essaiSauv3 = (async () => {
       if (JSON.stringify(a) !== '[0,5,0,true,"effacement"]') ko('[FIN-1a] deux « Effacer » en moins d\'une seconde, 1re écriture (copie impossible) : app, fichier, copies, attente, ligne d\'état = ' + JSON.stringify(a) + ' (attendu [0,5,0,true,"effacement"])');
       if (JSON.stringify(b) !== '[1,5,0,true,"effacement"]') ko('[FIN-1a] Ctrl+Z du second « Effacer » : ' + JSON.stringify(b) + ' (attendu [1,5,0,true,"effacement"] : l\'attente tient, la base effacée n\'est pas écrite sans sa copie)');
       if (JSON.stringify(c) !== '[5,5,0,false,"normal"]') ko('[FIN-1a] Ctrl+Z du premier « Effacer » : ' + JSON.stringify(c) + ' (attendu [5,5,0,false,"normal"] : l\'attente tombe comme avant)'); }
+    // i) [FIN-2a] A5 (🟡1 de [SAFE-13]) — petite base (5 fiches : la garde de taille ne joue pas) ; « Effacer », puis dans la même
+    //    seconde la suppression d'un courtier de la banque (geste à signal qui remplaçait celui d'« Effacer »), écriture :
+    //    copie possible → effacement écrit AVEC la copie des 5 fiches ; copie impossible → rien d'écrit, l'attente le dit.
+    for (const pn of [false, true]) { const E = monter(), P = E.P; P.TABS.forEach((t) => { P.db[t] = []; }); for (let i = 0; i < 5; i++) P.db.cp.push(E.fiche(i));
+      P.db.courtiers = [{ id: 'c1', nom: 'Courtier banque' }]; await P.writeAutoSave(); E.avance(60000); E.panne(pn);
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; });
+      P.pushUndo('Suppr courtier'); P.db.courtiers = [];
+      await P.writeAutoSave();
+      const attente = vm.runInContext('!!writeAutoSave.effacerDu', P), cop = E.copies().map((k) => JSON.parse(E.disk[k].t).cp.length);
+      const a = [E.nb(), JSON.stringify(cop), attente, etat(E)], att = pn ? '[5,"[]",true,"effacement"]' : '[0,"[5]",false,"normal"]';
+      if (JSON.stringify(a) !== att) ko('[FIN-2a] « Effacer » puis suppression d\'un courtier dans la même seconde, petite base, copie ' + (pn ? 'impossible' : 'possible') + ' : fichier, copies, attente, ligne d\'état = ' + JSON.stringify(a) + ' (attendu ' + att + ' : rien d\'écrit sans la copie)'); }
   } catch (e) { ko('[SAUV-4] essai impossible : ' + e.message); }
   // [SAUV-5] B5 — écritures qui se chevauchent : réponses de saveJSON différées, servies dans l'ordre des appels
   try {
@@ -2324,6 +2335,17 @@ const _essaiSauv3 = (async () => {
       if (JSON.stringify(a) !== '[20,0,1,"effacement"]') ko('[SAUV-5] B1/B2 écriture ordinaire en cours, puis « Effacer » dont la copie échoue : fichier, copies, avis, ligne d\'état = ' + JSON.stringify(a) + ' (attendu [20,0,1,"effacement"] : rien d\'écrit, l\'utilisateur averti)');
       if (JSON.stringify(b) !== '[20,0,1,"effacement"]') ko('[SAUV-5] B1 l\'écriture suivante, copie toujours impossible : ' + JSON.stringify(b) + ' (attendu [20,0,1,"effacement"] : l\'effacement n\'est pas écrit sans sa copie)');
       if (JSON.stringify(c) !== '[0,1,20,"normal"]') ko('[SAUV-5] B1 copie redevenue possible : ' + JSON.stringify(c) + ' (attendu [0,1,20,"normal"] : effacement écrit avec la copie des 20 fiches)'); }
+    // j) [FIN-2a] A3 — une écriture « avec copie » (premier « Effacer ») est encore en route quand un second « Effacer » part, suivi dans la même seconde d'une suppression de courtier :
+    //    sa réussite ne solde pas le second ; l'écriture suivante redemande la copie (copie impossible → rien d'écrit).
+    { const E = await depart(), P = E.P;
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; }); P.db.cp.push(E.fiche(70)); const w1 = P.writeAutoSave();
+      P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; }); P.pushUndo('Suppr courtier'); P.db.courtiers = [];
+      await E.servir(); await w1; E.direct(); E.panne(true); E.avance(5000); await P.writeAutoSave();
+      const a = [E.nb(), E.copies().length, vm.runInContext('!!writeAutoSave.effacerDu', P), etat(E)];
+      E.panne(false); E.avance(5000); await P.writeAutoSave();
+      const b = [E.nb(), E.copies().map((k) => JSON.parse(E.disk[k].t).cp.length).sort().join(','), vm.runInContext('!!writeAutoSave.effacerDu', P)];
+      if (JSON.stringify(a) !== '[1,1,true,"effacement"]') ko('[FIN-2a] second « Effacer » pendant qu\'une écriture avec copie est en route, puis copie impossible : fichier, copies, attente, ligne d\'état = ' + JSON.stringify(a) + ' (attendu [1,1,true,"effacement"] : la fiche saisie entre les deux n\'est pas effacée du fichier sans copie)');
+      if (JSON.stringify(b) !== '[0,"1,20",false]') ko('[FIN-2a] puis copie redevenue possible : ' + JSON.stringify(b) + ' (attendu [0,"1,20",false] : second effacement écrit avec la copie de la fiche saisie)'); }
     // f) « Effacer » en cours, Ctrl+Z avant sa réponse (copie impossible) : le fichier n'est pas figé, la ligne d'état finit juste
     { const E = await depart(), P = E.P; E.panne(true);
       P.pushUndo(EFF); P.TABS.forEach((t) => { P.db[t] = []; }); const w1 = P.writeAutoSave();
