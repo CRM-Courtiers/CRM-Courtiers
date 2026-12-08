@@ -1456,7 +1456,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
       <button class="tbtn" data-tab="reh"><span class="sb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="m12 2 9 4H3z"/></svg></span><span class="sb-label">Références hypothécaires</span><span class="sb-badge zero" id="sb-reh-badge">0</span></button>
     </div>
     <div class="sb-section" data-color="gray">
-      <div class="sb-section-title">Archives</div>
+      <div class="sb-section-title">Contacts</div>
       <button class="tbtn" data-tab="ca" id="tbn-ca"><span class="sb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="sb-label">Autres contacts</span></button>
     </div>
     <div class="sb-section" data-color="gray">
@@ -2322,7 +2322,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
     <div class="tpl-modal-body">
       <div id="refh-add-info" style="font-size:13px;color:#424B54;background:#FAFBFC;border:1px solid #E8EBEF;border-radius:8px;padding:10px 12px;margin-bottom:12px"></div>
       <div class="tpl-fg"><label>Montant de la rétribution ($) <span style="font-size:10px;color:#98A2AD">(optionnel — peut &ecirc;tre inscrit plus tard)</span></label><input type="number" id="refh-add-montant" placeholder="ex: 500"></div>
-      <div class="tpl-fg"><label>Courtier hypoth&eacute;caire <span style="font-size:10px;color:#98A2AD">(banque Financement)</span></label>
+      <div class="tpl-fg"><label>Courtier hypoth&eacute;caire <span style="font-size:10px;color:#98A2AD">(répertoire Financement)</span></label>
         <select id="refh-add-financier" style="width:100%;padding:9px 10px;border:1.5px solid #D0D5DC;border-radius:6px;font-size:13px;font-family:inherit;background:#fff;color:#10151B"></select>
       </div>
       <div class="tpl-fg"><label>Date de relance pr&eacute;vue <span style="font-size:10px;color:#98A2AD">(d&eacute;faut 30 jours — la pastille s'allume quand elle est d&eacute;pass&eacute;e)</span></label><input type="date" id="refh-add-relance"></div>
@@ -2386,10 +2386,10 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
       <button class="tpl-btn muted" onclick="closeResetModal()">✕</button>
     </div>
     <div class="tpl-modal-body">
-      <div style="font-size:13px;color:#424B54;line-height:1.6">Efface tous les <strong>dossiers clients</strong> de ce poste (prospects, acheteurs, promesses, inscriptions, conclus, demandes, références, tâches). Tes <strong>banques de contacts</strong>, gabarits et signature sont <strong>conservés</strong> par défaut. <strong>Ctrl+Z / Cmd+Z</strong> permet d'annuler juste après ; ensuite, une copie de ton fichier d'avant l'effacement reste dans la liste des sauvegardes à restaurer (Paramètres → Sauvegarde → Restaurer une sauvegarde, étiquette « Avant import »).</div>
+      <div style="font-size:13px;color:#424B54;line-height:1.6">Efface tous les <strong>dossiers clients</strong> de ce poste (prospects, acheteurs, promesses, inscriptions, conclus, demandes, références, tâches). Tes <strong>répertoires de contacts</strong>, gabarits et signature sont <strong>conservés</strong> par défaut. <strong>Ctrl+Z / Cmd+Z</strong> permet d'annuler juste après ; ensuite, une copie de ton fichier d'avant l'effacement reste dans la liste des sauvegardes à restaurer (Paramètres → Sauvegarde → Restaurer une sauvegarde, étiquette « Avant import »).</div>
       <label style="display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:13px;color:#10151B;cursor:pointer">
         <input type="checkbox" id="reset-inc-banks" style="margin-top:2px">
-        <span>Effacer aussi mes <strong>banques de contacts</strong> (courtiers, notaires, financement), <strong>gabarits</strong> de courriels et <strong>signature</strong>.</span>
+        <span>Effacer aussi mes <strong>répertoires de contacts</strong> (courtiers, notaires, financement), <strong>gabarits</strong> de courriels et <strong>signature</strong>.</span>
       </label>
     </div>
     <div class="tpl-modal-foot">
@@ -2561,7 +2561,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
           <span class="tpl-ph-chip" onclick="insertTplPlaceholder('{{nom}}')" title="Nom du client">{{nom}}</span>
           <span class="tpl-ph-chip" onclick="insertTplPlaceholder('{{notaire}}')" title="Nom du notaire choisi dans la colonne Notaire (promesses)">{{notaire}}</span>
           <span class="tpl-ph-chip" onclick="insertTplPlaceholder('{{date_notaire}}')" title="Date/heure du rendez-vous notaire (colonne Notaire des promesses)">{{date_notaire}}</span>
-          <span class="tpl-ph-chip" onclick="insertTplPlaceholder('{{adresse_notaire}}')" title="Adresse du notaire choisi (fiche notaire de la banque)">{{adresse_notaire}}</span>
+          <span class="tpl-ph-chip" onclick="insertTplPlaceholder('{{adresse_notaire}}')" title="Adresse du notaire choisi (fiche notaire du répertoire)">{{adresse_notaire}}</span>
         </div>
       </div>
       <div class="tpl-fg"><label>Corps du courriel</label><textarea id="tpl-f-body" placeholder="Bonjour {{prenom}},&#10;&#10;..."></textarea></div>
@@ -6193,7 +6193,7 @@ function _buildActionsForRecord(tab,recId){
   if(tab==='v')items.push({icon:'&#9989;',label:'Marquer conclu',fn:function(){transferToConclus('v',recId);}});
   // Étape 31 — Référence hypothécaire depuis les promesses et inscriptions
   if(tab==='pa'||tab==='pa-en-vente'||tab==='v'){
-    items.push({icon:'&#127974;',label:'+ Référence hypothécaire',title:'Réfère ce client à un courtier hypothécaire (banque Financement)',fn:function(){openRefHypoModal(tab,recId);}});
+    items.push({icon:'&#127974;',label:'+ Référence hypothécaire',title:'Réfère ce client à un courtier hypothécaire (répertoire Financement)',fn:function(){openRefHypoModal(tab,recId);}});
   }
   // Étape 24 — Références : transitions
   if(tab==='rea'){
@@ -6205,7 +6205,7 @@ function _buildActionsForRecord(tab,recId){
   }
   // Étape workflow notaire : ac/vc → archac/archvc quand notarié
   if(tab==='ac'||tab==='vc'){
-    items.push({icon:'&#9989;',label:'✅ Notarié — Archiver',title:'Marque le notaire complété et archive dans les dossiers finalisés',fn:function(){markNotaried(tab,recId);}});
+    items.push({icon:'&#9989;',label:'✅ Notarié — Archiver',title:'Marque le notaire complété et le range dans '+(tab==='vc'?'Notariées':'Notariés'),fn:function(){markNotaried(tab,recId);}});
   }
   // COR-5 — la sortie des archives : miroir de « Notarié — Archiver ». Réparation d'erreur,
   // rare : le menu suffit, pas de bouton de ligne.
@@ -6653,8 +6653,8 @@ var TUTORIELS=[
     +'<li><strong>Prospects</strong> \u2014 les gens que tu cultives (acheteurs et vendeurs potentiels).</li>'
     +'<li><strong>Achats</strong> \u2014 tes acheteurs actifs et leurs promesses d\u2019achat.</li>'
     +'<li><strong>En vente</strong> \u2014 tes inscriptions, les demandes re\u00e7ues et les promesses re\u00e7ues.</li>'
-    +'<li><strong>R\u00e9pertoires</strong> \u2014 tes banques de courtiers, de notaires et de financement, r\u00e9utilisables partout.</li>'
-    +'<li><strong>Conclus, Pancartes, R\u00e9f\u00e9rences, Archives</strong> \u2014 le reste de ton activit\u00e9.</li>'
+    +'<li><strong>R\u00e9pertoires</strong> \u2014 tes r\u00e9pertoires de courtiers, de notaires et de financement, r\u00e9utilisables partout.</li>'
+    +'<li><strong>Conclus, Pancartes, R\u00e9f\u00e9rences, Contacts</strong> \u2014 le reste de ton activit\u00e9.</li>'
     +'</ul>'
     +'<h2>Les 3 r\u00e9flexes pour bien d\u00e9marrer</h2>'
     +'<ol>'
@@ -6831,7 +6831,7 @@ var TUTORIELS=[
     +'<h2>Le suivi des conditions</h2>'
     +'<p>Chaque promesse a des colonnes de <strong>conditions</strong> (inspection, financement, etc.) o\u00f9 tu inscris une date/heure. Ces dates alimentent ton calendrier et tes rappels d\u2019\u00e9ch\u00e9ance sur l\u2019Accueil.</p>'
     +'<h2>Le notaire</h2>'
-    +'<p>La colonne <strong>Notaire</strong> te permet de fixer la date du rendez-vous et de choisir le notaire dans ta banque (voir le tuto Notaires).</p>'
+    +'<p>La colonne <strong>Notaire</strong> te permet de fixer la date du rendez-vous et de choisir le notaire dans ton r\u00e9pertoire (voir le tuto Notaires).</p>'
     +'<h2>Conclure ou annuler</h2>'
     +'<ul>'
     +'<li><strong>\u2630 Actions &rarr; Marquer conclu</strong> : la transaction passe dans Achats conclus.</li>'
@@ -6885,7 +6885,7 @@ var TUTORIELS=[
     +'<p>La colonne <strong>Courtier</strong> pr\u00e9cise le cas :</p>'
     +'<ul>'
     +'<li><strong>Acheteur non repr\u00e9sent\u00e9</strong> (badge \u00ab Non repr\u00e9sent\u00e9 \u00bb) : l\u2019acheteur n\u2019a pas de courtier. Tu repr\u00e9sentes le vendeur et tu dois un traitement \u00e9quitable \u00e0 l\u2019acheteur ; remets-lui l\u2019\u00ab Avis du courtier du vendeur \u00e0 l\u2019acheteur non repr\u00e9sent\u00e9 \u00bb (AVIS-CVAN). Sur ces lignes seulement, deux cases aide-m\u00e9moire : <strong>VI</strong> (v\u00e9rification d\u2019identit\u00e9 faite) et <strong>CVAN</strong> (avis remis). Elles n\u2019apparaissent pas quand l\u2019acheteur a un courtier. L\u00e9gende : crochet p\u00e2le = \u00e0 faire, crochet vert = fait, case vide = ne s\u2019applique pas (l\u2019acheteur a un courtier).</li>'
-    +'<li><strong>Courtier collaborateur</strong> (son nom en bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ta banque de courtiers.</li>'
+    +'<li><strong>Courtier collaborateur</strong> (son nom en bleu) : un autre courtier repr\u00e9sente l\u2019acheteur \u2014 choisis-le dans ton r\u00e9pertoire de courtiers.</li>'
     +'</ul>'
     +'<h2>Le suivi</h2>'
     +'<p>Comme pour les promesses en cours : conditions, \u00e9ch\u00e9ances, notaire. Quand tout est lev\u00e9, <strong>Marquer conclu</strong> sur l\u2019inscription envoie la transaction dans Ventes conclues. Le rendez-vous et le nom du notaire saisis sur la promesse suivent la vente.</p>'
@@ -6934,8 +6934,8 @@ var TUTORIELS=[
     +'<h2>La fen\u00eatre de confirmation</h2>'
     +'<p>Avant d\u2019enregistrer, TRI-ANGLE t\u2019affiche ce qu\u2019il a compris : tu peux corriger, choisir la propri\u00e9t\u00e9 concern\u00e9e, lier un courtier, puis valider. Rien n\u2019est cr\u00e9\u00e9 sans ton accord.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\u2705</span><div>Philosophie : l\u2019IA <strong>attrape</strong> l\u2019info, toi tu <strong>valides</strong>. Tu gardes toujours le contr\u00f4le final.</div></div>'},
-  {sec:'R\u00e9pertoires', num:18, titre:'Ta banque de courtiers', html:
-    '<p>La <strong>banque de courtiers</strong> est ta liste r\u00e9utilisable de courtiers (inscripteurs et collaborateurs). Tu saisis un courtier une fois, puis tu le r\u00e9utilises partout.</p>'
+  {sec:'R\u00e9pertoires', num:18, titre:'Ton r\u00e9pertoire de courtiers', html:
+    '<p>Le <strong>r\u00e9pertoire de courtiers</strong> est ta liste r\u00e9utilisable de courtiers (inscripteurs et collaborateurs). Tu saisis un courtier une fois, puis tu le r\u00e9utilises partout.</p>'
     +'<h2>Ajouter un courtier</h2>'
     +'<p>Dans <strong>Courtiers</strong>, clique <strong>+ Nouveau courtier</strong> et saisis nom, agence, t\u00e9l\u00e9phone, courriel.</p>'
     +'<h2>O\u00f9 il sert</h2>'
@@ -6948,8 +6948,8 @@ var TUTORIELS=[
     +'<h2>\u00c9crire \u00e0 un courtier</h2>'
     +'<p>Sur chaque ligne, le bouton <strong>\u2630 Actions</strong> ouvre un menu : <strong>Envoyer un courriel</strong> (ouvre tes gabarits \u00ab\u00a0Courtiers inscripteurs\u00a0\u00bb avec l\u2019adresse d\u00e9j\u00e0 remplie), <strong>Modifier</strong> ou <strong>Supprimer</strong>.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Des gabarits de courriels d\u00e9di\u00e9s (\u00ab Courtiers inscripteurs \u00bb et \u00ab Courtiers collaborateurs \u00bb) utilisent les champs {{cou_prenom}}, {{cou_nom}}, {{cou_agence}}.</div></div>'},
-  {sec:'R\u00e9pertoires', num:19, titre:'Ta banque de notaires', html:
-    '<p>La <strong>banque de notaires</strong> fonctionne comme celle des courtiers : une liste r\u00e9utilisable de notaires que tu assignes \u00e0 tes promesses.</p>'
+  {sec:'R\u00e9pertoires', num:19, titre:'Ton r\u00e9pertoire de notaires', html:
+    '<p>Le <strong>r\u00e9pertoire de notaires</strong> fonctionne comme celui des courtiers : une liste r\u00e9utilisable de notaires que tu assignes \u00e0 tes promesses.</p>'
     +'<h2>Ajouter un notaire</h2>'
     +'<p>Dans <strong>Notaires</strong>, clique <strong>+ Nouveau notaire</strong> et saisis pr\u00e9nom, nom, \u00e9tude/firme, <strong>adresse</strong>, t\u00e9l\u00e9phone, courriel.</p>'
     +'<h2>Assigner un notaire \u00e0 une promesse</h2>'
@@ -6959,8 +6959,8 @@ var TUTORIELS=[
     +'<h2>\u00c9crire \u00e0 un notaire</h2>'
     +'<p>Sur chaque ligne de l\u2019onglet Notaires, le bouton <strong>\u2630 Actions \u2192 Envoyer un courriel</strong> ouvre tes gabarits de la section <strong>Notaires</strong>, avec l\u2019adresse d\u00e9j\u00e0 remplie. Tu peux aussi <strong>Modifier</strong> ou <strong>Supprimer</strong> le notaire depuis ce menu.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Enregistre l\u2019adresse du notaire une fois : elle s\u2019ins\u00e8re ensuite toute seule dans tes courriels de confirmation de signature.</div></div>'},
-  {sec:'R\u00e9pertoires', num:20, titre:'Ta banque Financement', html:
-    '<p>La <strong>banque Financement</strong> regroupe tes contacts du monde du pr\u00eat : courtiers hypoth\u00e9caires, banquiers, pr\u00eateurs priv\u00e9s. M\u00eame fonctionnement que les banques de courtiers et de notaires.</p>'
+  {sec:'R\u00e9pertoires', num:20, titre:'Ton r\u00e9pertoire Financement', html:
+    '<p>Le <strong>r\u00e9pertoire Financement</strong> regroupe tes contacts du monde du pr\u00eat : courtiers hypoth\u00e9caires, banquiers, pr\u00eateurs priv\u00e9s. M\u00eame fonctionnement que les r\u00e9pertoires de courtiers et de notaires.</p>'
     +'<h2>Ajouter un contact</h2>'
     +'<p>Dans <strong>Financement</strong>, clique <strong>+ Nouveau contact financement</strong> et saisis pr\u00e9nom, nom, institution (ex. Desjardins, Multi-Pr\u00eats), adresse, t\u00e9l\u00e9phone, courriel.</p>'
     +'<h2>\u00c9crire \u00e0 un contact</h2>'
@@ -6972,7 +6972,7 @@ var TUTORIELS=[
     '<p>La section <strong>R\u00e9f\u00e9rences</strong> regroupe deux types de revenus de r\u00e9f\u00e9rence : <strong>R\u00e9f\u00e9rences Courtiers</strong> (tu r\u00e9f\u00e8res un client \u00e0 un coll\u00e8gue courtier) et <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> (tu r\u00e9f\u00e8res un client \u00e0 un courtier hypoth\u00e9caire \u2014 voir le tuto suivant).</p>'
     +'<h2>Cr\u00e9er une r\u00e9f\u00e9rence courtier</h2>'
     +'<ol>'
-    +'<li>Dans <strong>R\u00e9f\u00e9rences Courtiers</strong>, ajoute le client et le coll\u00e8gue r\u00e9f\u00e9r\u00e9 (choisi dans ta banque de courtiers).</li>'
+    +'<li>Dans <strong>R\u00e9f\u00e9rences Courtiers</strong>, ajoute le client et le coll\u00e8gue r\u00e9f\u00e9r\u00e9 (choisi dans ton r\u00e9pertoire de courtiers).</li>'
     +'<li>Saisis la <strong>r\u00e9tribution du coll\u00e8gue</strong> et ton <strong>% de r\u00e9f\u00e9rence</strong> (d\u00e9faut 25 %).</li>'
     +'<li>TRI-ANGLE calcule automatiquement <strong>ta</strong> r\u00e9tribution.</li>'
     +'</ol>'
@@ -6982,7 +6982,7 @@ var TUTORIELS=[
     +'<p>Quand la transaction du coll\u00e8gue se conclut et que tu touches ta part, clique <strong>\u2630 Actions &rarr; Marquer conclue</strong>. La r\u00e9f\u00e9rence passe dans <strong>R\u00e9f\u00e9rences conclues</strong> (section <strong>Conclus</strong> de la barre lat\u00e9rale) et alimente ton tableau de bord.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les r\u00e9f\u00e9rences sont un revenu r\u00e9el : en les suivant ici, elles apparaissent dans tes r\u00e9tributions encaiss\u00e9es au tableau de bord.</div></div>'},
   {sec:'R\u00e9f\u00e9rences', num:22, titre:'R\u00e9f\u00e9rences hypoth\u00e9caires : suivre tes r\u00e9tributions de financement', html:
-    '<p>Quand tu r\u00e9f\u00e8res un client \u00e0 un <strong>courtier hypoth\u00e9caire</strong> (banque Financement) et que tu touches une r\u00e9tribution de r\u00e9f\u00e9rence, l\u2019onglet <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> te permet de tout suivre, du r\u00e9f\u00e9rencement au paiement.</p><p>Divulgue par \u00e9crit cette entente de r\u00e9tribution \u00e0 ton client (formulaire \u00ab Divulgation d\u2019entente de r\u00e9tribution \u00bb). Coche la case <strong>Divulg.</strong> de la r\u00e9f\u00e9rence quand c\u2019est fait.</p>'
+    '<p>Quand tu r\u00e9f\u00e8res un client \u00e0 un <strong>courtier hypoth\u00e9caire</strong> (r\u00e9pertoire Financement) et que tu touches une r\u00e9tribution de r\u00e9f\u00e9rence, l\u2019onglet <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> te permet de tout suivre, du r\u00e9f\u00e9rencement au paiement.</p><p>Divulgue par \u00e9crit cette entente de r\u00e9tribution \u00e0 ton client (formulaire \u00ab Divulgation d\u2019entente de r\u00e9tribution \u00bb). Coche la case <strong>Divulg.</strong> de la r\u00e9f\u00e9rence quand c\u2019est fait.</p>'
     +'<h2>Cr\u00e9er une r\u00e9f\u00e9rence</h2>'
     +'<ul>'
     +'<li><strong>Depuis une promesse ou une inscription</strong> (le plus courant) : menu <strong>\u2630 Actions &rarr; + R\u00e9f\u00e9rence hypoth\u00e9caire</strong> dans Promesses en cours, Promesses re\u00e7ues ou Mes inscriptions. Le client et l\u2019adresse sont repris automatiquement; saisis le montant (ou laisse vide \u2014 tu l\u2019inscriras plus tard) et choisis le courtier hypoth\u00e9caire. Une m\u00eame fiche peut avoir plusieurs r\u00e9f\u00e9rences (ex. achat + refinancement).</li>'
@@ -6996,7 +6996,7 @@ var TUTORIELS=[
     +'<li>Quand l\u2019argent rentre : <strong>\u2630 Actions &rarr; R\u00e9tribution re\u00e7ue</strong>. La r\u00e9f\u00e9rence descend dans la section repliable <strong>Archiv\u00e9es \u2014 r\u00e9tribution re\u00e7ue</strong>, au bas de la page (comme les Notari\u00e9s dans les Conclus). La date est modifiable via Modifier, et \u00ab Renvoyer dans les actives \u00bb la fait remonter au besoin.</li>'
     +'</ol>'
     +'<h2>Tableau de bord et statistiques</h2>'
-    +'<p>Les r\u00e9tributions re\u00e7ues s\u2019ajoutent \u00e0 ton <strong>Encaiss\u00e9</strong> au tableau de bord (ligne \u00ab R\u00e9f\u00e9rences hypoth\u00e9caires \u00bb) et les actives \u00e0 ton bloc <strong>En cours</strong>. Dans la banque <strong>Financement</strong>, la colonne <strong>R\u00e9f\u00e9rences</strong> compte les r\u00e9f\u00e9rences de chaque contact, et <strong>\u2630 Actions &rarr; Voir ses r\u00e9f\u00e9rences</strong> affiche le d\u00e9tail.</p>'
+    +'<p>Les r\u00e9tributions re\u00e7ues s\u2019ajoutent \u00e0 ton <strong>Encaiss\u00e9</strong> au tableau de bord (ligne \u00ab R\u00e9f\u00e9rences hypoth\u00e9caires \u00bb) et les actives \u00e0 ton bloc <strong>En cours</strong>. Dans le r\u00e9pertoire <strong>Financement</strong>, la colonne <strong>R\u00e9f\u00e9rences</strong> compte les r\u00e9f\u00e9rences de chaque contact, et <strong>\u2630 Actions &rarr; Voir ses r\u00e9f\u00e9rences</strong> affiche le d\u00e9tail.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>R\u00e9flexe payant : \u00e0 chaque promesse accept\u00e9e, demande-toi si ton client a besoin d\u2019un financement \u2014 la r\u00e9f\u00e9rence se cr\u00e9e en 2 clics depuis le menu Actions.</div></div>'},
   {sec:'Pancartes', num:23, titre:'Suivre les pancartes \u00e0 installer / retirer', html:
     '<p>La section <strong>Pancartes</strong> t\u2019aide \u00e0 ne pas oublier les pancartes \u00e0 poser sur tes nouvelles inscriptions ni celles \u00e0 r\u00e9cup\u00e9rer apr\u00e8s une vente.</p>'
@@ -9828,7 +9828,7 @@ var TPL_GROUPS=[
   {key:'prospects', label:'Prospects',                   color:'#626C78'},
   {key:'achats',    label:'Achats',                      color:'#00B4E6'},
   {key:'envente',   label:'En vente',                    color:'#84CC16'},
-  {key:'externes',  label:'Communications externes',     color:'#626C78'}
+  {key:'externes',  label:'Répertoires',     color:'#626C78'}
 ];
 // État du modal
 var _tplEditingId=null;
@@ -10351,19 +10351,19 @@ var _bankSearch={courtiers:'',notaires:'',financement:''};
 var BANK_KINDS={
   courtiers:{
     title:'Courtiers',icon:'🤝',un:'courtier',agenceLbl:'Agence',hasAdresse:false,
-    sub:"Ta banque de courtiers (inscripteurs et collaborateurs). Réutilisable dans les promesses, demandes et références.",
+    sub:"Ton répertoire de courtiers (inscripteurs et collaborateurs). Réutilisable dans les promesses, demandes et références.",
     arr:function(){return db.courtiers||[];},fullName:function(c){return _courtierFullName(c);},usage:function(id){return _courtierUsageCount(id);},
     editFn:'openCourtierEdit',delFn:'deleteCourtierDirect'
   },
   notaires:{
     title:'Notaires',icon:'⚖️',un:'notaire',agenceLbl:'Étude',hasAdresse:true,
-    sub:"Ta banque de notaires. Réutilisable partout où tu planifies un rendez-vous notaire (colonne Notaire des promesses).",
+    sub:"Ton répertoire de notaires. Réutilisable partout où tu planifies un rendez-vous notaire (colonne Notaire des promesses).",
     arr:function(){return db.notaires||[];},fullName:function(c){return _notaireFullName(c);},usage:function(id){return _notaireUsageCount(id);},
     editFn:'openNotaireEdit',delFn:'deleteNotaireDirect'
   },
   financement:{
     title:'Financement',icon:'🏦',un:'contact financement',agenceLbl:'Institution',hasAdresse:true,
-    sub:"Ta banque de contacts financement (courtiers hypothécaires, banquiers, prêteurs). Avec gabarits de courriels dédiés.",
+    sub:"Ton répertoire de contacts financement (courtiers hypothécaires, banquiers, prêteurs). Avec gabarits de courriels dédiés.",
     arr:function(){return db.financiers||[];},fullName:function(c){return _financierFullName(c);},usage:function(id){return _finRefsCount(id);},usageLbl:'Références',
     editFn:'openFinancierEdit',delFn:'deleteFinancierDirect'
   }
@@ -12878,13 +12878,13 @@ function renderDashboard(){
     +'<div class="dash-decomp">'
     +'<div class="dash-decomp-row'+(yearData.ac.length>0?' clickable" onclick="_gotoNotaries(\'ac\')':'')+'">'
       +'<div class="dash-decomp-icon">&#128273;</div>'
-      +'<div class="dash-decomp-label">Achats finalis&eacute;s (notari&eacute;)<div class="dash-decomp-meta">'+yearData.ac.length+' transaction'+(yearData.ac.length!==1?'s':'')+'</div></div>'
+      +'<div class="dash-decomp-label">Achats notari&eacute;s<div class="dash-decomp-meta">'+yearData.ac.length+' transaction'+(yearData.ac.length!==1?'s':'')+'</div></div>'
       +'<div class="dash-decomp-amount">'+_dashFmtMny(commAc)+'</div>'
       +'<div class="dash-decomp-arrow">'+(yearData.ac.length>0?'&rarr;':'')+'</div>'
     +'</div>'
     +'<div class="dash-decomp-row'+(yearData.vc.length>0?' clickable" onclick="_gotoNotaries(\'vc\')':'')+'">'
       +'<div class="dash-decomp-icon">&#127969;</div>'
-      +'<div class="dash-decomp-label">Ventes finalis&eacute;es (notari&eacute;)<div class="dash-decomp-meta">'+yearData.vc.length+' transaction'+(yearData.vc.length!==1?'s':'')+'</div></div>'
+      +'<div class="dash-decomp-label">Ventes notari&eacute;es<div class="dash-decomp-meta">'+yearData.vc.length+' transaction'+(yearData.vc.length!==1?'s':'')+'</div></div>'
       +'<div class="dash-decomp-amount">'+_dashFmtMny(commVc)+'</div>'
       +'<div class="dash-decomp-arrow">'+(yearData.vc.length>0?'&rarr;':'')+'</div>'
     +'</div>'
@@ -13935,7 +13935,7 @@ function formForTab(tab,e){
   if(tab==="reh"){
     return '<div class="g2"><div class="fg"><label>Pr\u00e9nom (client) *</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom (client)</label><input id="fnom" value="'+esc(e.nom)+'"></div></div>'
       +'<div class="fg"><label>Adresse propri\u00e9t\u00e9</label><input id="faddr" value="'+esc(e.adresse)+'"></div>'
-      +'<div class="fg"><label>Courtier hypoth\u00e9caire <span style="font-size:10px;color:#98A2AD">(banque Financement)</span></label>'
+      +'<div class="fg"><label>Courtier hypoth\u00e9caire <span style="font-size:10px;color:#98A2AD">(répertoire Financement)</span></label>'
       +'<select id="ffinancierid">'+_finOptionsHtml(e.financierId||'')+'</select>'
       +'</div>'
       +'<div class="g2"><div class="fg"><label>Rétribution ($)</label><input type="number" id="fmontant" value="'+esc(e.montant||'')+'"></div>'
@@ -15383,7 +15383,7 @@ function _resetConfirm(){
   closeResetModal();
   fullRender();
   scheduleAutoSave(); // [DIV-2] V1 — l'effacement est écrit dans le fichier (sinon tout revenait à la relance)
-  toast(incBanks?"\uD83D\uDDD1 Dossiers clients + banques effac\u00e9s \u2014 Ctrl+Z pour annuler":"\uD83D\uDDD1 Dossiers clients effac\u00e9s \u2014 Ctrl+Z pour annuler");
+  toast(incBanks?"\uD83D\uDDD1 Dossiers clients + r\u00e9pertoires effac\u00e9s \u2014 Ctrl+Z pour annuler":"\uD83D\uDDD1 Dossiers clients effac\u00e9s \u2014 Ctrl+Z pour annuler");
 }
 function updateSaveDirDisplay(){if(_electronDirPath){var display=document.getElementById("saveDirDisplay"),pathEl=document.getElementById("saveDirPath");if(display&&pathEl){display.style.display='block';pathEl.textContent=_electronDirPath;}}}
 
