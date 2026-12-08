@@ -9836,6 +9836,8 @@ var _tplEditingSection=null;
 var _tplSectionsOpen={cp:true}; // par défaut, première section ouverte
 
 function _tplFindSection(key){for(var i=0;i<TPL_SECTIONS.length;i++){if(TPL_SECTIONS[i].key===key)return TPL_SECTIONS[i];}return null;}
+// [LIB-1b] R1 — onglet sans section de gabarits : son nom tel que le menu l'écrit ; tiroir d'archives (archac, archvc, archpa) : tel que la page l'affiche.
+function _tplNomOnglet(key){var b=document.querySelector('.tbtn[data-tab="'+key+'"] .sb-label');if(b)return b.textContent.trim();var t=document.getElementById('arch-toggle-'+String(key).replace(/^arch/,''));if(t)return t.textContent.replace(/^[▾▸\s]+/,'').replace(/\s*\(\d*\)\s*$/,'').trim();return '—';}
 function _tplFind(id){for(var i=0;i<(db.templates||[]).length;i++){if(db.templates[i].id===id)return db.templates[i];}return null;}
 
 function renderTemplates(){
@@ -10061,12 +10063,12 @@ function openMailPicker(section,recordId){
   _mailPickContext={section:section,recordId:recordId,courriel:courriel,name:fullName};
   var sec=_tplFindSection(section);
   var tag=document.getElementById('tpl-pick-section');
-  if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}
+  if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}else{tag.textContent=_tplNomOnglet(section);tag.style.background='#626C78';} // [LIB-1b] R1 : jamais le nom d'une section utilisée avant
   document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(fullName)+'</strong>'+(courriel?' &middot; <span style="color:#424B54">'+esc(courriel)+'</span>':' <span style="color:#DC2626">(pas de courriel)</span>');
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
+    lst.innerHTML=!sec?'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Pas de gabarits pour cette section. Clique sur « Sans gabarit » pour écrire ton courriel.</div>':'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -11723,12 +11725,12 @@ function _openBulkMailPicker(section,emails,label,subLabel,vId){
   _mailPickContext={bulk:true,section:section,emails:emails,label:label,subLabel:subLabel,vId:vId};
   var sec=_tplFindSection(section);
   var tag=document.getElementById('tpl-pick-section');
-  if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}
+  if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}else{tag.textContent=_tplNomOnglet(section);tag.style.background='#626C78';} // [LIB-1b] R1 : jamais le nom d'une section utilisée avant
   document.getElementById('tpl-pick-dest').innerHTML='Destinataires (BCC) : <strong>'+esc(label)+'</strong>'+(subLabel?' &middot; <span style="color:#626C78">'+esc(subLabel)+'</span>':'')+'<br><span style="font-size:11px;color:#98A2AD">Les courriels sont en BCC — aucun destinataire ne verra les autres adresses.</span>';
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
+    lst.innerHTML=!sec?'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Pas de gabarits pour cette section. Clique sur « Sans gabarit » pour écrire ton courriel.</div>':'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -13956,7 +13958,9 @@ function _refCalcSophie(){
 }
 
 var TAB_LABELS={cp:"Prospect acheteur",a:"Acheteur",pa:"Promesse en cours",vp:"Prospect vendeur",v:"Inscription",ac:"Achat conclu",vc:"Vente conclue",ca:"Autre contact","pa-en-vente":"Promesse reçue",rea:"Référence courtier",rec:"Référence conclue",reh:"Référence hypothécaire"};
-function openAdd(){eid=null;document.getElementById("mt").textContent="Nouveau "+TAB_LABELS[ctab];document.getElementById("mb").innerHTML=formForTab(ctab,null);document.getElementById("ov").style.display="block";_ovSnap=_ovEmpreinte();setTimeout(function(){var fi=document.getElementById("fprenom");if(fi)fi.focus();},50);}
+// [LIB-1b] J31 — titre de la fenêtre « + Ajouter » pour les onglets qui l'ouvrent (Promesses en cours bascule sur Mes acheteurs). Repli : l'ancien titre.
+var ADD_TITLES={cp:"Nouveau prospect acheteur",vp:"Nouveau prospect vendeur",a:"Nouvel acheteur",v:"Nouvelle inscription",ac:"Nouvel achat conclu",vc:"Nouvelle vente conclue",rec:"Nouvelle référence conclue",rea:"Nouvelle référence courtier",reh:"Nouvelle référence hypothécaire",ca:"Nouveau contact"};
+function openAdd(){eid=null;document.getElementById("mt").textContent=ADD_TITLES[ctab]||("Nouveau "+TAB_LABELS[ctab]);document.getElementById("mb").innerHTML=formForTab(ctab,null);document.getElementById("ov").style.display="block";_ovSnap=_ovEmpreinte();setTimeout(function(){var fi=document.getElementById("fprenom");if(fi)fi.focus();},50);}
 function doEdit(tab,id){var _st=_storeTab(tab);var entry=null;for(var i=0;i<db[_st].length;i++){if(db[_st][i].id===id){entry=db[_st][i];break;}}if(!entry)return;eid=id;ctab=tab;document.querySelectorAll(".tbtn").forEach(function(b){b.classList.remove("on");});document.querySelectorAll(".pane").forEach(function(p){p.classList.remove("on");});var btn=document.querySelector('[data-tab="'+tab+'"]');if(btn)btn.classList.add("on");var pn=document.getElementById("pane-"+tab);if(pn)pn.classList.add("on");setCardTitle(tab);document.querySelector(".card").classList.remove("settings-mode","accueil-mode","pancartes-mode");document.getElementById("mt").textContent="Modifier "+(TAB_LABELS[tab]||TAB_LABELS[_st]||"fiche");document.getElementById("mb").innerHTML=formForTab(tab,entry);document.getElementById("ov").style.display="block";_ovSnap=_ovEmpreinte();_cond4FocusPreciser(tab,entry);}
 function closeModal(){document.getElementById("ov").style.display="none";eid=null;_ovSnap=null;var btnSave=document.getElementById("btns");if(btnSave)btnSave.style.display="";}
 function gv(id){var el=document.getElementById(id);return el?el.value.trim():"";}
