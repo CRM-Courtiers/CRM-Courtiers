@@ -2201,7 +2201,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
 <div class="tpl-modal-ov" id="tpl-pick-ov">
   <div class="tpl-modal" style="width:min(560px,95vw)">
     <div class="tpl-modal-head">
-      <div class="tpl-modal-title">✉ <span id="tpl-pick-mode">Choisir un template</span> <span class="tpl-modal-section-tag" id="tpl-pick-section">—</span></div>
+      <div class="tpl-modal-title">✉ <span id="tpl-pick-mode">Choisir un gabarit</span> <span class="tpl-modal-section-tag" id="tpl-pick-section">—</span></div>
       <button class="tpl-btn muted" onclick="closeTplPicker()">✕</button>
     </div>
     <div class="tpl-modal-body">
@@ -2211,7 +2211,7 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
     </div>
     <div class="tpl-modal-foot">
       <button class="tpl-btn muted" onclick="closeTplPicker()">Annuler</button>
-      <button class="tpl-btn primary" onclick="sendEmptyMail()">✉ Sans template (mailto vide)</button>
+      <button class="tpl-btn primary" onclick="sendEmptyMail()">✉ Sans gabarit (courriel vide)</button>
     </div>
   </div>
 </div>
@@ -2548,11 +2548,11 @@ header h1::before{content:'';position:absolute;left:11px;top:19px;width:3px;heig
 <div class="tpl-modal-ov" id="tpl-modal-ov">
   <div class="tpl-modal">
     <div class="tpl-modal-head">
-      <div class="tpl-modal-title"><span id="tpl-modal-icon">✉</span> <span id="tpl-modal-mode">Nouveau template</span> <span class="tpl-modal-section-tag" id="tpl-modal-section">—</span></div>
+      <div class="tpl-modal-title"><span id="tpl-modal-icon">✉</span> <span id="tpl-modal-mode">Nouveau gabarit</span> <span class="tpl-modal-section-tag" id="tpl-modal-section">—</span></div>
       <button class="tpl-btn muted" onclick="closeTplModal()">✕</button>
     </div>
     <div class="tpl-modal-body">
-      <div class="tpl-fg"><label>Nom du template</label><input type="text" id="tpl-f-name" placeholder="Ex: Relance 2 semaines · Confirmation visite · Demande pré-qualif"></div>
+      <div class="tpl-fg"><label>Nom du gabarit</label><input type="text" id="tpl-f-name" placeholder="Ex: Relance 2 semaines · Confirmation visite · Demande pré-qualif"></div>
       <div class="tpl-fg"><label>Sujet du courriel</label><input type="text" id="tpl-f-subject" placeholder="Ex: Suivi de votre recherche immobilière"></div>
       <div class="tpl-ph-bar">
         <div class="tpl-ph-title">📌 Insérer un champ client (sera remplacé à l'envoi)</div>
@@ -6114,9 +6114,9 @@ function _buildActionsForRecord(tab,recId){
       if(d.status==='new'||d.status==='en-attente')its.push({icon:'&#10003;',label:'Marquer à suivre',fn:function(){qualifyDemande(recId);}});
       its.push({divider:true});
       its.push({sectionTitle:'Convertir vers'});
-      its.push({icon:'&#128196;',label:'→ Promesse reçue',title:'Crée une PA dans "Promesses reçues" (avec le courtier si assigné)',fn:function(){convertDemandeToPa(recId);}});
-      its.push({icon:'&#128273;',label:'Acheteur actif',title:'Personne cherche au-delà de cette propriété',fn:function(){convertDemandeToA(recId);}});
-      its.push({icon:'&#128199;',label:'Prospect acheteur',title:'Pipeline amont — rétention long terme',fn:function(){convertDemandeToCp(recId);}});
+      its.push({icon:'&#128196;',label:'→ Promesses reçues',title:'Crée une PA dans "Promesses reçues" (avec le courtier si assigné)',fn:function(){convertDemandeToPa(recId);}});
+      its.push({icon:'&#128273;',label:'→ Mes acheteurs',title:'Personne cherche au-delà de cette propriété',fn:function(){convertDemandeToA(recId);}});
+      its.push({icon:'&#128199;',label:'→ Prospects acheteurs',title:'Pipeline amont — rétention long terme',fn:function(){convertDemandeToCp(recId);}});
       its.push({divider:true});
       its.push({icon:'&#10005;',label:'Rejeter',danger:true,fn:function(){dismissDemande(recId);}});
     } else {
@@ -6171,7 +6171,7 @@ function _buildActionsForRecord(tab,recId){
     items.push({icon:'&#8617;',label:'Renvoyer aux Prospects acheteurs',fn:function(){transferAToCp(recId);}});}
   if(tab==='pa'){
     items.push({icon:'&#9989;',label:'Marquer conclu',fn:function(){transferToConclus('pa',recId);}});
-    items.push({icon:'&#8617;',label:'Retour Acheteurs (PA refusée)',fn:function(){transferPaToA(recId);}});
+    items.push({icon:'&#8617;',label:'Retour dans Mes acheteurs (promesse refusée)',fn:function(){transferPaToA(recId);}});
   }
   if(tab==='pa-en-vente'){
     items.push({icon:'&#9989;',label:'Marquer conclu',title:'Conclut la VENTE — la promesse sera archivée et liée automatiquement',fn:function(){_paevConclure(recId);}});
@@ -6188,7 +6188,7 @@ function _buildActionsForRecord(tab,recId){
     // [DR-1b] Les deux retours forment une paire — deux destinations pour une même issue, même
     // glyphe, séparés des actions qui, elles, font AVANCER le dossier.
     items.push({divider:true});
-    items.push({icon:'&#8617;',label:'Retour Demandes (PA refusée)',fn:function(){transferPaevToDemande(recId);}});
+    items.push({icon:'&#8617;',label:'Retour dans Demandes reçues (promesse refusée)',fn:function(){transferPaevToDemande(recId);}});
   }
   if(tab==='v')items.push({icon:'&#9989;',label:'Marquer conclu',fn:function(){transferToConclus('v',recId);}});
   // Étape 31 — Référence hypothécaire depuis les promesses et inscriptions
@@ -6201,7 +6201,7 @@ function _buildActionsForRecord(tab,recId){
     items.push({icon:'&#9989;',label:'Marquer conclue (rétribution touchée)',fn:function(){transferReaToRec(recId);}});
   }
   if(tab==='rec'){
-    items.push({icon:'&#8617;',label:'Renvoyer dans Actives',fn:function(){transferRecToRea(recId);}});
+    items.push({icon:'&#8617;',label:'Renvoyer dans Références Courtiers',fn:function(){transferRecToRea(recId);}});
   }
   // Étape workflow notaire : ac/vc → archac/archvc quand notarié
   if(tab==='ac'||tab==='vc'){
@@ -6484,7 +6484,7 @@ function renderTab(tab){
         var lv=_vById(rec.propertyId);
         var lvAddr=lv?(lv.adresse||'<span style="color:#98A2AD;font-style:italic">(adresse à compléter)</span>'):'<span style="color:#DC2626">(propriété supprimée)</span>';
         // [COND-4] repère « N dates à vérifier », devant l'adresse : pas de nouvelle colonne
-        h+=ctd(_cond4RepereHtml(rec)+'<span style="cursor:pointer" title="Ouvrir la fiche En Vente" onclick="event.stopPropagation();doEdit(\'v\',\''+rec.propertyId+'\')">🏡 '+lvAddr+'</span>',col.cls,j);
+        h+=ctd(_cond4RepereHtml(rec)+'<span style="cursor:pointer" title="Ouvrir l\'inscription" onclick="event.stopPropagation();doEdit(\'v\',\''+rec.propertyId+'\')">🏡 '+lvAddr+'</span>',col.cls,j);
       } else if(col.t==="pills"){
         // Étape 19 — pastilles count Demandes (orange) + PA en cours (rouge) sur les fiches En Vente
         var nDem=_countDemandesOpenFor(rec.id);
@@ -6653,8 +6653,8 @@ var TUTORIELS=[
     +'<li><strong>Prospects</strong> \u2014 les gens que tu cultives (acheteurs et vendeurs potentiels).</li>'
     +'<li><strong>Achats</strong> \u2014 tes acheteurs actifs et leurs promesses d\u2019achat.</li>'
     +'<li><strong>En vente</strong> \u2014 tes inscriptions, les demandes re\u00e7ues et les promesses re\u00e7ues.</li>'
-    +'<li><strong>R\u00e9pertoires</strong> \u2014 tes banques de courtiers et de notaires, r\u00e9utilisables partout.</li>'
-    +'<li><strong>R\u00e9f\u00e9rences, Pancartes, Conclus, Archives</strong> \u2014 le reste de ton activit\u00e9.</li>'
+    +'<li><strong>R\u00e9pertoires</strong> \u2014 tes banques de courtiers, de notaires et de financement, r\u00e9utilisables partout.</li>'
+    +'<li><strong>Conclus, Pancartes, R\u00e9f\u00e9rences, Archives</strong> \u2014 le reste de ton activit\u00e9.</li>'
     +'</ul>'
     +'<h2>Les 3 r\u00e9flexes pour bien d\u00e9marrer</h2>'
     +'<ol>'
@@ -6674,7 +6674,7 @@ var TUTORIELS=[
     +'<div class="aide-tip"><span class="aide-tip-ico">\u2705</span><div>Un dossier dans le nuage = tes donn\u00e9es prot\u00e9g\u00e9es m\u00eame si ton ordinateur brise. Fortement recommand\u00e9.</div></div>'
     +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Pense aussi \u00e0 faire un <strong>export</strong> de temps en temps (Param\u00e8tres &rarr; Sauvegarde &rarr; Exporter) : c\u2019est une copie de s\u00e9curit\u00e9 compl\u00e8te que tu gardes \u00e0 part.</div></div>'},
   {sec:'D\u00e9marrage', num:3, titre:'La page d\u2019Accueil et les cartes du haut', html:
-    '<p>La page <strong>Accueil</strong> est ton tableau de bord du jour. Tout en haut, quatre cartes te donnent l\u2019essentiel en un coup d\u2019\u0153il :</p>'
+    '<p>La page <strong>Accueil</strong> te dit quoi faire aujourd\u2019hui. Tout en haut, quatre cartes te donnent l\u2019essentiel en un coup d\u2019\u0153il :</p>'
     +'<ul>'
     +'<li><strong>En relance</strong> \u2014 les prospects et acheteurs qu\u2019il faut recontacter (inactifs depuis trop longtemps). M\u00eame nombre que la liste \u00ab \u00c0 relancer \u00bb plus bas.</li>'
     +'<li><strong>Aujourd\u2019hui</strong> \u2014 ce qui est c\u00e9dul\u00e9 <em>aujourd\u2019hui seulement</em> : tes rendez-vous de dossiers et les visites de tes acheteurs. Elle repart \u00e0 z\u00e9ro chaque matin.</li>'
@@ -6741,7 +6741,7 @@ var TUTORIELS=[
     +'<li>Coche <strong>Alerte</strong> si ce client est à surveiller : la case se voit aussi dans la colonne <strong>Alerte</strong> du tableau, et se met à jour d’un seul clic.</li>'
     +'</ol>'
     +'<h2>Faire avancer un prospect</h2>'
-    +'<p>Quand un prospect est pr\u00eat \u00e0 passer \u00e0 l\u2019action, utilise le menu <strong>\u2630 Actions</strong> de sa ligne &rarr; <strong>Promouvoir en Acheteur</strong>. Sa fiche passe alors dans la section Achats.</p>'
+    +'<p>Quand un prospect est pr\u00eat \u00e0 passer \u00e0 l\u2019action, utilise le menu <strong>\u2630 Actions</strong> de sa ligne &rarr; <strong>Promouvoir en Acheteur</strong>. Sa fiche passe alors dans <strong>Mes acheteurs</strong>.</p>'
     +'<p>L’<strong>Alerte</strong> voyage avec le client : elle reste sur sa fiche dans Mes acheteurs, elle est rappelée au moment de créer la promesse, et elle est encore là s’il revient en arrière.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Tiens la colonne \u00ab Dernier contact \u00bb \u00e0 jour : c\u2019est ce qui d\u00e9clenche les rappels de relance pour ne perdre personne.</div></div>'},
   {sec:'Prospects', num:6, titre:'G\u00e9rer tes prospects vendeurs', html:
@@ -6753,7 +6753,7 @@ var TUTORIELS=[
     +'<li>Renseigne la <strong>date du dernier contact</strong> pour le suivi des relances.</li>'
     +'</ol>'
     +'<h2>Signer le contrat de courtage</h2>'
-    +'<p>Quand le vendeur signe, ouvre le menu <strong>\u2630 Actions</strong> &rarr; <strong>Promouvoir en Vendeur</strong> : la fiche devient une inscription dans la section En vente.</p>'
+    +'<p>Quand le vendeur signe, ouvre le menu <strong>\u2630 Actions</strong> &rarr; <strong>Promouvoir en Vendeur</strong> : la fiche devient une inscription dans <strong>Mes inscriptions</strong>.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Un prospect vendeur bien suivi, c\u2019est une inscription future. Relance-les r\u00e9guli\u00e8rement avant que la concurrence ne le fasse.</div></div>'},
   {sec:'Prospects', num:7, titre:'Le syst\u00e8me de relance', html:
     '<p>TRI-ANGLE te signale automatiquement les contacts qu\u2019il faut <strong>relancer</strong>, pour qu\u2019aucune demande ne tombe dans l\u2019oubli.</p>'
@@ -6767,7 +6767,7 @@ var TUTORIELS=[
     +'<li>Une <strong>pastille</strong> appara\u00eet sur les lignes concern\u00e9es dans chaque section.</li>'
     +'</ul>'
     +'<h2>R\u00e9gler les seuils</h2>'
-    +'<p>Tu peux ajuster le nombre de jours avant relance dans <strong>Param\u00e8tres</strong> (prospects acheteurs, vendeurs, et acheteurs actifs s\u00e9par\u00e9ment).</p>'
+    +'<p>Tu r\u00e8gles le nombre de jours avant relance en haut de chaque onglet : <strong>Prospects acheteurs</strong>, <strong>Prospects vendeurs</strong> et <strong>Mes acheteurs</strong>.</p>'
     +'<h2>Marquer comme contact\u00e9</h2>'
     +'<p>Apr\u00e8s avoir rejoint la personne, clique le <strong>\ud83d\udcde</strong> au bout de sa ligne \u2014 dans l\u2019onglet, ou directement dans <strong>\u00c0 relancer</strong> sur l\u2019Accueil : la date du jour est inscrite et la relance dispara\u00eet jusqu\u2019au prochain d\u00e9lai. Le m\u00eame geste est dans <strong>\u2630 Actions &rarr; Marquer contact\u00e9</strong>, et tu peux toujours \u00e9crire la date \u00e0 la main dans la colonne.</p>'
     +'<p>La couleur du <strong>\ud83d\udcde</strong> dit o\u00f9 tu en es : <strong>rouge</strong> = relance en attente, <strong>vert</strong> = \u00e0 jour, <strong>gris</strong> = jamais contact\u00e9 (cette fiche n\u2019est dans aucune relance tant que tu n\u2019as pas not\u00e9 un premier contact).</p>'
@@ -6835,14 +6835,14 @@ var TUTORIELS=[
     +'<h2>Conclure ou annuler</h2>'
     +'<ul>'
     +'<li><strong>\u2630 Actions &rarr; Marquer conclu</strong> : la transaction passe dans Achats conclus.</li>'
-    +'<li><strong>\u2630 Actions &rarr; Retour Acheteurs</strong> : si la promesse tombe, le client revient dans tes acheteurs actifs.</li>'
+    +'<li><strong>\u2630 Actions &rarr; Retour dans Mes acheteurs</strong> : si la promesse tombe, le client revient dans Mes acheteurs.</li>'
     +'<li><strong>\u2630 Actions &rarr; + R\u00e9f\u00e9rence hypoth\u00e9caire</strong> : si tu r\u00e9f\u00e8res ton client \u00e0 un courtier hypoth\u00e9caire, cr\u00e9e la r\u00e9f\u00e9rence en 2 clics (voir le tuto \u00ab R\u00e9f\u00e9rences hypoth\u00e9caires \u00bb).</li>'
     +'</ul>'
     +'<h2>Quand l\u2019\u00e9ch\u00e9ance de la promesse est d\u00e9pass\u00e9e</h2>'
     +'<p>L\u2019<strong>\u00c9ch\u00e9ance PA</strong> est la date limite pour que ta promesse soit accept\u00e9e. Si elle passe, la promesse appara\u00eet en t\u00eate de <strong>Promesses \u00e0 suivre</strong> sur l\u2019Accueil, marqu\u00e9e <strong>Nj retard</strong>, et elle compte comme un retard : tant qu\u2019elle est l\u00e0, la bande \u00ab Rien en retard aujourd\u2019hui \u00bb ne s\u2019affiche pas. La ligne te pose la question, avec les trois r\u00e9ponses possibles :</p>'
     +'<ul>'
     +'<li><strong>\u2713 Accept\u00e9e</strong> \u2014 la promesse a \u00e9t\u00e9 accept\u00e9e : le statut passe \u00e0 \u00ab Accept\u00e9e \u00bb et l\u2019\u00e9ch\u00e9ance est r\u00e9gl\u00e9e d\u2019un coup. La promesse continue son chemin vers ses conditions (inspection, financement, notaire) \u2014 elle n\u2019est pas conclue pour autant : elle le sera quand ses conditions seront r\u00e9alis\u00e9es ; l\u2019acte de vente, lui, se signe ensuite chez le notaire.</li>'
-    +'<li><strong>\u2717 Tomb\u00e9e</strong> \u2014 la promesse n\u2019a pas abouti : c\u2019est le <strong>Retour Acheteurs</strong> habituel (ou <strong>Retour Demandes</strong> pour une promesse re\u00e7ue sur ton inscription), avec sa confirmation \u2014 les conditions et les montants sont bel et bien perdus. La fiche recr\u00e9\u00e9e porte une trace dat\u00e9e qui rappelle l\u2019\u00e9ch\u00e9ance manqu\u00e9e.</li>'
+    +'<li><strong>\u2717 Tomb\u00e9e</strong> \u2014 la promesse n\u2019a pas abouti : c\u2019est le <strong>Retour dans Mes acheteurs</strong> habituel (ou <strong>Retour dans Demandes re\u00e7ues</strong> pour une promesse re\u00e7ue sur ton inscription), avec sa confirmation \u2014 les conditions et les montants sont bel et bien perdus. La fiche recr\u00e9\u00e9e porte une trace dat\u00e9e qui rappelle l\u2019\u00e9ch\u00e9ance manqu\u00e9e.</li>'
     +'<li><strong>\ud83d\udcc5 Prolong\u00e9e</strong> \u2014 le d\u00e9lai a \u00e9t\u00e9 prolong\u00e9, ou une contre-proposition (CP) est en cours : TRI-ANGLE t\u2019am\u00e8ne sur la case <strong>\u00c9ch\u00e9ance PA</strong> pour inscrire la nouvelle date.</li>'
     +'</ul>'
     +'<p><span class="aide-kbd">Ctrl</span> + <span class="aide-kbd">Z</span> r\u00e9tablit les donn\u00e9es des trois gestes. Une exception : les rendez-vous que \u00ab Accept\u00e9e \u00bb et \u00ab Tomb\u00e9e \u00bb retirent de ton <strong>calendrier</strong> n\u2019y reviennent pas \u2014 s\u2019il y en avait, recr\u00e9e-les. Tu retrouves \u00ab Accept\u00e9e \u00bb et \u00ab Tomb\u00e9e \u00bb dans le menu de la case <strong>\u00c9ch\u00e9ance PA</strong>, directement au tableau.</p>'
@@ -6867,7 +6867,7 @@ var TUTORIELS=[
     +'<ol>'
     +'<li>Une nouvelle demande arrive avec le statut <strong>\u00c0 traiter</strong>.</li>'
     +'<li>Via <strong>\u2630 Actions</strong> : r\u00e9ponds par courriel, mets <strong>En attente</strong>, ou marque <strong>\u00c0 suivre</strong>.</li>'
-    +'<li>Convertis-la : <strong>\u2192 Promesse re\u00e7ue</strong>, <strong>Acheteur actif</strong>, ou <strong>Prospect acheteur</strong> selon le s\u00e9rieux de la demande.</li>'
+    +'<li>Convertis-la : <strong>\u2192 Promesses re\u00e7ues</strong>, <strong>\u2192 Mes acheteurs</strong> ou <strong>\u2192 Prospects acheteurs</strong> selon le s\u00e9rieux de la demande.</li>'
     +'</ol>'
     +'<h2>Les demandes m\u00e9di\u00e9es par un courtier</h2>'
     +'<p>Si la demande vient d\u2019un autre courtier, la colonne <strong>Repr\u00e9sent\u00e9 par</strong> l\u2019indique, et la fiche peut h\u00e9riter automatiquement du courtier lors de la conversion en promesse.</p>'
@@ -7013,17 +7013,17 @@ var TUTORIELS=[
     +'<p>En bas de page, la section repliable <strong>Pancartes en place</strong> te donne l\u2019inventaire terrain complet : chaque pancarte pos\u00e9e, avec son stade (En vente, VENDU \u00e0 poser, VENDU pos\u00e9, \u00c0 retirer).</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Coche la pancarte comme pos\u00e9e/retir\u00e9e dans la fiche de l\u2019inscription pour garder la liste \u00e0 jour.</div></div>'},
   {sec:'Courriels & gabarits', num:24, titre:'Cr\u00e9er et utiliser des gabarits de courriels', html:
-    '<p>Les <strong>gabarits</strong> (templates) sont des courriels pr\u00e9-r\u00e9dig\u00e9s que tu r\u00e9utilises en un clic, organis\u00e9s par section.</p>'
+    '<p>Les <strong>gabarits</strong> sont des courriels pr\u00e9-r\u00e9dig\u00e9s que tu r\u00e9utilises en un clic, organis\u00e9s par section.</p>'
     +'<h2>Cr\u00e9er un gabarit</h2>'
     +'<ol>'
-    +'<li>Va dans <strong>Gabarits</strong>, choisis la section concern\u00e9e (ex. Acheteurs, Demandes\u2026).</li>'
-    +'<li>Clique <strong>+ Nouveau</strong>, donne-lui un nom, un sujet et un corps.</li>'
+    +'<li>Va dans <strong>Gabarits</strong>, choisis la section concern\u00e9e (ex. Mes acheteurs, Demandes re\u00e7ues\u2026).</li>'
+    +'<li>Clique <strong>+ Nouveau gabarit</strong>, donne-lui un nom, un sujet et un corps.</li>'
     +'<li>Ins\u00e8re des champs dynamiques (voir tuto suivant) pour personnaliser automatiquement.</li>'
     +'</ol>'
     +'<h2>Envoyer depuis un gabarit</h2>'
     +'<p>Sur n\u2019importe quelle fiche, le bouton <strong>\u2709 courriel</strong> (ou <strong>\u2630 Actions &rarr; Envoyer un courriel</strong>) ouvre la liste des gabarits de la section. Choisis-en un : le brouillon s\u2019ouvre, d\u00e9j\u00e0 personnalis\u00e9 avec le nom du client.</p>'
     +'<h2>Des gabarits aussi pour tes contacts externes</h2>'
-    +'<p>En plus des sections par \u00e9tape (acheteurs, vendeurs, demandes\u2026), tu as des sections <strong>Courtiers inscripteurs</strong>, <strong>Courtiers collaborateurs</strong> et <strong>Notaires</strong>. Les courriels envoy\u00e9s depuis les onglets <strong>Courtiers</strong> et <strong>Notaires</strong> (menu \u2630 Actions) puisent dans ces gabarits.</p>'
+    +'<p>En plus des sections par \u00e9tape (Mes acheteurs, Mes inscriptions, Demandes re\u00e7ues\u2026), tu as des sections <strong>Courtiers inscripteurs</strong>, <strong>Courtiers collaborateurs</strong>, <strong>Notaires</strong> et <strong>Financement</strong>. Les courriels envoy\u00e9s depuis les onglets <strong>Courtiers</strong>, <strong>Notaires</strong> et <strong>Financement</strong> (menu \u2630 Actions) puisent dans ces gabarits.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Pr\u00e9pare tes gabarits r\u00e9currents (confirmation de visite, suivi, demande de documents) une fois : tu gagnes des heures chaque semaine.</div></div>'},
   {sec:'Courriels & gabarits', num:25, titre:'Les champs dynamiques ({{prenom}}, {{notaire}}\u2026)', html:
     '<p>Les <strong>champs dynamiques</strong> sont des marqueurs entre doubles accolades qui se remplacent automatiquement par les vraies donn\u00e9es au moment de l\u2019envoi.</p>'
@@ -7095,7 +7095,7 @@ var TUTORIELS=[
     +'<p>Chaque bloc se d\u00e9compose par source et est cliquable pour aller voir les transactions concern\u00e9es. Un graphique sur 12 mois et un entonnoir compl\u00e8tent la vue.</p>'
     +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Les inscriptions sans promesse active ne sont <strong>pas</strong> compt\u00e9es dans \u00ab En cours \u00bb : le tableau de bord n\u2019invente aucun revenu. Seules les promesses et r\u00e9f\u00e9rences r\u00e9elles comptent.</div></div>'},
   {sec:'Pilotage', num:32, titre:'Conclure une transaction', html:
-    '<p>Conclure une transaction la d\u00e9place vers tes archives de transactions conclues et alimente ton tableau de bord.</p>'
+    '<p>Conclure une transaction la d\u00e9place dans <strong>Achats conclus</strong> ou <strong>Ventes conclues</strong> et alimente ton tableau de bord.</p>'
     +'<h2>C\u00f4t\u00e9 achat</h2>'
     +'<p>Sur une <strong>promesse en cours</strong>, <strong>\u2630 Actions &rarr; Marquer conclu</strong> \u2192 la fiche passe dans <strong>Achats conclus</strong>. Saisis le montant et ta r\u00e9tribution pour le suivi financier.</p>'
     +'<h2>C\u00f4t\u00e9 vente</h2>'
@@ -7136,10 +7136,10 @@ var TUTORIELS=[
     +'<p>Installe TRI-ANGLE, entre <strong>ta propre cl\u00e9</strong>, choisis le <strong>m\u00eame dossier de sauvegarde</strong> \u2014 l\u2019app d\u00e9tecte l\u2019autre poste et <strong>active la synchronisation automatiquement</strong>, sur ce poste comme sur l\u2019autre (au d\u00e9marrage suivant). Garde le profil <strong>Courtier</strong> sur les deux. Les journaux sont compact\u00e9s automatiquement quand ils grossissent \u2014 rien \u00e0 g\u00e9rer.</p>'
     +'<h2>Mise en place avec une adjointe (une fois)</h2>'
     +'<ol>'
-    +'<li>Dans <strong>Param\u00e8tres \u2192 \u00c9quipe \u2192 Adjoint(e)</strong>, clique <strong>G\u00e9n\u00e9rer sa cl\u00e9</strong> : tu obtiens la cl\u00e9 de ton adjoint(e) et le lien d\u2019installation, pr\u00eats \u00e0 lui transmettre. Sa cl\u00e9 est <strong>li\u00e9e</strong> \u00e0 la tienne (elle suit tes renouvellements) et r\u00e8gle son poste en profil Adjoint(e) automatiquement.</li>'
+    +'<li>Dans <strong>Param\u00e8tres \u2192 \u00c9quipe \u2192 Synchronisation entre postes</strong>, clique <strong>G\u00e9n\u00e9rer sa cl\u00e9</strong> : tu obtiens la cl\u00e9 de ton adjoint(e) et le lien d\u2019installation, pr\u00eats \u00e0 lui transmettre. Sa cl\u00e9 est <strong>li\u00e9e</strong> \u00e0 la tienne (elle suit tes renouvellements) et r\u00e8gle son poste en profil Adjoint(e) automatiquement.</li>'
     +'<li>Le courtier partage son <strong>dossier de sauvegarde</strong> (OneDrive/Dropbox) avec l\u2019adjointe.</li>'
     +'<li>Sur son poste : installer TRI-ANGLE, choisir <strong>\u00ab J\u2019ai re\u00e7u une cl\u00e9 \u00bb</strong> \u00e0 l\u2019ouverture et entrer <strong>sa</strong> cl\u00e9 : l\u2019app la reconna\u00eet, l\u2019accueille et lui rappelle de connecter <strong>ce m\u00eame dossier partag\u00e9</strong> \u00e0 l\u2019\u00e9tape suivante.</li>'
-    +'<li>Sur chaque poste, active <strong>Param\u00e8tres \u2192 \u00c9quipe \u2192 Adjoint(e)</strong>.</li>'
+    +'<li>Sur chaque poste, dans <strong>Param\u00e8tres \u2192 \u00c9quipe \u2192 Synchronisation entre postes</strong>, clique <strong>Activer la synchronisation</strong>.</li>'
     +'</ol>'
     +'<h2>Comment \u00e7a fonctionne</h2>'
     +'<p>Chaque poste publie ses changements dans son propre <strong>journal</strong> et lit ceux des autres (environ aux 45 secondes, automatique \u2014 rien \u00e0 cliquer). La fusion est intelligente : si tu modifies le t\u00e9l\u00e9phone d\u2019un client pendant que l\u2019autre corrige son adresse, <strong>les deux changements sont conserv\u00e9s</strong>. Les suppressions sont fiables : une fiche supprim\u00e9e ne \u00ab revient \u00bb pas.</p>'
@@ -7638,7 +7638,7 @@ function renderAccueil(){
     if(item.echue){
       var _jp=Math.abs(_daysBetween(_dateOnly(p.paEcheance)));
       var _qp="'"+p.id+"'";
-      var _ret=isDouble?'aux Demandes':'aux Acheteurs';
+      var _ret=isDouble?'dans Demandes reçues':'dans Mes acheteurs';
       return '<div class="acc-row urgent has-choix" onclick="doEdit(\''+(isDouble?'pa-en-vente':'pa')+'\',\''+p.id+'\')">'
         +'<div class="acc-row-icon">&#10071;</div>'
         +'<div class="acc-row-main">'+esc(who+' — '+addr2)
@@ -7849,7 +7849,7 @@ function transferCpToA(id){
   var idsToRemove=toTransfer.map(function(r){return r.id;});
   db.cp=db.cp.filter(function(x){return idsToRemove.indexOf(x.id)===-1;});
   sdb();rall();
-  toast("\u2713 "+noms.join(" + ")+" \u2192 Acheteurs");
+  toast("\u2713 "+noms.join(" + ")+" \u2192 Mes acheteurs");
 }
 
 
@@ -7860,8 +7860,8 @@ function transferPaToA(id,opts){
   // l'annulation — sur le modèle de doDel. C'est le seul geste destructeur des six issues.
   var _noms=[rec].concat(rec.linkId?db.pa.filter(function(x){return x.linkId===rec.linkId&&x.id!==rec.id;}):[])
     .map(function(r){return ((r.prenom||'')+' '+(r.nom||'')).trim()||'(sans nom)';});
-  if(!confirm('Marquer cette promesse TOMB\u00c9E ?\n\n'+_noms.join(' + ')+' revient dans tes Acheteurs, avec une trace dat\u00e9e. Les conditions, les montants et les rendez-vous au calendrier seront perdus.\n\nCtrl+Z / Cmd+Z pour annuler.'))return;
-  pushUndo('Retour Acheteurs');
+  if(!confirm('Marquer cette promesse TOMB\u00c9E ?\n\n'+_noms.join(' + ')+' revient dans Mes acheteurs, avec une trace dat\u00e9e. Les conditions, les montants et les rendez-vous au calendrier seront perdus.\n\nCtrl+Z / Cmd+Z pour annuler.'))return;
+  pushUndo('Retour dans Mes acheteurs');
   var toTransfer=[rec];
   if(rec.linkId){toTransfer=db.pa.filter(function(x){return x.linkId===rec.linkId;});}
   var noms=[];
@@ -7887,12 +7887,12 @@ function transferPaToA(id,opts){
   var idsToRemove=toTransfer.map(function(r){return r.id;});
   db.pa=db.pa.filter(function(x){return idsToRemove.indexOf(x.id)===-1;});
   sdb();rall();
-  toast('✓ '+noms.join(' + ')+' → Acheteurs');
+  toast('✓ '+noms.join(' + ')+' → Mes acheteurs');
 }
 
 function transferAToCp(id){
   var rec=null;for(var i=0;i<db.a.length;i++){if(db.a[i].id===id){rec=db.a[i];break;}}if(!rec)return;
-  pushUndo("Retour acheteurs potentiels");
+  pushUndo("Retour aux Prospects acheteurs");
   // Si li\u00e9, transf\u00e9rer aussi la partenaire (lien pr\u00e9serv\u00e9 dans la nouvelle tab)
   var toTransfer=[rec];
   if(rec.linkId){toTransfer=db.a.filter(function(x){return x.linkId===rec.linkId;});}
@@ -7972,7 +7972,7 @@ function transferVpToV(id){
   var idsToRemove=toTransfer.map(function(r){return r.id;});
   db.vp=db.vp.filter(function(x){return idsToRemove.indexOf(x.id)===-1;});
   sdb();rall();
-  toast("\u2713 "+noms.join(" + ")+" \u2192 En Vente");
+  toast("\u2713 "+noms.join(" + ")+" \u2192 Mes inscriptions");
 }
 
 // \u00c9tape 24 \u2014 R\u00e9f\u00e9rences : Active \u2192 Conclue (commission touch\u00e9e)
@@ -7994,14 +7994,14 @@ function transferReaToRec(id){
 }
 function transferRecToRea(id){
   var rec=null;for(var i=0;i<db.refs.length;i++){if(db.refs[i].id===id){rec=db.refs[i];break;}}if(!rec)return;
-  if(!confirm('Renvoyer cette r\u00e9f\u00e9rence dans Actives ? (Elle dispara\u00eetra du tableau de bord YTD)'))return;
+  if(!confirm('Renvoyer cette r\u00e9f\u00e9rence dans R\u00e9f\u00e9rences Courtiers ? (Elle dispara\u00eetra du tableau de bord YTD)'))return;
   pushUndo('R\u00e9f\u00e9rence \u2192 Active');
   rec.statut='active';
   rec.dateRelance=_datePlusDays(60); // \u00c9tape 31b \u2014 repart avec une relance fra\u00eeche
   delete rec.dateConclusion; // #5 \u2014 aligne sur reopenRefh : la prochaine conclusion re-tamponnera today (bonne ann\u00e9e Dashboard)
   rec.lastModified=_todayStr();
   sdb();rall();
-  toast('\u21bb R\u00e9f\u00e9rence renvoy\u00e9e dans Actives (relance dans 60 jours)');
+  toast('\u21bb R\u00e9f\u00e9rence renvoy\u00e9e dans R\u00e9f\u00e9rences Courtiers (relance dans 60 jours)');
 }
 
 // ─── Étape 25 — Pièces jointes par propriété (fichiers sur disque) ──────────
@@ -8800,8 +8800,8 @@ function unmarkNotaried(tab,id){
   if(!rec)return;
   // L'année annoncée = celle que la commission quitte réellement (l'Encaissé se découpe par dateNotaire)
   var an=(rec.dateNotaire&&/^\d{4}/.test(String(rec.dateNotaire)))?String(rec.dateNotaire).slice(0,4):String(new Date().getFullYear());
-  var dest=(targetTab==='ac')?'Acheteurs':'Vendeurs';
-  if(!confirm('Rouvrir ce dossier ?\n\nIl retourne dans '+dest+' conclus — attente notaire, et sa rétribution quitte l\'« Encaissé '+an+' » du tableau de bord.\n\nCtrl+Z pour annuler.'))return;
+  var dest=(targetTab==='ac')?'Achats conclus':'Ventes conclues';
+  if(!confirm('Rouvrir ce dossier ?\n\nIl retourne dans '+dest+' — attente notaire, et sa rétribution quitte l\'« Encaissé '+an+' » du tableau de bord.\n\nCtrl+Z pour annuler.'))return;
   pushUndo('Retour dans Conclus');
   delete rec.dateNotaire;
   db[targetTab].push(rec);
@@ -9163,12 +9163,12 @@ function renderDemandes(){
   var orphans=_demOrphans();
   var orphanHtml=_demOrphanGroupHtml(orphans);
   if(!vs.length){
-    w.innerHTML='<div class="dem-head"><h3>📩 Demandes entrantes</h3></div>'
+    w.innerHTML='<div class="dem-head"><h3>📩 Demandes reçues</h3></div>'
       +'<div class="dem-sub">Note ici toute demande reçue pour une de tes propriétés (Messenger, Centris, courriel, téléphone, SMS...).</div>'
-      +(orphans.length?orphanHtml:'<div class="dem-empty-prop">Aucune propriété en vente pour le moment.<br>Ajoute une propriété dans l\'onglet <strong>En Vente</strong> pour pouvoir y rattacher des demandes.</div>');
+      +(orphans.length?orphanHtml:'<div class="dem-empty-prop">Aucune propriété en vente pour le moment.<br>Ajoute d\'abord une inscription dans l\'onglet <strong>Mes inscriptions</strong> pour pouvoir y rattacher des demandes.</div>');
     return;
   }
-  var html=['<div class="dem-head"><h3>📩 Demandes entrantes</h3></div>',
+  var html=['<div class="dem-head"><h3>📩 Demandes reçues</h3></div>',
     '<div class="dem-sub">Clique une propriété pour voir et gérer ses demandes.</div>'];
   vs.forEach(function(v){
     var lbl=_vPropertyLabel(v);
@@ -9674,7 +9674,7 @@ function convertDemandeToPa(id,opts){
   var repLine=couExist
     ?'\n→ Courtier de l\'acheteur : '+_courtierFullName(couExist)+(couExist.agence?' ('+couExist.agence+')':'')
     :'\n→ Acheteur non représenté';
-  if(!opts.direct&&!confirm('Créer une promesse pour '+who+'\nsur '+(v.adresse||'cette propriété')+' ?'+repLine+'\n\nLa fiche apparaîtra dans "Promesses reçues" sous EN VENTE.'))return;
+  if(!opts.direct&&!confirm('Créer une promesse pour '+who+'\nsur '+(v.adresse||'cette propriété')+' ?'+repLine+'\n\nLa fiche apparaîtra dans Promesses reçues (groupe En vente).'))return;
   if(!opts.direct)pushUndo('Conversion demande → Promesses reçues');
   var newPaId=newId();
   db.pa.push({
@@ -9713,7 +9713,7 @@ function convertDemandeToPa(id,opts){
 function convertDemandeToA(id){
   var d=_findDemande(id);if(!d)return;
   var who=((d.prenom||'')+' '+(d.nom||'')).trim()||'cette personne';
-  if(!confirm('Créer une fiche Acheteur générale pour '+who+' ?\n\n→ Utilise cette option si la personne cherche au-delà de cette propriété.\nLa demande reste archivée ici.'))return;
+  if(!confirm('Créer une fiche dans Mes acheteurs pour '+who+' ?\n\n→ Utilise cette option si la personne cherche au-delà de cette propriété.\nLa demande reste archivée ici.'))return;
   pushUndo('Conversion demande → Acheteur');
   db.a.push({
     id:newId(),
@@ -9727,7 +9727,7 @@ function convertDemandeToA(id){
   });
   d.status='converted-acheteur';d.statusDate=_todayStr();d.lastModified=_todayStr();
   sdb();rall();
-  toast('✓ Fiche Acheteur créée');
+  toast('✓ Fiche créée dans Mes acheteurs');
 }
 function convertDemandeToCp(id){
   var d=_findDemande(id);if(!d)return;
@@ -9762,7 +9762,7 @@ function transferPaevToDemande(id,opts){
   }
   _m+='\n\nCtrl+Z / Cmd+Z pour annuler.';
   if(!confirm(_m))return;
-  pushUndo('Retour PA → Demandes');
+  pushUndo('Retour promesse → Demandes reçues');
   // Cleanup events gcal (best-effort)
   ['inspection','financement','r21','r22','assurImm','fosseSept','testEau','notaire','paEcheance'].forEach(function(f){
     var k='_evt_'+f;if(rec[k]&&window.electronAPI){_calDeleteEvent({eventId:rec[k]}).catch(function(){});}
@@ -9780,7 +9780,7 @@ function transferPaevToDemande(id,opts){
   });
   db.pa=db.pa.filter(function(x){return x.id!==id;});
   sdb();rall();
-  toast('↩ PA → Demandes (En suivi)');
+  toast('↩ Promesse → Demandes reçues (à suivre)');
 }
 
 // ─── Badges sidebar (étape 19) ─────────────────────────────
@@ -9841,12 +9841,12 @@ function _tplFind(id){for(var i=0;i<(db.templates||[]).length;i++){if(db.templat
 function renderTemplates(){
   var w=document.getElementById('tpl-wrap');if(!w)return;
   var html=['<div class="tpl-head"><h3>✉ Gabarits de courriels</h3></div>',
-    '<div class="tpl-sub">Crée des modèles de courriels par section. Plus tard, un bouton ✉ sur chaque fiche client ouvrira ton client courriel avec le template prérempli (destinataire, sujet, corps).</div>'];
+    '<div class="tpl-sub">Crée des modèles de courriels par section. Sur une fiche, ☰ Actions → Envoyer un courriel ouvre ton courriel avec le gabarit déjà rempli.</div>'];
   TPL_GROUPS.forEach(function(grp){
     var secs=TPL_SECTIONS.filter(function(s){return s.group===grp.key;});
     var totalInGroup=0;secs.forEach(function(s){totalInGroup+=(db.templates||[]).filter(function(t){return t.section===s.key;}).length;});
     html.push('<div class="tpl-group" data-group="'+grp.key+'" style="--grp-color:'+grp.color+'">');
-    html.push('<div class="tpl-group-head"><span class="tpl-group-dot"></span><span class="tpl-group-label">'+esc(grp.label)+'</span><span class="tpl-group-count">'+totalInGroup+' template'+(totalInGroup>1?'s':'')+'</span></div>');
+    html.push('<div class="tpl-group-head"><span class="tpl-group-dot"></span><span class="tpl-group-label">'+esc(grp.label)+'</span><span class="tpl-group-count">'+totalInGroup+' gabarit'+(totalInGroup>1?'s':'')+'</span></div>');
     secs.forEach(function(sec){
       var tpls=(db.templates||[]).filter(function(t){return t.section===sec.key;});
       var open=!!_tplSectionsOpen[sec.key];
@@ -9858,7 +9858,7 @@ function renderTemplates(){
         +'</div>');
       html.push('<div class="tpl-section-body">');
       if(tpls.length===0){
-        html.push('<div class="tpl-empty">Aucun template pour cette section.</div>');
+        html.push('<div class="tpl-empty">Aucun gabarit pour cette section.</div>');
       } else {
         html.push('<div class="tpl-list">');
         tpls.forEach(function(t){
@@ -9875,7 +9875,7 @@ function renderTemplates(){
         });
         html.push('</div>');
       }
-      html.push('<div class="tpl-add-bar"><button class="tpl-add-btn" onclick="openTplModal(null,\''+sec.key+'\')">+ Nouveau template</button></div>');
+      html.push('<div class="tpl-add-bar"><button class="tpl-add-btn" onclick="openTplModal(null,\''+sec.key+'\')">+ Nouveau gabarit</button></div>');
       html.push('</div></div>');
     });
     html.push('</div>');
@@ -9883,7 +9883,7 @@ function renderTemplates(){
   // ─── Section Signature (Étape 22) ───
   var sig=db.signature||{body:'',image:''};
   html.push('<div class="tpl-sig">');
-  html.push('<div class="tpl-sig-head"><span class="tpl-sig-icon">✍</span> <span>Signature courriel</span> <span class="tpl-sig-info">Ajoutée à la fin de tous les courriels après le template</span></div>');
+  html.push('<div class="tpl-sig-head"><span class="tpl-sig-icon">✍</span> <span>Signature courriel</span> <span class="tpl-sig-info">Ajoutée à la fin de tous les courriels après le gabarit</span></div>');
   html.push('<div class="tpl-sig-body">');
   html.push('<div class="tpl-fg" style="margin-bottom:8px"><label>Texte de la signature</label><textarea id="tpl-sig-text" rows="5" placeholder="Louis-Paul Bussière&#10;Courtier immobilier · ABC Immobilier&#10;514-555-0100&#10;lp@exemple.com" onchange="saveSigBody(this.value)" onblur="saveSigBody(this.value)">'+esc(sig.body||'')+'</textarea></div>');
   html.push('<div class="tpl-sig-warn">💡 <strong>Pour un logo ou une image</strong> dans ta signature, configure-la directement dans <strong>Outlook</strong> ou <strong>Gmail</strong>. Les liens <code style="background:#FBBF24;color:#78350F;padding:1px 5px;border-radius:3px;font-size:10px">mailto:</code> que TRI-ANGLE utilise pour envoyer les courriels ne supportent que du texte brut — mais ton client courriel ajoutera sa propre signature HTML (avec image) par-dessus quand tu cliqueras Envoyer.</div>');
@@ -9909,7 +9909,7 @@ function openTplModal(id,sectionKey){
   _tplModalId=id||newId();
   _tplEditingSection=tpl?tpl.section:sectionKey;
   var sec=_tplFindSection(_tplEditingSection);
-  document.getElementById('tpl-modal-mode').textContent=id?'Modifier template':'Nouveau template';
+  document.getElementById('tpl-modal-mode').textContent=id?'Modifier le gabarit':'Nouveau gabarit';
   var tag=document.getElementById('tpl-modal-section');
   if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}
   document.getElementById('tpl-f-name').value=tpl?(tpl.name||''):'';
@@ -9956,7 +9956,7 @@ function _tplEnsureRecord(){
   db.templates.push(rec);
   _tplEditingId=_tplModalId;
   document.getElementById('tpl-btn-delete').style.display='inline-block';
-  document.getElementById('tpl-modal-mode').textContent='Modifier template';
+  document.getElementById('tpl-modal-mode').textContent='Modifier le gabarit';
   return rec;
 }
 function _tplAttBrowse(){
@@ -10004,8 +10004,8 @@ function saveCurrentTemplate(){
   var name=document.getElementById('tpl-f-name').value.trim();
   var subject=document.getElementById('tpl-f-subject').value.trim();
   var body=document.getElementById('tpl-f-body').value;
-  if(!name){alert('Le nom du template est requis.');return;}
-  pushUndo(_tplEditingId?'Modifier template':'Nouveau template');
+  if(!name){alert('Le nom du gabarit est requis.');return;}
+  pushUndo(_tplEditingId?'Modifier le gabarit':'Nouveau gabarit');
   if(_tplEditingId){
     var t=_tplFind(_tplEditingId);
     if(t){t.name=name;t.subject=subject;t.body=body;t.lastModified=_todayStr();}
@@ -10021,8 +10021,8 @@ function saveCurrentTemplate(){
 function _tplDeleteBucketFiles(id){if(id&&window.electronAPI&&window.electronAPI.attachmentDeleteProperty)window.electronAPI.attachmentDeleteProperty(_tplBucket(id)).catch(function(){});}
 function deleteCurrentTemplate(){
   if(!_tplEditingId)return;
-  if(!confirm('Supprimer définitivement ce template ?'))return;
-  pushUndo('Suppression template');
+  if(!confirm('Supprimer définitivement ce gabarit ?'))return;
+  pushUndo('Suppression du gabarit');
   _tplDeleteBucketFiles(_tplEditingId);
   db.templates=db.templates.filter(function(x){return x.id!==_tplEditingId;});
   sdb();
@@ -10032,8 +10032,8 @@ function deleteCurrentTemplate(){
 }
 
 function deleteTemplate(id){
-  if(!confirm('Supprimer définitivement ce template ?'))return;
-  pushUndo('Suppression template');
+  if(!confirm('Supprimer définitivement ce gabarit ?'))return;
+  pushUndo('Suppression du gabarit');
   _tplDeleteBucketFiles(id);
   db.templates=db.templates.filter(function(x){return x.id!==id;});
   sdb();renderTemplates();updateDemandesBadges();
@@ -10066,7 +10066,7 @@ function openMailPicker(section,recordId){
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -10189,7 +10189,7 @@ function _courtierMailFlow(){
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
     var secLbl=sec?sec.label:'Courtiers';
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « '+esc(secLbl)+' ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit « '+esc(secLbl)+' ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -10433,7 +10433,7 @@ function _notaireMailFlow(id){
   var tpls=(db.templates||[]).filter(function(t){return t.section===secKey;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « Notaires ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit « Notaires ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -10464,7 +10464,7 @@ function _financierMailFlow(id){
   var tpls=(db.templates||[]).filter(function(t){return t.section===secKey;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template « Financement ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit « Financement ».<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -11574,7 +11574,7 @@ async function smsCfSave(){
       cca:false,loi25:false,consSec:false,canafe:false,prequal2:false,
       lastModified:_todayStr()
     });
-    toast('✓ Fiche Acheteur créée');
+    toast('✓ Fiche créée dans Mes acheteurs');
   }
   sdb();rall();
   await _smsClearOne(e.id);
@@ -11669,7 +11669,7 @@ function _openMailtoBulk(bccArr,subject,body){
   }
   var url=_buildBulkMailUrl(bccArr,subject,body);
   if(url.length>8000){
-    toast('⚠ '+bccArr.length+' destinataires : URL trop longue. Essaie Gmail ou Outlook web (Paramètres → Compte).');
+    toast('⚠ '+bccArr.length+' destinataires : URL trop longue. Essaie Gmail ou Outlook web (Paramètres → Intégrations).');
   }
   if(window.electronAPI&&window.electronAPI.openExternal){
     window.electronAPI.openExternal(url).catch(function(){window.location.href=url;});
@@ -11728,7 +11728,7 @@ function _openBulkMailPicker(section,emails,label,subLabel,vId){
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun template pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un template</a></div>';
+    lst.innerHTML='<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -12866,7 +12866,7 @@ function renderDashboard(){
     +'<div class="dash-section-head"><div class="dash-section-title">Vue d\'ensemble &mdash; '+curYear+'</div><div class="dash-section-period">'+ytdLabel+'</div></div>'
     +'<div class="dash-kpis-3">'
     +'<div class="dash-kpi accent-lime"><div class="dash-kpi-label">&#128176; Encaiss&eacute; '+curYear+'</div><div class="dash-kpi-value">'+_dashFmtMny(yearData.comm)+'</div><div class="dash-kpi-sub">'+yearData.count+' transaction'+(yearData.count!==1?'s':'')+(prevYearData.comm?' &middot; Vs '+(curYear-1)+' m&ecirc;me p&eacute;riode : '+_dashFmtMny(prevYearData.comm):' &middot; Aucune r&eacute;f&eacute;rence '+(curYear-1))+'</div><div class="dash-kpi-delta '+deltaAnnComm.cls+'">'+deltaAnnComm.label+'</div></div>'
-    +'<div class="dash-kpi accent-amber"><div class="dash-kpi-label">&#128202; En cours &mdash; r&eacute;tributions &agrave; venir</div><div class="dash-kpi-value">'+_dashFmtMny(pipelineCommEst)+'</div><div class="dash-kpi-sub">'+paAch.length+' PA achats &middot; '+vWithPa.length+' PA re&ccedil;ues &middot; '+(refsActives.length+refshActives.length)+' r&eacute;f.</div></div>'
+    +'<div class="dash-kpi accent-amber"><div class="dash-kpi-label">&#128202; En cours &mdash; r&eacute;tributions &agrave; venir</div><div class="dash-kpi-value">'+_dashFmtMny(pipelineCommEst)+'</div><div class="dash-kpi-sub">'+paAch.length+' promesse'+(paAch.length!==1?'s':'')+' en cours &middot; '+vWithPa.length+' re&ccedil;ue'+(vWithPa.length!==1?'s':'')+' &middot; '+(refsActives.length+refshActives.length)+' r&eacute;f.</div></div>'
     +'<div class="dash-kpi accent-cyan"><div class="dash-kpi-label">⏳ En attente notaire</div><div class="dash-kpi-value">'+_dashFmtMny(attentNotaireData.comm)+'</div><div class="dash-kpi-sub">'+attentNotaireData.count+' dossier'+(attentNotaireData.count!==1?'s':'')+'</div></div>'
     +'</div></div>';
 
@@ -12888,7 +12888,7 @@ function renderDashboard(){
     +'</div>'
     +'<div class="dash-decomp-row'+((yearData.rec&&yearData.rec.length>0)?' clickable" onclick="document.querySelector(\'.tbtn[data-tab=&quot;rec&quot;]\').click()':'')+'">'
       +'<div class="dash-decomp-icon">&#129309;</div>'
-      +'<div class="dash-decomp-label">R&eacute;f&eacute;rences Courtiers<div class="dash-decomp-meta">'+(yearData.rec?yearData.rec.length:0)+' rétribution'+((yearData.rec&&yearData.rec.length!==1)?'s':'')+' de r&eacute;f&eacute;rence</div></div>'
+      +'<div class="dash-decomp-label">R&eacute;f&eacute;rences conclues<div class="dash-decomp-meta">'+(yearData.rec?yearData.rec.length:0)+' rétribution'+((yearData.rec&&yearData.rec.length!==1)?'s':'')+' de r&eacute;f&eacute;rence</div></div>'
       +'<div class="dash-decomp-amount">'+_dashFmtMny(commRecs)+'</div>'
       +'<div class="dash-decomp-arrow">'+((yearData.rec&&yearData.rec.length>0)?'&rarr;':'')+'</div>'
     +'</div>'
@@ -12916,13 +12916,13 @@ function renderDashboard(){
     +'<div class="dash-decomp">'
     +'<div class="dash-decomp-row'+(paAch.length>0?' clickable" onclick="document.querySelector(\'.tbtn[data-tab=&quot;pa&quot;]\').click()':'')+'">'
       +'<div class="dash-decomp-icon">&#128196;</div>'
-      +'<div class="dash-decomp-label">PA d\'achats (tes clients ach&egrave;tent)<div class="dash-decomp-meta">'+paAch.length+' promesse'+(paAch.length!==1?'s':'')+' en cours c&ocirc;t&eacute; acheteur</div></div>'
+      +'<div class="dash-decomp-label">Promesses en cours (tes clients ach&egrave;tent)<div class="dash-decomp-meta">'+paAch.length+' promesse'+(paAch.length!==1?'s':'')+' en cours c&ocirc;t&eacute; acheteur</div></div>'
       +'<div class="dash-decomp-amount">'+_dashFmtMny(commPaAch)+'</div>'
       +'<div class="dash-decomp-arrow">'+(paAch.length>0?'&rarr;':'')+'</div>'
     +'</div>'
     +'<div class="dash-decomp-row'+(vWithPa.length>0?' clickable" onclick="document.querySelector(\'.tbtn[data-tab=&quot;pa-en-vente&quot;]\').click()':'')+'">'
       +'<div class="dash-decomp-icon">&#128196;</div>'
-      +'<div class="dash-decomp-label">PA re&ccedil;ues sur tes inscriptions<div class="dash-decomp-meta">'+vWithPa.length+' inscription'+(vWithPa.length!==1?'s':'')+' avec promesse active</div></div>'
+      +'<div class="dash-decomp-label">Promesses re&ccedil;ues sur tes inscriptions<div class="dash-decomp-meta">'+vWithPa.length+' inscription'+(vWithPa.length!==1?'s':'')+' avec promesse active</div></div>'
       +'<div class="dash-decomp-amount">'+_dashFmtMny(commVwithPa)+'</div>'
       +'<div class="dash-decomp-arrow">'+(vWithPa.length>0?'&rarr;':'')+'</div>'
     +'</div>'
@@ -13611,7 +13611,7 @@ function ie(td){
       markDone.title='La promesse est accept\u00e9e : statut \u00ab Accept\u00e9e \u00bb et \u00e9ch\u00e9ance r\u00e9gl\u00e9e';
       markDone.onclick=function(ev){ev.stopPropagation();if(menu.parentNode)menu.parentNode.removeChild(menu);_paAcceptee(id);};
       var paTomb=document.createElement('button');paTomb.className='cond-menu-item';paTomb.innerHTML='&#10007; Tomb\u00e9e';
-      paTomb.title='La promesse n\u2019a pas abouti : retour '+(_paRecById(id)&&_paRecById(id).propertyId?'aux Demandes':'aux Acheteurs')+', avec la trace au dossier';
+      paTomb.title='La promesse n\u2019a pas abouti : retour '+(_paRecById(id)&&_paRecById(id).propertyId?'dans Demandes reçues':'dans Mes acheteurs')+', avec la trace au dossier';
       paTomb.onclick=function(ev){ev.stopPropagation();if(menu.parentNode)menu.parentNode.removeChild(menu);_paTombee(id);};
       menu.appendChild(paTomb);
     }
@@ -13770,7 +13770,7 @@ function formForTab(tab,e){
   if(tab==="pa-en-vente"){
     // Étape 19 — form clone de pa, sans Montant/Commission. Adresse = lookup readonly depuis fiche En Vente.
     var _v=_vById(e.propertyId);
-    var _addr=_v?(_v.adresse||'<span style="color:#98A2AD">(adresse à compléter sur la fiche En Vente)</span>'):'<span style="color:#DC2626">(propriété supprimée)</span>';
+    var _addr=_v?(_v.adresse||'<span style="color:#98A2AD">(adresse à compléter sur l\'inscription)</span>'):'<span style="color:#DC2626">(propriété supprimée)</span>';
     var condFpaev=function(id,lbl,val){
       var isDone=(val===true||val==='done');
       var dateVal=(!isDone&&val)?val:'';
@@ -13794,7 +13794,7 @@ function formForTab(tab,e){
     return'<div class="g2"><div class="fg"><label>Prénom (acheteur)</label><input id="fprenom" value="'+esc(e.prenom)+'"></div><div class="fg"><label>Nom (acheteur)</label><input id="fnom" value="'+esc(e.nom)+'"></div></div>'
       +'<div class="fg"><label>Statut PA</label><select id="fstatutpa"><option value="">—</option>'+selOptsHors(STATUT_PA,e.statutPa)+'</select></div>'
       +'<div class="g2"><div class="fg"><label>Téléphone</label><input id="ftel" value="'+esc(e.telephone)+'"></div><div class="fg"><label>Courriel</label><input type="email" id="fco" value="'+esc(e.courriel)+'"></div></div>'
-      +'<div class="fg"><label>Adresse (inscription)</label><div style="padding:9px 12px;background:#F1F3F5;border:1px solid #E8EBEF;border-radius:6px;font-size:13px;color:#424B54">🏡 '+_addr+'<div style="font-size:10px;color:#98A2AD;margin-top:3px">Éditable depuis l\'onglet En Vente</div></div></div>'
+      +'<div class="fg"><label>Adresse (inscription)</label><div style="padding:9px 12px;background:#F1F3F5;border:1px solid #E8EBEF;border-radius:6px;font-size:13px;color:#424B54">🏡 '+_addr+'<div style="font-size:10px;color:#98A2AD;margin-top:3px">Se modifie dans l\'onglet Mes inscriptions</div></div></div>'
       +couHtmlPaev
       // [COND-3] Préqualification de l'acheteur : mêmes contrôles et mêmes ids que la fiche d'un acheteur.
       // Une promesse née d'une fiche acheteur AVANT cette version n'a pas encore le champ : on propose la
@@ -13812,7 +13812,7 @@ function formForTab(tab,e){
       +'<div class="g2">'+condFpaev("fr21","R2.1",e.r21)+condFpaev("fr22","R2.2",e.r22)+'</div>'
       +'<div class="g2">'+condFpaev("fassur","Assur. immeuble",e.assurImm)+condFpaev("ffosse","Installations septiques",e.fosseSept)+'</div>'
       +'<div class="g2">'+condFpaev("feau","Test eau",e.testEau)+condFpaev("fnot","Notaire",e.notaire)+'</div>'
-      +'<div style="margin-top:14px;padding:10px 12px;background:#FEF3C7;border-left:3px solid #F59E0B;border-radius:6px;font-size:11px;color:#78350F">💡 <strong>Montant et rétribution :</strong> non éditables ici — déjà comptabilisés sur la fiche <a href="javascript:void(0)" onclick="closeModal();doEdit(\'v\',\''+esc(e.propertyId)+'\')" style="color:#161C23;font-weight:700">En Vente correspondante</a>.</div>';
+      +'<div style="margin-top:14px;padding:10px 12px;background:#FEF3C7;border-left:3px solid #F59E0B;border-radius:6px;font-size:11px;color:#78350F">💡 <strong>Montant et rétribution :</strong> non éditables ici — déjà comptabilisés sur l\'<a href="javascript:void(0)" onclick="closeModal();doEdit(\'v\',\''+esc(e.propertyId)+'\')" style="color:#161C23;font-weight:700">inscription correspondante</a>.</div>';
   }
   if(tab==="pa"){
     var condFpa=function(id,lbl,val){
