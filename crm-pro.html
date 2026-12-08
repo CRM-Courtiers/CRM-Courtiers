@@ -7023,7 +7023,7 @@ var TUTORIELS=[
     +'<h2>Envoyer depuis un gabarit</h2>'
     +'<p>Sur n\u2019importe quelle fiche, le bouton <strong>\u2709 courriel</strong> (ou <strong>\u2630 Actions &rarr; Envoyer un courriel</strong>) ouvre la liste des gabarits de la section. Choisis-en un : le brouillon s\u2019ouvre, d\u00e9j\u00e0 personnalis\u00e9 avec le nom du client.</p>'
     +'<h2>Des gabarits aussi pour tes contacts externes</h2>'
-    +'<p>En plus des sections par \u00e9tape (Mes acheteurs, Mes inscriptions, Demandes re\u00e7ues\u2026), tu as des sections <strong>Courtiers inscripteurs</strong>, <strong>Courtiers collaborateurs</strong>, <strong>Notaires</strong> et <strong>Financement</strong>. Les courriels envoy\u00e9s depuis les onglets <strong>Courtiers</strong>, <strong>Notaires</strong> et <strong>Financement</strong> (menu \u2630 Actions) puisent dans ces gabarits.</p>'
+    +'<p>En plus des sections par \u00e9tape (Mes acheteurs, Mes inscriptions, Demandes re\u00e7ues, Achats conclus, Ventes conclues, Autres contacts\u2026), tu as des sections <strong>Courtiers inscripteurs</strong>, <strong>Courtiers collaborateurs</strong>, <strong>Notaires</strong> et <strong>Financement</strong>. Les courriels envoy\u00e9s depuis les onglets <strong>Courtiers</strong>, <strong>Notaires</strong> et <strong>Financement</strong> (menu \u2630 Actions) puisent dans ces gabarits.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Pr\u00e9pare tes gabarits r\u00e9currents (confirmation de visite, suivi, demande de documents) une fois : tu gagnes des heures chaque semaine.</div></div>'},
   {sec:'Courriels & gabarits', num:25, titre:'Les champs dynamiques ({{prenom}}, {{notaire}}\u2026)', html:
     '<p>Les <strong>champs dynamiques</strong> sont des marqueurs entre doubles accolades qui se remplacent automatiquement par les vraies donn\u00e9es au moment de l\u2019envoi.</p>'
@@ -9819,6 +9819,9 @@ var TPL_SECTIONS=[
   {key:'v',          label:'Mes inscriptions',           icon:'🏡', color:'#84CC16', group:'envente'},
   {key:'demandes',   label:'Demandes reçues',            icon:'📩', color:'#F59E0B', group:'envente'},
   {key:'pa-en-vente',label:'Promesses reçues',           icon:'📄', color:'#F43F5E', group:'envente'},
+  {key:'ac',         label:'Achats conclus',             icon:'✅', color:'#424B54', group:'conclus'},
+  {key:'vc',         label:'Ventes conclues',            icon:'🏷️', color:'#424B54', group:'conclus'},
+  {key:'ca',         label:'Autres contacts',            icon:'👤', color:'#424B54', group:'contacts'},
   {key:'courtiers-insc', label:'Courtiers inscripteurs',  icon:'🤝', color:'#424B54', group:'externes'},
   {key:'courtiers-coll', label:'Courtiers collaborateurs', icon:'🤝', color:'#424B54', group:'externes'},
   {key:'notaires',       label:'Notaires',                 icon:'⚖️', color:'#424B54', group:'externes'},
@@ -9828,6 +9831,8 @@ var TPL_GROUPS=[
   {key:'prospects', label:'Prospects',                   color:'#626C78'},
   {key:'achats',    label:'Achats',                      color:'#00B4E6'},
   {key:'envente',   label:'En vente',                    color:'#84CC16'},
+  {key:'conclus',   label:'Conclus',                     color:'#424B54'},
+  {key:'contacts',  label:'Contacts',                    color:'#424B54'},
   {key:'externes',  label:'Répertoires',     color:'#626C78'}
 ];
 // État du modal
@@ -9838,6 +9843,8 @@ var _tplSectionsOpen={cp:true}; // par défaut, première section ouverte
 function _tplFindSection(key){for(var i=0;i<TPL_SECTIONS.length;i++){if(TPL_SECTIONS[i].key===key)return TPL_SECTIONS[i];}return null;}
 // [LIB-1b] R1 — onglet sans section de gabarits : son nom tel que le menu l'écrit ; tiroir d'archives (archac, archvc, archpa) : tel que la page l'affiche.
 function _tplNomOnglet(key){var b=document.querySelector('.tbtn[data-tab="'+key+'"] .sb-label');if(b)return b.textContent.trim();var t=document.getElementById('arch-toggle-'+String(key).replace(/^arch/,''));if(t)return t.textContent.replace(/^[▾▸\s]+/,'').replace(/\s*\(\d*\)\s*$/,'').trim();return '—';}
+// [LIB-2a] A7 — « + Créer un gabarit » : la page Gabarits s'ouvre avec la section d'origine dépliée et amenée à l'écran.
+function _tplOuvrirSection(key){_tplSectionsOpen[key]=true;var b=document.querySelector('.tbtn[data-tab="templates"]');if(b)b.click();setTimeout(function(){var el=document.getElementById('tpl-sec-'+key);if(el)el.scrollIntoView({block:'start'});},60);}
 function _tplFind(id){for(var i=0;i<(db.templates||[]).length;i++){if(db.templates[i].id===id)return db.templates[i];}return null;}
 
 function renderTemplates(){
@@ -10068,7 +10075,7 @@ function openMailPicker(section,recordId){
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML=!sec?'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Pas de gabarits pour cette section. Clique sur « Sans gabarit » pour écrire ton courriel.</div>':'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
+    lst.innerHTML=!sec?'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Pas de gabarits pour cette section. Clique sur « Sans gabarit » pour écrire ton courriel.</div>':'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();_tplOuvrirSection(\''+sec.key+'\')" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
@@ -11730,7 +11737,7 @@ function _openBulkMailPicker(section,emails,label,subLabel,vId){
   var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
-    lst.innerHTML=!sec?'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Pas de gabarits pour cette section. Clique sur « Sans gabarit » pour écrire ton courriel.</div>':'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();document.querySelector(\'.tbtn[data-tab=&quot;templates&quot;]\').click()" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
+    lst.innerHTML=!sec?'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Pas de gabarits pour cette section. Clique sur « Sans gabarit » pour écrire ton courriel.</div>':'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();_tplOuvrirSection(\''+sec.key+'\')" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
   } else {
     var html=['<div class="tpl-list">'];
     tpls.forEach(function(t){
