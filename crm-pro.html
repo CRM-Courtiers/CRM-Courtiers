@@ -6731,7 +6731,40 @@ var TUTORIELS=[
     +'<p>M\u00eame chose quand une case contient deux num\u00e9ros ou deux courriels : le premier va dans le champ, les autres dans les notes.</p>'
     +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Deux boutons voisins, deux gestes <strong>oppos\u00e9s</strong>. <strong>Importer des contacts\u2026</strong> <strong>AJOUTE</strong> des fiches aux tiennes. <strong>Restaurer une sauvegarde</strong> et <strong>Importer JSON</strong> <strong>REMPLACENT TOUT</strong> par une copie TRI-ANGLE. Pour reprendre les contacts d\u2019un autre logiciel, c\u2019est toujours le premier.</div></div>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Tu peux importer plusieurs fichiers l\u2019un apr\u00e8s l\u2019autre \u2014 Outlook, puis ton vieux CRM, puis ton Excel. Chacun fait son lot, chacun s\u2019annule s\u00e9par\u00e9ment.</div></div>'},
-  {sec:'Prospects', num:5, titre:'G\u00e9rer tes prospects acheteurs', html:
+  {sec:'Calendrier', num:5, titre:'Connecter Google ou Outlook', html:
+    '<p>En connectant ton calendrier, toutes tes dates (visites, conditions, rendez-vous notaire) y apparaissent automatiquement.</p>'
+    +'<h2>Se connecter</h2>'
+    +'<ol>'
+    +'<li>Va dans <strong>Param\u00e8tres &rarr; Int\u00e9grations</strong>.</li>'
+    +'<li>Choisis <strong>Google Calendar</strong> ou <strong>Outlook</strong> et autorise l\u2019acc\u00e8s.</li>'
+    +'</ol>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Un seul calendrier \u00e0 la fois est actif. Connecter l\u2019un d\u00e9connecte l\u2019autre (pour \u00e9viter les doublons d\u2019\u00e9v\u00e9nements).</div></div>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Si tu <strong>changes de fournisseur</strong> (Google \u2194 Outlook), les \u00e9v\u00e9nements d\u00e9j\u00e0 cr\u00e9\u00e9s restent dans l\u2019ancien agenda et TRI-ANGLE repart \u00e0 neuf : chaque rendez-vous <strong>se recr\u00e9e dans le nouveau calendrier \u00e0 sa prochaine modification de date</strong>.</div></div>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Tu n\u2019as besoin de faire cette connexion qu\u2019une seule fois sur ton ordinateur.</div></div>'},
+  {sec:'Calendrier', num:6, titre:'La synchronisation automatique des rendez-vous', html:
+    '<p>Une fois ton calendrier connect\u00e9, TRI-ANGLE y cr\u00e9e et met \u00e0 jour les \u00e9v\u00e9nements tout seul.</p>'
+    +'<h2>Ce qui se synchronise</h2>'
+    +'<ul>'
+    +'<li>Les <strong>visites</strong> planifi\u00e9es depuis les int\u00e9r\u00eats acheteurs.</li>'
+    +'<li>Les <strong>conditions</strong> avec une date (inspection, financement\u2026).</li>'
+    +'<li>Les <strong>rendez-vous notaire</strong>.</li>'
+    +'</ul>'
+    +'<p>Les \u00e9v\u00e9nements TRI-ANGLE sont pr\u00e9fix\u00e9s <strong>(Tri-Angle)</strong> dans ton calendrier. Si tu modifies une date dans l\u2019app, l\u2019\u00e9v\u00e9nement se met \u00e0 jour; si tu l\u2019effaces, il est retir\u00e9.</p>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Connecte ton calendrier (Google/Outlook) sur <strong>un seul</strong> de tes postes. Sinon, chaque poste cr\u00e9e ses propres \u00e9v\u00e9nements de t\u00e2ches et tu peux voir des <strong>doublons</strong> dans ton agenda.</div></div>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>L\u2019onglet <strong>Calendrier</strong> de TRI-ANGLE te donne aussi une vue d\u2019ensemble de tes dates sans quitter l\u2019app.</div></div>'},
+  {sec:'Tableau de bord', num:7, titre:'Lire ton tableau de bord', html:
+    '<p>Le <strong>Tableau de bord</strong> te donne une lecture honn\u00eate de ton activit\u00e9 et de tes revenus.</p>'
+    +'<h2>Les indicateurs cl\u00e9s</h2>'
+    +'<ul>'
+    +'<li><strong>Encaiss\u00e9</strong> \u2014 tes r\u00e9tributions d\u00e9j\u00e0 touch\u00e9es cette ann\u00e9e (achats/ventes notari\u00e9s, r\u00e9f\u00e9rences).</li>'
+    +'<li><strong>En cours</strong> \u2014 les r\u00e9tributions \u00e0 venir des transactions actives : promesses d\u2019achat, promesses re\u00e7ues sur tes inscriptions \u2014 qu\u2019elles viennent de tes propres acheteurs ou d\u2019un <strong>autre courtier</strong> (chacune a sa fiche dans Promesses reçues) \u2014 et r\u00e9f\u00e9rences actives.</li>'
+    +'<li><strong>\u23f3 En attente notaire</strong> \u2014 la somme des r\u00e9tributions des dossiers <strong>conclus mais pas encore notari\u00e9s</strong> (Achats conclus + Ventes conclues). Ces montants ont quitt\u00e9 \u00ab En cours \u00bb sans entrer dans \u00ab Encaiss\u00e9 \u00bb \u2014 ce bloc \u00e9vite qu\u2019ils disparaissent de ta vue. Le sous-texte indique combien de dossiers sont en attente.</li>'
+    +'<li><strong>Projection</strong> \u2014 Encaiss\u00e9 + En cours, compar\u00e9 \u00e0 l\u2019an dernier.</li>'
+    +'</ul>'
+    +'<h2>D\u00e9compositions cliquables</h2>'
+    +'<p>Chaque bloc se d\u00e9compose par source et est cliquable pour aller voir les transactions concern\u00e9es. Un graphique sur 12 mois et un entonnoir compl\u00e8tent la vue.</p>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Les inscriptions sans promesse active ne sont <strong>pas</strong> compt\u00e9es dans \u00ab En cours \u00bb : le tableau de bord n\u2019invente aucun revenu. Seules les promesses et r\u00e9f\u00e9rences r\u00e9elles comptent.</div></div>'},
+  {sec:'Prospects', num:8, titre:'G\u00e9rer tes prospects acheteurs', html:
     '<p>Les <strong>Prospects acheteurs</strong> sont les gens qui cherchent \u00e0 acheter mais n\u2019ont pas encore sign\u00e9 avec toi. C\u2019est ton pipeline d\u2019entr\u00e9e : on les cultive jusqu\u2019\u00e0 ce qu\u2019ils deviennent des acheteurs actifs.</p>'
     +'<h2>Ajouter un prospect</h2>'
     +'<ol>'
@@ -6744,7 +6777,7 @@ var TUTORIELS=[
     +'<p>Quand un prospect est pr\u00eat \u00e0 passer \u00e0 l\u2019action, utilise le menu <strong>\u2630 Actions</strong> de sa ligne &rarr; <strong>Promouvoir vers Mes acheteurs</strong>. Sa fiche passe alors dans <strong>Mes acheteurs</strong>.</p>'
     +'<p>L’<strong>Alerte</strong> voyage avec le client : elle reste sur sa fiche dans Mes acheteurs, elle est rappelée au moment de créer la promesse, et elle est encore là s’il revient en arrière.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Tiens la colonne \u00ab Dernier contact \u00bb \u00e0 jour : c\u2019est ce qui d\u00e9clenche les rappels de relance pour ne perdre personne.</div></div>'},
-  {sec:'Prospects', num:6, titre:'G\u00e9rer tes prospects vendeurs', html:
+  {sec:'Prospects', num:9, titre:'G\u00e9rer tes prospects vendeurs', html:
     '<p>Les <strong>Prospects vendeurs</strong> sont les propri\u00e9taires qui pourraient te confier la vente de leur propri\u00e9t\u00e9, mais n\u2019ont pas encore sign\u00e9 de contrat de courtage. M\u00eame logique que les prospects acheteurs, c\u00f4t\u00e9 vente.</p>'
     +'<h2>Ajouter un prospect vendeur</h2>'
     +'<ol>'
@@ -6755,7 +6788,7 @@ var TUTORIELS=[
     +'<h2>Signer le contrat de courtage</h2>'
     +'<p>Quand le vendeur signe, ouvre le menu <strong>\u2630 Actions</strong> &rarr; <strong>Promouvoir vers Mes inscriptions</strong> : la fiche devient une inscription dans <strong>Mes inscriptions</strong>.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Un prospect vendeur bien suivi, c\u2019est une inscription future. Relance-les r\u00e9guli\u00e8rement avant que la concurrence ne le fasse.</div></div>'},
-  {sec:'Prospects', num:7, titre:'Le syst\u00e8me de relance', html:
+  {sec:'Prospects', num:10, titre:'Le syst\u00e8me de relance', html:
     '<p>TRI-ANGLE te signale automatiquement les contacts qu\u2019il faut <strong>relancer</strong>, pour qu\u2019aucune demande ne tombe dans l\u2019oubli.</p>'
     +'<h2>Comment \u00e7a marche</h2>'
     +'<p>Chaque prospect a une <strong>date de dernier contact</strong>. Quand le nombre de jours d\u00e9passe un seuil, la fiche devient \u00ab \u00e0 relancer \u00bb. Les acheteurs actifs, eux, sont signal\u00e9s selon leur derni\u00e8re activit\u00e9 (inactivit\u00e9).</p>'
@@ -6772,7 +6805,7 @@ var TUTORIELS=[
     +'<p>Apr\u00e8s avoir rejoint la personne, clique le <strong>\ud83d\udcde</strong> au bout de sa ligne \u2014 dans l\u2019onglet, ou directement dans <strong>\u00c0 relancer</strong> sur l\u2019Accueil : la date du jour est inscrite et la relance dispara\u00eet jusqu\u2019au prochain d\u00e9lai. Le m\u00eame geste est dans <strong>\u2630 Actions &rarr; Marquer contact\u00e9</strong>, et tu peux toujours \u00e9crire la date \u00e0 la main dans la colonne.</p>'
     +'<p>La couleur du <strong>\ud83d\udcde</strong> dit o\u00f9 tu en es : <strong>rouge</strong> = relance en attente, <strong>vert</strong> = \u00e0 jour, <strong>gris</strong> = jamais contact\u00e9 (cette fiche n\u2019est dans aucune relance tant que tu n\u2019as pas not\u00e9 un premier contact).</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\u2705</span><div>Objectif quotidien : ramener la carte \u00ab En relance \u00bb \u00e0 z\u00e9ro. C\u2019est ta to-do list de prospection.</div></div>'},
-  {sec:'Achats', num:8, titre:'G\u00e9rer tes acheteurs', html:
+  {sec:'Achats', num:11, titre:'G\u00e9rer tes acheteurs', html:
     '<p>La section <strong>Mes acheteurs</strong> regroupe tes clients acheteurs actifs \u2014 ceux avec qui tu travailles concr\u00e8tement \u00e0 trouver une propri\u00e9t\u00e9.</p>'
     +'<h2>La fiche acheteur</h2>'
     +'<p>Chaque fiche contient les coordonn\u00e9es, l\u2019\u00e9tat du dossier, et des cases de conformit\u00e9 importantes : <strong>Loi 25</strong>, <strong>CCA</strong> (contrat de courtage achat), <strong>consentement aux fins secondaires</strong> (Cons. sec.), <strong>CANAFE</strong>, <strong>pr\u00e9-qualification</strong>. Coche-les au fur et \u00e0 mesure pour garder tes dossiers conformes.</p>'
@@ -6782,7 +6815,7 @@ var TUTORIELS=[
     +'<h2>Quand une promesse est pr\u00e9sent\u00e9e</h2>'
     +'<p>Cr\u00e9e une <strong>promesse d\u2019achat</strong> : soit depuis un int\u00e9r\u00eat (bouton \u2192 Promesse d\u2019achat), soit directement. La promesse appara\u00eet dans <strong>Promesses en cours</strong>.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Un acheteur inactif depuis trop longtemps remonte dans tes relances : garde le contact vivant !</div></div>'},
-  {sec:'Achats', num:9, titre:'Int\u00e9r\u00eats acheteurs : suivre les propri\u00e9t\u00e9s convoit\u00e9es', html:
+  {sec:'Achats', num:12, titre:'Int\u00e9r\u00eats acheteurs : suivre les propri\u00e9t\u00e9s convoit\u00e9es', html:
     '<p>Un <strong>int\u00e9r\u00eat acheteur</strong>, c\u2019est une propri\u00e9t\u00e9 qui n\u2019est <em>pas</em> la tienne (inscrite par un autre courtier) mais que ton acheteur veut visiter. Cette fonction te permet de capturer, suivre et faire avancer chacun de ces int\u00e9r\u00eats.</p>'
     +'<h2>La pastille sur la fiche acheteur</h2>'
     +'<p>Dans l\u2019onglet <strong>Mes acheteurs</strong>, la colonne \u00ab Int\u00e9r\u00eats \u00bb affiche :</p>'
@@ -6808,7 +6841,7 @@ var TUTORIELS=[
     +'<li><strong>Courriel</strong> \u2014 \u00e9cris \u00e0 l\u2019acheteur depuis tes gabarits.</li>'
     +'</ul>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les int\u00e9r\u00eats \u00ab \u00e0 suivre \u00bb apparaissent aussi sur ta page <strong>Accueil</strong>, dans la carte \u00ab Int\u00e9r\u00eats acheteurs \u00bb, pour ne rien oublier.</div></div>'},
-  {sec:'Achats', num:10, titre:'Organiser une visite + \u00e9v\u00e9nement calendrier', html:
+  {sec:'Achats', num:13, titre:'Organiser une visite + \u00e9v\u00e9nement calendrier', html:
     '<p>Depuis un <strong>int\u00e9r\u00eat acheteur</strong>, tu peux planifier une visite et l\u2019ajouter directement \u00e0 ton calendrier \u2014 sans changer d\u2019application.</p>'
     +'<h2>Planifier la visite</h2>'
     +'<ol>'
@@ -6821,7 +6854,7 @@ var TUTORIELS=[
     +'<h2>Voir et annuler</h2>'
     +'<p>La date de visite s\u2019affiche sous la pastille de l\u2019acheteur et compte dans la carte <strong>Aujourd\u2019hui</strong> du bandeau et dans <strong>Rendez-vous du jour</strong> sur l\u2019Accueil, le jour venu. Pour l\u2019annuler, rouvre l\u2019int\u00e9r\u00eat, d\u00e9plie la propri\u00e9t\u00e9 et clique <strong>Annuler</strong> dans le bandeau de visite : l\u2019\u00e9v\u00e9nement est aussi retir\u00e9 du calendrier.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Connecte ton calendrier une fois (voir le tuto Calendrier) et toutes tes visites s\u2019y retrouvent sans effort.</div></div>'},
-  {sec:'Achats', num:11, titre:'Les promesses en cours (c\u00f4t\u00e9 acheteur)', html:
+  {sec:'Achats', num:14, titre:'Les promesses en cours (c\u00f4t\u00e9 acheteur)', html:
     '<p>La section <strong>Promesses en cours</strong> suit les promesses d\u2019achat de tes clients acheteurs, de la pr\u00e9sentation de la promesse jusqu\u2019\u00e0 la lev\u00e9e des conditions.</p>'
     +'<h2>Le statut de la promesse</h2>'
     +'<p>La colonne <strong>Statut</strong> suit le cheminement de la promesse : <strong>En cours &rarr; Pr\u00e9sent\u00e9e &rarr; CP &rarr; Accept\u00e9e</strong>. <strong>CP</strong> veut dire contre-proposition, du nom du formulaire. Mets-la \u00e0 jour au fil des n\u00e9gociations pour voir d\u2019un coup d\u2019\u0153il o\u00f9 en est chaque dossier.</p>'
@@ -6849,7 +6882,7 @@ var TUTORIELS=[
     +'<h2>Une promesse présentée sur une de tes inscriptions</h2>'
     +'<p>Quand un autre courtier (ou un acheteur sans courtier) présente une promesse sur une de <strong>tes</strong> inscriptions, elle se suit dans <strong>Promesses reçues</strong>, avec les mêmes trois réponses (Acceptée, Tombée, Prolongée) et les mêmes conditions. Mes inscriptions ne porte plus de date de promesse : la pastille \ud83d\udcc4 de la ligne t’amène à la promesse.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Surveille la carte \u00ab Promesses \u00e0 suivre \u00bb et les conditions \u00e0 \u00e9ch\u00e9ance sur l\u2019Accueil : ce sont tes dates critiques \u00e0 ne pas manquer.</div></div>'},
-  {sec:'En vente', num:12, titre:'Cr\u00e9er et g\u00e9rer une inscription', html:
+  {sec:'En vente', num:15, titre:'Cr\u00e9er et g\u00e9rer une inscription', html:
     '<p>Une <strong>inscription</strong>, c\u2019est une propri\u00e9t\u00e9 que tu as sous CCVE (contrat de courtage exclusif \u2013 vente). La section <strong>Mes inscriptions</strong> centralise tout le suivi de l\u2019inscription.</p>'
     +'<h2>Cr\u00e9er l\u2019inscription</h2>'
     +'<p>Clique <strong>+ Ajouter</strong> et saisis le vendeur, l\u2019adresse, le n\u00b0 Centris et les d\u00e9tails. Dans <strong>No. Centris</strong> tu peux <strong>coller le lien Centris complet</strong> : le num\u00e9ro en est extrait automatiquement, dans le formulaire comme dans la colonne. Tu peux promouvoir un prospect vendeur en inscription via son menu Actions.</p>'
@@ -6861,7 +6894,7 @@ var TUTORIELS=[
     +'<h2>Les pastilles d\u2019activit\u00e9</h2>'
     +'<p>Sur chaque inscription, des pastilles signalent les <strong>demandes re\u00e7ues</strong> (\ud83d\udce9) et les <strong>promesses</strong> (\ud83d\udcc4) li\u00e9es \u00e0 cette propri\u00e9t\u00e9 \u2014 cliquables pour y acc\u00e9der directement. La pastille \ud83d\udcc4 devient <strong>verte</strong> quand une promesse est acceptée ; passe la souris dessus pour voir combien de conditions sont réglées.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Remplis le n\u00b0 Centris : il devient cliquable et t\u2019am\u00e8ne directement \u00e0 la fiche en ligne.</div></div>'},
-  {sec:'En vente', num:13, titre:'Les demandes re\u00e7ues (et pi\u00e8ces jointes par propri\u00e9t\u00e9)', html:
+  {sec:'En vente', num:16, titre:'Les demandes re\u00e7ues (et pi\u00e8ces jointes par propri\u00e9t\u00e9)', html:
     '<p>Les <strong>Demandes re\u00e7ues</strong> sont les demandes d\u2019information d\u2019acheteurs (ou de leurs courtiers) sur <em>tes</em> propri\u00e9t\u00e9s inscrites. Tu les traites, les qualifies, et les convertis.</p>'
     +'<h2>Traiter une demande</h2>'
     +'<ol>'
@@ -6876,7 +6909,7 @@ var TUTORIELS=[
     +'<h2>Si tu supprimes l\u2019inscription</h2>'
     +'<p>Supprimer une inscription est <strong>bloqu\u00e9</strong> tant qu\u2019il reste des <strong>promesses re\u00e7ues actives</strong> dessus \u2014 conclus-les ou retourne-les aux Demandes d\u2019abord. Sinon, TRI-ANGLE te chiffre ce qui sera supprim\u00e9 en cascade (demandes rattach\u00e9es, pi\u00e8ces jointes, \u00e9v\u00e9nements calendrier) avant de confirmer. Et si une demande se retrouve orpheline (sa propri\u00e9t\u00e9 n\u2019existe plus), elle n\u2019est jamais perdue : elle se regroupe dans <strong>\u26a0 Propri\u00e9t\u00e9 supprim\u00e9e</strong>, en bas des Demandes re\u00e7ues, o\u00f9 tu peux encore la convertir, l\u2019archiver ou la supprimer.</p>'
     +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Les pi\u00e8ces jointes d\u2019une propri\u00e9t\u00e9 sont supprim\u00e9es automatiquement quand la vente est conclue, pour garder ton dossier propre.</div></div>'},
-  {sec:'En vente', num:14, titre:'Les promesses re\u00e7ues / acheteur non repr\u00e9sent\u00e9', html:
+  {sec:'En vente', num:17, titre:'Les promesses re\u00e7ues / acheteur non repr\u00e9sent\u00e9', html:
     '<p>Les <strong>Promesses re\u00e7ues</strong> sont les promesses d\u2019achat pr\u00e9sent\u00e9es sur tes inscriptions. C\u2019est le pendant \u00ab c\u00f4t\u00e9 vente \u00bb des promesses en cours.</p>'
     +'<p>Une promesse arrive sans que tu aies eu de demande avant ? Le bouton <strong>+ Promesse re\u00e7ue</strong>, en haut de la page, la cr\u00e9e directement : il te demande d\u2019abord <strong>sur quelle de tes propri\u00e9t\u00e9s</strong> elle porte, puis les coordonn\u00e9es de l\u2019acheteur. Tu n\u2019as plus \u00e0 inventer une demande pour y arriver.</p>'
     +'<p>Et si l\u2019acheteur est <strong>d\u00e9j\u00e0 \u00e0 toi</strong> \u2014 une fiche dans Mes acheteurs ou Prospects acheteurs \u2014 et qu\u2019il pr\u00e9sente une promesse sur une de TES inscriptions, il devient un <strong>acheteur non repr\u00e9sent\u00e9</strong> : depuis sa fiche, <strong>\u2630 Actions \u2192 Promesse re\u00e7ue sur mon inscription</strong>. Sa fiche quitte sa liste et arrive ici d\u00e9j\u00e0 remplie, sans que tu retapes quoi que ce soit.</p>'
@@ -6902,7 +6935,7 @@ var TUTORIELS=[
     +'<h2>Promesse archiv\u00e9e li\u00e9e \u00e0 la mauvaise vente ?</h2>'
     +'<p>Dans la section <strong>Archiv\u00e9es</strong>, <strong>\u2630 Actions &rarr; \ud83d\udd17 Relier \u00e0 une autre vente\u2026</strong> corrige le lien : choisis la bonne vente, la colonne <strong>Vente li\u00e9e</strong> se met \u00e0 jour et le badge \ud83d\udc64 quitte l\u2019ancienne vente pour la nouvelle. L\u2019app t\u2019emm\u00e8ne aussitôt sur la vente choisie, surlign\u00e9e, pour que tu voies le badge arriver.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les gabarits de courriels \u00ab Courtiers collaborateurs \u00bb te font gagner du temps pour communiquer avec l\u2019autre courtier.</div></div>'},
-  {sec:'En vente', num:15, titre:'Suivre les conditions et les \u00e9ch\u00e9ances', html:
+  {sec:'En vente', num:18, titre:'Suivre les conditions et les \u00e9ch\u00e9ances', html:
     '<p>Les <strong>conditions</strong> (inspection, financement, R2.1/R2.2, assurance, installations septiques, test d\u2019eau, notaire\u2026) sont le c\u0153ur du suivi d\u2019une promesse. TRI-ANGLE t\u2019aide \u00e0 ne jamais manquer une date.</p>'
     +'<p>La colonne <strong>Install. sept.</strong> (installations septiques) est <strong>masqu\u00e9e au d\u00e9part</strong> : affiche-la par <strong>\u2261 Colonnes</strong> si tu en as besoin. Elle revient d\u2019elle-m\u00eame d\u00e8s que tu y inscris une date ou que tu coches Fait dans une fiche, et aussi quand arrivent des fiches qui en ont (restauration, fichier partag\u00e9, autre poste) \u2014 sauf si c\u2019est toi qui l\u2019as masqu\u00e9e.</p>'
     +'<h2>Inscrire une date</h2>'
@@ -6914,7 +6947,7 @@ var TUTORIELS=[
     +'<li>Si ton calendrier est connect\u00e9, chaque date de condition y cr\u00e9e un \u00e9v\u00e9nement.</li>'
     +'</ul>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\u2705</span><div>Une condition non lev\u00e9e \u00e0 temps peut faire tomber une transaction. La liste \u00ab Conditions \u00e0 surveiller \u00bb est ta s\u00e9curit\u00e9.</div></div>'},
-  {sec:'Capture SMS', num:16, titre:'Configurer la capture SMS', html:
+  {sec:'Capture SMS', num:19, titre:'Configurer la capture SMS', html:
     '<p>La <strong>Capture SMS</strong> te permet de cr\u00e9er une demande dans TRI-ANGLE simplement en envoyant un texto (ou une capture d\u2019\u00e9cran) \u00e0 un num\u00e9ro d\u00e9di\u00e9. Id\u00e9al quand tu es sur la route.</p>'
     +'<h2>Activer la capture</h2>'
     +'<ol>'
@@ -6925,7 +6958,7 @@ var TUTORIELS=[
     +'<h2>Comment \u00e7a fonctionne</h2>'
     +'<p>Tu envoies un texto au num\u00e9ro TRI-ANGLE. Une intelligence artificielle lit le message, en extrait les infos (nom, t\u00e9l\u00e9phone, adresse, propri\u00e9t\u00e9\u2026) et cr\u00e9e une demande. L\u2019app v\u00e9rifie r\u00e9guli\u00e8rement les nouveaux messages et te pr\u00e9sente une fen\u00eatre de confirmation avant d\u2019enregistrer.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Enregistre le num\u00e9ro TRI-ANGLE dans tes contacts t\u00e9l\u00e9phone sous \u00ab TRI-ANGLE \u00bb : tu pourras lui transf\u00e9rer une info en deux secondes.</div></div>'},
-  {sec:'Capture SMS', num:17, titre:'Texto ou screenshot \u2192 demande automatique', html:
+  {sec:'Capture SMS', num:20, titre:'Texto ou screenshot \u2192 demande automatique', html:
     '<p>Une fois la capture configur\u00e9e, tu peux nourrir ton CRM de deux fa\u00e7ons.</p>'
     +'<h2>Par texto</h2>'
     +'<p>\u00c9cris l\u2019info en langage normal, ex. : \u00ab <em>Marie Tremblay 418-555-1234 int\u00e9ress\u00e9e au 123 rue Principale</em> \u00bb. L\u2019IA extrait le nom, le t\u00e9l\u00e9phone et la propri\u00e9t\u00e9.</p>'
@@ -6934,167 +6967,7 @@ var TUTORIELS=[
     +'<h2>La fen\u00eatre de confirmation</h2>'
     +'<p>Avant d\u2019enregistrer, TRI-ANGLE t\u2019affiche ce qu\u2019il a compris : tu peux corriger, choisir la propri\u00e9t\u00e9 concern\u00e9e, lier un courtier, puis valider. Rien n\u2019est cr\u00e9\u00e9 sans ton accord.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\u2705</span><div>Philosophie : l\u2019IA <strong>attrape</strong> l\u2019info, toi tu <strong>valides</strong>. Tu gardes toujours le contr\u00f4le final.</div></div>'},
-  {sec:'R\u00e9pertoires', num:18, titre:'Ton r\u00e9pertoire de courtiers', html:
-    '<p>Le <strong>r\u00e9pertoire de courtiers</strong> est ta liste r\u00e9utilisable de courtiers (inscripteurs et collaborateurs). Tu saisis un courtier une fois, puis tu le r\u00e9utilises partout.</p>'
-    +'<h2>Ajouter un courtier</h2>'
-    +'<p>Dans <strong>Courtiers</strong>, clique <strong>+ Nouveau courtier</strong> et saisis nom, agence, t\u00e9l\u00e9phone, courriel.</p>'
-    +'<h2>O\u00f9 il sert</h2>'
-    +'<ul>'
-    +'<li>Colonne <strong>Courtier</strong> des promesses en cours.</li>'
-    +'<li>Colonne <strong>Courtier</strong> des promesses re\u00e7ues (collaborateur).</li>'
-    +'<li>Sur les <strong>demandes re\u00e7ues</strong> et les <strong>int\u00e9r\u00eats acheteurs</strong>.</li>'
-    +'</ul>'
-    +'<p>La colonne <strong>Dossiers</strong> indique combien de fiches utilisent chaque courtier.</p>'
-    +'<h2>\u00c9crire \u00e0 un courtier</h2>'
-    +'<p>Sur chaque ligne, le bouton <strong>\u2630 Actions</strong> ouvre un menu : <strong>Envoyer un courriel</strong> (ouvre tes gabarits \u00ab\u00a0Courtiers inscripteurs\u00a0\u00bb avec l\u2019adresse d\u00e9j\u00e0 remplie), <strong>Modifier</strong> ou <strong>Supprimer</strong>.</p>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Des gabarits de courriels d\u00e9di\u00e9s (\u00ab Courtiers inscripteurs \u00bb et \u00ab Courtiers collaborateurs \u00bb) utilisent les champs {{cou_prenom}}, {{cou_nom}}, {{cou_agence}}.</div></div>'},
-  {sec:'R\u00e9pertoires', num:19, titre:'Ton r\u00e9pertoire de notaires', html:
-    '<p>Le <strong>r\u00e9pertoire de notaires</strong> fonctionne comme celui des courtiers : une liste r\u00e9utilisable de notaires que tu assignes \u00e0 tes promesses.</p>'
-    +'<h2>Ajouter un notaire</h2>'
-    +'<p>Dans <strong>Notaires</strong>, clique <strong>+ Nouveau notaire</strong> et saisis pr\u00e9nom, nom, \u00e9tude/firme, <strong>adresse</strong>, t\u00e9l\u00e9phone, courriel.</p>'
-    +'<h2>Assigner un notaire \u00e0 une promesse</h2>'
-    +'<p>Dans la colonne <strong>Notaire</strong> d\u2019une promesse, fixe la date du rendez-vous puis choisis le notaire (bouton \u2696\ufe0f). Son nom s\u2019affiche sous la date.</p>'
-    +'<h2>Dans les courriels</h2>'
-    +'<p>Les gabarits peuvent ins\u00e9rer <span class="aide-kbd">{{notaire}}</span> (nom), <span class="aide-kbd">{{date_notaire}}</span> (date du RDV) et <span class="aide-kbd">{{adresse_notaire}}</span> (adresse du notaire) \u2014 remplis automatiquement \u00e0 l\u2019envoi.</p>'
-    +'<h2>\u00c9crire \u00e0 un notaire</h2>'
-    +'<p>Sur chaque ligne de l\u2019onglet Notaires, le bouton <strong>\u2630 Actions \u2192 Envoyer un courriel</strong> ouvre tes gabarits de la section <strong>Notaires</strong>, avec l\u2019adresse d\u00e9j\u00e0 remplie. Tu peux aussi <strong>Modifier</strong> ou <strong>Supprimer</strong> le notaire depuis ce menu.</p>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Enregistre l\u2019adresse du notaire une fois : elle s\u2019ins\u00e8re ensuite toute seule dans tes courriels de confirmation de signature.</div></div>'},
-  {sec:'R\u00e9pertoires', num:20, titre:'Ton r\u00e9pertoire Financement', html:
-    '<p>Le <strong>r\u00e9pertoire Financement</strong> regroupe tes contacts du monde du pr\u00eat : courtiers hypoth\u00e9caires, banquiers, pr\u00eateurs priv\u00e9s. M\u00eame fonctionnement que les r\u00e9pertoires de courtiers et de notaires.</p>'
-    +'<h2>Ajouter un contact</h2>'
-    +'<p>Dans <strong>Financement</strong>, clique <strong>+ Nouveau contact financement</strong> et saisis pr\u00e9nom, nom, institution (ex. Desjardins, Multi-Pr\u00eats), adresse, t\u00e9l\u00e9phone, courriel.</p>'
-    +'<h2>\u00c9crire \u00e0 un contact</h2>'
-    +'<p>Sur chaque ligne, le bouton <strong>\u2630 Actions \u2192 Envoyer un courriel</strong> ouvre tes gabarits de la section <strong>Financement</strong>, avec l\u2019adresse d\u00e9j\u00e0 remplie. Dans ces gabarits, <span class="aide-kbd">{{prenom}}</span> et <span class="aide-kbd">{{nom}}</span> sont remplac\u00e9s par le nom du contact.</p>'
-    +'<h2>Ses r\u00e9f\u00e9rences</h2>'
-    +'<p>La colonne <strong>R\u00e9f\u00e9rences</strong> compte les r\u00e9f\u00e9rences hypoth\u00e9caires li\u00e9es \u00e0 chaque contact, et <strong>\u2630 Actions &rarr; Voir ses r\u00e9f\u00e9rences</strong> ouvre le d\u00e9tail : actives, re\u00e7ues et totaux. Voir le tuto \u00ab R\u00e9f\u00e9rences hypoth\u00e9caires \u00bb.</p>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Pratique pour acheminer rapidement une demande de pr\u00e9-qualification ou un suivi de financement \u00e0 ton courtier hypoth\u00e9caire de confiance.</div></div>'},
-  {sec:'R\u00e9f\u00e9rences', num:21, titre:'R\u00e9f\u00e9rences Courtiers : r\u00e9f\u00e9rer un client \u00e0 un coll\u00e8gue', html:
-    '<p>La section <strong>R\u00e9f\u00e9rences</strong> regroupe deux types de revenus de r\u00e9f\u00e9rence : <strong>R\u00e9f\u00e9rences Courtiers</strong> (tu r\u00e9f\u00e8res un client \u00e0 un coll\u00e8gue courtier) et <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> (tu r\u00e9f\u00e8res un client \u00e0 un courtier hypoth\u00e9caire \u2014 voir le tuto suivant).</p>'
-    +'<h2>Cr\u00e9er une r\u00e9f\u00e9rence courtier</h2>'
-    +'<ol>'
-    +'<li>Dans <strong>R\u00e9f\u00e9rences Courtiers</strong>, ajoute le client et le coll\u00e8gue r\u00e9f\u00e9r\u00e9 (choisi dans ton r\u00e9pertoire de courtiers).</li>'
-    +'<li>Saisis la <strong>r\u00e9tribution du coll\u00e8gue</strong> et ton <strong>% de r\u00e9f\u00e9rence</strong> (d\u00e9faut 25 %).</li>'
-    +'<li>TRI-ANGLE calcule automatiquement <strong>ta</strong> r\u00e9tribution.</li>'
-    +'</ol>'
-    +'<h2>La relance pr\u00e9vue</h2>'
-    +'<p>Chaque r\u00e9f\u00e9rence a une <strong>date de relance pr\u00e9vue</strong> (d\u00e9faut : 60 jours, modifiable). La <strong>pastille</strong> de l\u2019onglet appara\u00eet seulement quand une date est <strong>d\u00e9pass\u00e9e</strong> \u2014 pastille = action requise. Repousse la date (colonne \u00ab Relance pr\u00e9vue \u00bb ou <strong>\u2630 Actions &rarr; Repousser la relance</strong>) et la pastille s\u2019\u00e9teint.</p>'
-    +'<h2>Conclure</h2>'
-    +'<p>Quand la transaction du coll\u00e8gue se conclut et que tu touches ta part, clique <strong>\u2630 Actions &rarr; Marquer conclue</strong>. La r\u00e9f\u00e9rence passe dans <strong>R\u00e9f\u00e9rences conclues</strong> (section <strong>Conclus</strong> de la barre lat\u00e9rale) et alimente ton tableau de bord.</p>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les r\u00e9f\u00e9rences sont un revenu r\u00e9el : en les suivant ici, elles apparaissent dans tes r\u00e9tributions encaiss\u00e9es au tableau de bord.</div></div>'},
-  {sec:'R\u00e9f\u00e9rences', num:22, titre:'R\u00e9f\u00e9rences hypoth\u00e9caires : suivre tes r\u00e9tributions de financement', html:
-    '<p>Quand tu r\u00e9f\u00e8res un client \u00e0 un <strong>courtier hypoth\u00e9caire</strong> (r\u00e9pertoire Financement) et que tu touches une r\u00e9tribution de r\u00e9f\u00e9rence, l\u2019onglet <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> te permet de tout suivre, du r\u00e9f\u00e9rencement au paiement.</p><p>Divulgue par \u00e9crit cette entente de r\u00e9tribution \u00e0 ton client (formulaire \u00ab Divulgation d\u2019entente de r\u00e9tribution \u00bb). Coche la case <strong>Divulg.</strong> de la r\u00e9f\u00e9rence quand c\u2019est fait.</p>'
-    +'<h2>Cr\u00e9er une r\u00e9f\u00e9rence</h2>'
-    +'<ul>'
-    +'<li><strong>Depuis une promesse ou une inscription</strong> (le plus courant) : menu <strong>\u2630 Actions &rarr; + R\u00e9f\u00e9rence hypoth\u00e9caire</strong> dans Promesses en cours, Promesses re\u00e7ues ou Mes inscriptions. Le client et l\u2019adresse sont repris automatiquement; saisis le montant (ou laisse vide \u2014 tu l\u2019inscriras plus tard) et choisis le courtier hypoth\u00e9caire. Une m\u00eame fiche peut avoir plusieurs r\u00e9f\u00e9rences (ex. achat + refinancement).</li>'
-    +'<li><strong>Directement dans l\u2019onglet</strong> : bouton <strong>+ Ajouter</strong>, pour un client hors transaction.</li>'
-    +'</ul>'
-    +'<h2>Suivre et encaisser</h2>'
-    +'<ol>'
-    +'<li>Chaque ligne montre le client, la propri\u00e9t\u00e9, le courtier hypoth\u00e9caire assign\u00e9 et le montant attendu.</li>'
-    +'<li>Chaque r\u00e9f\u00e9rence a une <strong>date de relance pr\u00e9vue</strong> (d\u00e9faut : 30 jours, modifiable). La <strong>pastille</strong> de l\u2019onglet appara\u00eet seulement quand une date est d\u00e9pass\u00e9e; repousse-la (colonne \u00ab Relance pr\u00e9vue \u00bb ou <strong>\u2630 Actions &rarr; Repousser la relance</strong>) et elle s\u2019\u00e9teint.</li>'
-    +'<li><strong>\u2630 Actions &rarr; Courriel au courtier hypoth\u00e9caire</strong> ouvre tes gabarits de la section <strong>Financement</strong>.</li>'
-    +'<li>Quand l\u2019argent rentre : <strong>\u2630 Actions &rarr; R\u00e9tribution re\u00e7ue</strong>. La r\u00e9f\u00e9rence descend dans la section repliable <strong>Archiv\u00e9es \u2014 r\u00e9tribution re\u00e7ue</strong>, au bas de la page (comme les Notari\u00e9s dans les Conclus). La date est modifiable via Modifier, et \u00ab Renvoyer dans les actives \u00bb la fait remonter au besoin.</li>'
-    +'</ol>'
-    +'<h2>Tableau de bord et statistiques</h2>'
-    +'<p>Les r\u00e9tributions re\u00e7ues s\u2019ajoutent \u00e0 ton <strong>Encaiss\u00e9</strong> au tableau de bord (ligne \u00ab R\u00e9f\u00e9rences hypoth\u00e9caires \u00bb) et les actives \u00e0 ton bloc <strong>En cours</strong>. Dans le r\u00e9pertoire <strong>Financement</strong>, la colonne <strong>R\u00e9f\u00e9rences</strong> compte les r\u00e9f\u00e9rences de chaque contact, et <strong>\u2630 Actions &rarr; Voir ses r\u00e9f\u00e9rences</strong> affiche le d\u00e9tail.</p>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>R\u00e9flexe payant : \u00e0 chaque promesse accept\u00e9e, demande-toi si ton client a besoin d\u2019un financement \u2014 la r\u00e9f\u00e9rence se cr\u00e9e en 2 clics depuis le menu Actions.</div></div>'},
-  {sec:'Pancartes', num:23, titre:'Suivre les pancartes \u00e0 installer / retirer', html:
-    '<p>La section <strong>Pancartes</strong> t\u2019aide \u00e0 ne pas oublier les pancartes \u00e0 poser sur tes nouvelles inscriptions ni celles \u00e0 r\u00e9cup\u00e9rer apr\u00e8s une vente.</p>'
-    +'<h2>Comment \u00e7a marche</h2>'
-    +'<p>La page suit le <strong>cycle complet</strong> d\u2019une pancarte, en 3 \u00e9tapes :</p>'
-    +'<ol>'
-    +'<li><strong>\ud83d\udce5 \u00c0 installer</strong> \u2014 nouvelle inscription, pancarte pas encore pos\u00e9e.</li>'
-    +'<li><strong>\ud83c\udff7\ufe0f VENDU \u00e0 ajouter</strong> \u2014 la vente est <strong>conclue</strong> (toutes les conditions r\u00e9alis\u00e9es) : va coller l\u2019autocollant VENDU sur la pancarte.</li>'
-    +'<li><strong>\ud83d\udce4 \u00c0 retirer</strong> \u2014 l\u2019acte est <strong>notari\u00e9</strong> : r\u00e9cup\u00e8re la pancarte chez le client.</li>'
-    +'</ol>'
-    +'<p>Chaque \u00e9tape a son bouton \u2713 pour marquer le geste fait, et l\u2019Accueil affiche un compteur global.</p>'
-    +'<h2>Donner les tourn\u00e9es en sous-traitance</h2>'
-    +'<p>Le bouton <strong>\ud83d\udccb Listes \u2014 imprimer / partager</strong> (haut de page) g\u00e9n\u00e8re un document <strong>anonyme</strong> (adresses seulement, jamais tes clients) avec les listes de ton choix : \u00e0 installer, VENDU \u00e0 ajouter, \u00e0 retirer, ou l\u2019inventaire complet. <strong>Imprime-le</strong>, envoie-le par <strong>courriel</strong>, ou <strong>copie-le</strong> dans un texto pour ton installateur.</p>'
-    +'<p>En bas de page, la section repliable <strong>Pancartes en place</strong> te donne l\u2019inventaire terrain complet : chaque pancarte pos\u00e9e, avec son stade (En vente, VENDU \u00e0 poser, VENDU pos\u00e9, \u00c0 retirer).</p>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Coche la pancarte comme pos\u00e9e/retir\u00e9e dans la fiche de l\u2019inscription pour garder la liste \u00e0 jour.</div></div>'},
-  {sec:'Courriels & gabarits', num:24, titre:'Cr\u00e9er et utiliser des gabarits de courriels', html:
-    '<p>Les <strong>gabarits</strong> sont des courriels pr\u00e9-r\u00e9dig\u00e9s que tu r\u00e9utilises en un clic, organis\u00e9s par section.</p>'
-    +'<h2>Cr\u00e9er un gabarit</h2>'
-    +'<ol>'
-    +'<li>Va dans <strong>Gabarits</strong>, choisis la section concern\u00e9e (ex. Mes acheteurs, Demandes re\u00e7ues\u2026).</li>'
-    +'<li>Clique <strong>+ Nouveau gabarit</strong>, donne-lui un nom, un sujet et un corps.</li>'
-    +'<li>Ins\u00e8re des champs dynamiques (voir tuto suivant) pour personnaliser automatiquement.</li>'
-    +'</ol>'
-    +'<h2>Envoyer depuis un gabarit</h2>'
-    +'<p>Sur n\u2019importe quelle fiche, le bouton <strong>\u2709 courriel</strong> (ou <strong>\u2630 Actions &rarr; Envoyer un courriel</strong>) ouvre la liste des gabarits de la section. Choisis-en un : le brouillon s\u2019ouvre, d\u00e9j\u00e0 personnalis\u00e9 avec le nom du client.</p>'
-    +'<h2>Des gabarits aussi pour tes contacts externes</h2>'
-    +'<p>En plus des sections par \u00e9tape (Mes acheteurs, Mes inscriptions, Demandes re\u00e7ues, Achats conclus, Ventes conclues, Autres contacts\u2026), tu as des sections <strong>Courtiers inscripteurs</strong>, <strong>Courtiers collaborateurs</strong>, <strong>Notaires</strong> et <strong>Financement</strong>. Les courriels envoy\u00e9s depuis les onglets <strong>Courtiers</strong>, <strong>Notaires</strong> et <strong>Financement</strong> (menu \u2630 Actions) puisent dans ces gabarits.</p>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Pr\u00e9pare tes gabarits r\u00e9currents (confirmation de visite, suivi, demande de documents) une fois : tu gagnes des heures chaque semaine.</div></div>'},
-  {sec:'Courriels & gabarits', num:25, titre:'Les champs dynamiques ({{prenom}}, {{notaire}}\u2026)', html:
-    '<p>Les <strong>champs dynamiques</strong> sont des marqueurs entre doubles accolades qui se remplacent automatiquement par les vraies donn\u00e9es au moment de l\u2019envoi.</p>'
-    +'<h2>Les principaux champs</h2>'
-    +'<ul>'
-    +'<li><span class="aide-kbd">{{prenom}}</span> / <span class="aide-kbd">{{nom}}</span> \u2014 le client de la fiche.</li>'
-    +'<li><span class="aide-kbd">{{cou_prenom}}</span> / <span class="aide-kbd">{{cou_nom}}</span> / <span class="aide-kbd">{{cou_agence}}</span> \u2014 le courtier associ\u00e9.</li>'
-    +'<li><span class="aide-kbd">{{notaire}}</span> / <span class="aide-kbd">{{date_notaire}}</span> / <span class="aide-kbd">{{adresse_notaire}}</span> \u2014 le notaire de la promesse.</li>'
-    +'</ul>'
-    +'<h2>Les ins\u00e9rer</h2>'
-    +'<p>Dans l\u2019\u00e9diteur de gabarit, clique simplement sur la <strong>puce du champ</strong> au-dessus du corps : il s\u2019ins\u00e8re \u00e0 l\u2019endroit du curseur.</p>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Si un champ n\u2019a pas de donn\u00e9e correspondante (ex. {{notaire}} sur une fiche sans notaire), il est simplement remplac\u00e9 par du vide \u2014 pas de texte parasite dans ton courriel.</div></div>'},
-  {sec:'Courriels & gabarits', num:26, titre:'Choisir ton service courriel', html:
-    '<p>TRI-ANGLE pr\u00e9pare tes brouillons, mais c\u2019est ton service courriel qui les ouvre. Tu choisis lequel dans <strong>Param\u00e8tres &rarr; Int\u00e9grations</strong>.</p>'
-    +'<h2>Les options</h2>'
-    +'<ul>'
-    +'<li><strong>Outlook (application)</strong> \u2014 <strong>recommand\u00e9</strong> : meilleure int\u00e9gration, pi\u00e8ces jointes automatiques, mise en forme et signature fiables.</li>'
-    +'<li><strong>Gmail web / Outlook web</strong> \u2014 ouvre le brouillon dans ton navigateur.</li>'
-    +'<li><strong>Apple Mail</strong> \u2014 sur Mac.</li>'
-    +'</ul>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Le <strong>webmail (Gmail/Outlook web) et Apple Mail sont support\u00e9s</strong>, mais offrent <strong>moins de fonctionnalit\u00e9s</strong> : un lien de composition web ne peut pas transporter de fichiers. Avec des pi\u00e8ces jointes, TRI-ANGLE te propose alors de cr\u00e9er un <strong>brouillon .eml</strong> (qui inclut les PJ) ou d\u2019ouvrir le webmail + le dossier des fichiers \u00e0 glisser. Pour l\u2019exp\u00e9rience compl\u00e8te, utilise <strong>Outlook en application</strong>. Ta signature, elle, se configure directement dans ton Outlook.</div></div>'},
-  {sec:'Courriels & gabarits', num:27, titre:'Envoi group\u00e9 (BCC)', html:
-    '<p>L\u2019<strong>envoi group\u00e9</strong> te permet d\u2019\u00e9crire \u00e0 plusieurs contacts d\u2019un coup, en gardant leurs adresses confidentielles.</p>'
-    +'<h2>Comment faire</h2>'
-    +'<ol>'
-    +'<li>Dans une section, clique <strong>\u2709 Envoyer \u00e0 tous</strong> (en-t\u00eate), ou cible une propri\u00e9t\u00e9 pr\u00e9cise.</li>'
-    +'<li>Choisis un gabarit.</li>'
-    +'<li>Le brouillon est cr\u00e9\u00e9 avec tous les destinataires en <strong>BCC (copie cach\u00e9e)</strong> : personne ne voit les adresses des autres.</li>'
-    +'</ol>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>En envoi group\u00e9, les champs personnalis\u00e9s ({{prenom}}\u2026) ne sont pas remplis (un m\u00eame courriel part \u00e0 tout le monde). Garde un texte g\u00e9n\u00e9ral.</div></div>'},
-  {sec:'Courriels & gabarits', num:28, titre:'Pi\u00e8ces jointes de gabarit', html:
-    '<p>Tu peux attacher des <strong>pi\u00e8ces jointes permanentes</strong> \u00e0 un gabarit : elles seront jointes automatiquement \u00e0 chaque envoi de ce gabarit.</p>'
-    +'<h2>Ajouter une PJ au gabarit</h2>'
-    +'<p>Dans l\u2019\u00e9diteur de gabarit, utilise la zone <strong>\ud83d\udcce Pi\u00e8ces jointes du gabarit</strong> pour d\u00e9poser tes fichiers (ex. : brochure, formulaire type, guide de l\u2019acheteur).</p>'
-    +'<h2>\u00c0 l\u2019envoi</h2>'
-    +'<p>Les PJ du gabarit se combinent avec les \u00e9ventuelles pi\u00e8ces de la propri\u00e9t\u00e9 (voir tuto Demandes re\u00e7ues). Le brouillon s\u2019ouvre avec tout joint.</p>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>L\u2019attachement automatique fonctionne avec <strong>Outlook en application</strong> (ou Apple Mail). En <strong>webmail</strong> (Gmail/Outlook web), un lien de composition ne peut pas transporter de fichiers : TRI-ANGLE te laisse alors <strong>choisir</strong> \u2014 ouvrir le webmail <strong>+ le dossier des PJ</strong> (\u00e0 glisser \u00e0 la main), ou cr\u00e9er un <strong>brouillon .eml</strong> avec les pi\u00e8ces jointes incluses.</div></div>'},
-  {sec:'Calendrier', num:29, titre:'Connecter Google ou Outlook', html:
-    '<p>En connectant ton calendrier, toutes tes dates (visites, conditions, rendez-vous notaire) y apparaissent automatiquement.</p>'
-    +'<h2>Se connecter</h2>'
-    +'<ol>'
-    +'<li>Va dans <strong>Param\u00e8tres &rarr; Int\u00e9grations</strong>.</li>'
-    +'<li>Choisis <strong>Google Calendar</strong> ou <strong>Outlook</strong> et autorise l\u2019acc\u00e8s.</li>'
-    +'</ol>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Un seul calendrier \u00e0 la fois est actif. Connecter l\u2019un d\u00e9connecte l\u2019autre (pour \u00e9viter les doublons d\u2019\u00e9v\u00e9nements).</div></div>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Si tu <strong>changes de fournisseur</strong> (Google \u2194 Outlook), les \u00e9v\u00e9nements d\u00e9j\u00e0 cr\u00e9\u00e9s restent dans l\u2019ancien agenda et TRI-ANGLE repart \u00e0 neuf : chaque rendez-vous <strong>se recr\u00e9e dans le nouveau calendrier \u00e0 sa prochaine modification de date</strong>.</div></div>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Tu n\u2019as besoin de faire cette connexion qu\u2019une seule fois sur ton ordinateur.</div></div>'},
-  {sec:'Calendrier', num:30, titre:'La synchronisation automatique des rendez-vous', html:
-    '<p>Une fois ton calendrier connect\u00e9, TRI-ANGLE y cr\u00e9e et met \u00e0 jour les \u00e9v\u00e9nements tout seul.</p>'
-    +'<h2>Ce qui se synchronise</h2>'
-    +'<ul>'
-    +'<li>Les <strong>visites</strong> planifi\u00e9es depuis les int\u00e9r\u00eats acheteurs.</li>'
-    +'<li>Les <strong>conditions</strong> avec une date (inspection, financement\u2026).</li>'
-    +'<li>Les <strong>rendez-vous notaire</strong>.</li>'
-    +'</ul>'
-    +'<p>Les \u00e9v\u00e9nements TRI-ANGLE sont pr\u00e9fix\u00e9s <strong>(Tri-Angle)</strong> dans ton calendrier. Si tu modifies une date dans l\u2019app, l\u2019\u00e9v\u00e9nement se met \u00e0 jour; si tu l\u2019effaces, il est retir\u00e9.</p>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Connecte ton calendrier (Google/Outlook) sur <strong>un seul</strong> de tes postes. Sinon, chaque poste cr\u00e9e ses propres \u00e9v\u00e9nements de t\u00e2ches et tu peux voir des <strong>doublons</strong> dans ton agenda.</div></div>'
-    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>L\u2019onglet <strong>Calendrier</strong> de TRI-ANGLE te donne aussi une vue d\u2019ensemble de tes dates sans quitter l\u2019app.</div></div>'},
-  {sec:'Pilotage', num:31, titre:'Lire ton tableau de bord', html:
-    '<p>Le <strong>Tableau de bord</strong> te donne une lecture honn\u00eate de ton activit\u00e9 et de tes revenus.</p>'
-    +'<h2>Les indicateurs cl\u00e9s</h2>'
-    +'<ul>'
-    +'<li><strong>Encaiss\u00e9</strong> \u2014 tes r\u00e9tributions d\u00e9j\u00e0 touch\u00e9es cette ann\u00e9e (achats/ventes notari\u00e9s, r\u00e9f\u00e9rences).</li>'
-    +'<li><strong>En cours</strong> \u2014 les r\u00e9tributions \u00e0 venir des transactions actives : promesses d\u2019achat, promesses re\u00e7ues sur tes inscriptions \u2014 qu\u2019elles viennent de tes propres acheteurs ou d\u2019un <strong>autre courtier</strong> (chacune a sa fiche dans Promesses reçues) \u2014 et r\u00e9f\u00e9rences actives.</li>'
-    +'<li><strong>\u23f3 En attente notaire</strong> \u2014 la somme des r\u00e9tributions des dossiers <strong>conclus mais pas encore notari\u00e9s</strong> (Achats conclus + Ventes conclues). Ces montants ont quitt\u00e9 \u00ab En cours \u00bb sans entrer dans \u00ab Encaiss\u00e9 \u00bb \u2014 ce bloc \u00e9vite qu\u2019ils disparaissent de ta vue. Le sous-texte indique combien de dossiers sont en attente.</li>'
-    +'<li><strong>Projection</strong> \u2014 Encaiss\u00e9 + En cours, compar\u00e9 \u00e0 l\u2019an dernier.</li>'
-    +'</ul>'
-    +'<h2>D\u00e9compositions cliquables</h2>'
-    +'<p>Chaque bloc se d\u00e9compose par source et est cliquable pour aller voir les transactions concern\u00e9es. Un graphique sur 12 mois et un entonnoir compl\u00e8tent la vue.</p>'
-    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Les inscriptions sans promesse active ne sont <strong>pas</strong> compt\u00e9es dans \u00ab En cours \u00bb : le tableau de bord n\u2019invente aucun revenu. Seules les promesses et r\u00e9f\u00e9rences r\u00e9elles comptent.</div></div>'},
-  {sec:'Pilotage', num:32, titre:'Conclure une transaction', html:
+  {sec:'Conclus', num:21, titre:'Conclure une transaction', html:
     '<p>Conclure une transaction la d\u00e9place dans <strong>Achats conclus</strong> ou <strong>Ventes conclues</strong> et alimente ton tableau de bord.</p>'
     +'<h2>C\u00f4t\u00e9 achat</h2>'
     +'<p>Sur une <strong>promesse en cours</strong>, <strong>\u2630 Actions &rarr; Marquer conclu</strong> \u2192 la fiche passe dans <strong>Achats conclus</strong>. Saisis le montant et ta r\u00e9tribution pour le suivi financier.</p>'
@@ -7116,6 +6989,133 @@ var TUTORIELS=[
     +'<p>Si le montant ou le pourcentage manque, le message te le dit et t\u2019offre un bouton <strong>Ajouter</strong> : deux ou trois cases \u00e0 remplir sur place, sans ouvrir la fiche. Si tu ne veux pas le faire tout de suite, ignore-le \u2014 l\u2019app ne te le redemandera pas.</p>'
     +'<p>Le petit \u0153il \ud83d\udc41 sur la carte \u00ab R\u00e9tributions \u00e0 venir \u00bb masque aussi ces montants : pratique quand ton \u00e9cran est tourn\u00e9 vers un client.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Renseigne toujours le montant final et les pourcentages de r\u00e9tribution : c\u2019est ce qui rend ton tableau de bord exact.</div></div>'},
+  {sec:'Pancartes', num:22, titre:'Suivre les pancartes \u00e0 installer / retirer', html:
+    '<p>La section <strong>Pancartes</strong> t\u2019aide \u00e0 ne pas oublier les pancartes \u00e0 poser sur tes nouvelles inscriptions ni celles \u00e0 r\u00e9cup\u00e9rer apr\u00e8s une vente.</p>'
+    +'<h2>Comment \u00e7a marche</h2>'
+    +'<p>La page suit le <strong>cycle complet</strong> d\u2019une pancarte, en 3 \u00e9tapes :</p>'
+    +'<ol>'
+    +'<li><strong>\ud83d\udce5 \u00c0 installer</strong> \u2014 nouvelle inscription, pancarte pas encore pos\u00e9e.</li>'
+    +'<li><strong>\ud83c\udff7\ufe0f VENDU \u00e0 ajouter</strong> \u2014 la vente est <strong>conclue</strong> (toutes les conditions r\u00e9alis\u00e9es) : va coller l\u2019autocollant VENDU sur la pancarte.</li>'
+    +'<li><strong>\ud83d\udce4 \u00c0 retirer</strong> \u2014 l\u2019acte est <strong>notari\u00e9</strong> : r\u00e9cup\u00e8re la pancarte chez le client.</li>'
+    +'</ol>'
+    +'<p>Chaque \u00e9tape a son bouton \u2713 pour marquer le geste fait, et l\u2019Accueil affiche un compteur global.</p>'
+    +'<h2>Donner les tourn\u00e9es en sous-traitance</h2>'
+    +'<p>Le bouton <strong>\ud83d\udccb Listes \u2014 imprimer / partager</strong> (haut de page) g\u00e9n\u00e8re un document <strong>anonyme</strong> (adresses seulement, jamais tes clients) avec les listes de ton choix : \u00e0 installer, VENDU \u00e0 ajouter, \u00e0 retirer, ou l\u2019inventaire complet. <strong>Imprime-le</strong>, envoie-le par <strong>courriel</strong>, ou <strong>copie-le</strong> dans un texto pour ton installateur.</p>'
+    +'<p>En bas de page, la section repliable <strong>Pancartes en place</strong> te donne l\u2019inventaire terrain complet : chaque pancarte pos\u00e9e, avec son stade (En vente, VENDU \u00e0 poser, VENDU pos\u00e9, \u00c0 retirer).</p>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Coche la pancarte comme pos\u00e9e/retir\u00e9e dans la fiche de l\u2019inscription pour garder la liste \u00e0 jour.</div></div>'},
+  {sec:'R\u00e9f\u00e9rences', num:23, titre:'R\u00e9f\u00e9rences Courtiers : r\u00e9f\u00e9rer un client \u00e0 un coll\u00e8gue', html:
+    '<p>La section <strong>R\u00e9f\u00e9rences</strong> regroupe deux types de revenus de r\u00e9f\u00e9rence : <strong>R\u00e9f\u00e9rences Courtiers</strong> (tu r\u00e9f\u00e8res un client \u00e0 un coll\u00e8gue courtier) et <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> (tu r\u00e9f\u00e8res un client \u00e0 un courtier hypoth\u00e9caire \u2014 voir le tuto suivant).</p>'
+    +'<h2>Cr\u00e9er une r\u00e9f\u00e9rence courtier</h2>'
+    +'<ol>'
+    +'<li>Dans <strong>R\u00e9f\u00e9rences Courtiers</strong>, ajoute le client et le coll\u00e8gue r\u00e9f\u00e9r\u00e9 (choisi dans ton r\u00e9pertoire de courtiers).</li>'
+    +'<li>Saisis la <strong>r\u00e9tribution du coll\u00e8gue</strong> et ton <strong>% de r\u00e9f\u00e9rence</strong> (d\u00e9faut 25 %).</li>'
+    +'<li>TRI-ANGLE calcule automatiquement <strong>ta</strong> r\u00e9tribution.</li>'
+    +'</ol>'
+    +'<h2>La relance pr\u00e9vue</h2>'
+    +'<p>Chaque r\u00e9f\u00e9rence a une <strong>date de relance pr\u00e9vue</strong> (d\u00e9faut : 60 jours, modifiable). La <strong>pastille</strong> de l\u2019onglet appara\u00eet seulement quand une date est <strong>d\u00e9pass\u00e9e</strong> \u2014 pastille = action requise. Repousse la date (colonne \u00ab Relance pr\u00e9vue \u00bb ou <strong>\u2630 Actions &rarr; Repousser la relance</strong>) et la pastille s\u2019\u00e9teint.</p>'
+    +'<h2>Conclure</h2>'
+    +'<p>Quand la transaction du coll\u00e8gue se conclut et que tu touches ta part, clique <strong>\u2630 Actions &rarr; Marquer conclue</strong>. La r\u00e9f\u00e9rence passe dans <strong>R\u00e9f\u00e9rences conclues</strong> (section <strong>Conclus</strong> de la barre lat\u00e9rale) et alimente ton tableau de bord.</p>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Les r\u00e9f\u00e9rences sont un revenu r\u00e9el : en les suivant ici, elles apparaissent dans tes r\u00e9tributions encaiss\u00e9es au tableau de bord.</div></div>'},
+  {sec:'R\u00e9f\u00e9rences', num:24, titre:'R\u00e9f\u00e9rences hypoth\u00e9caires : suivre tes r\u00e9tributions de financement', html:
+    '<p>Quand tu r\u00e9f\u00e8res un client \u00e0 un <strong>courtier hypoth\u00e9caire</strong> (r\u00e9pertoire Financement) et que tu touches une r\u00e9tribution de r\u00e9f\u00e9rence, l\u2019onglet <strong>R\u00e9f\u00e9rences hypoth\u00e9caires</strong> te permet de tout suivre, du r\u00e9f\u00e9rencement au paiement.</p><p>Divulgue par \u00e9crit cette entente de r\u00e9tribution \u00e0 ton client (formulaire \u00ab Divulgation d\u2019entente de r\u00e9tribution \u00bb). Coche la case <strong>Divulg.</strong> de la r\u00e9f\u00e9rence quand c\u2019est fait.</p>'
+    +'<h2>Cr\u00e9er une r\u00e9f\u00e9rence</h2>'
+    +'<ul>'
+    +'<li><strong>Depuis une promesse ou une inscription</strong> (le plus courant) : menu <strong>\u2630 Actions &rarr; + R\u00e9f\u00e9rence hypoth\u00e9caire</strong> dans Promesses en cours, Promesses re\u00e7ues ou Mes inscriptions. Le client et l\u2019adresse sont repris automatiquement; saisis le montant (ou laisse vide \u2014 tu l\u2019inscriras plus tard) et choisis le courtier hypoth\u00e9caire. Une m\u00eame fiche peut avoir plusieurs r\u00e9f\u00e9rences (ex. achat + refinancement).</li>'
+    +'<li><strong>Directement dans l\u2019onglet</strong> : bouton <strong>+ Ajouter</strong>, pour un client hors transaction.</li>'
+    +'</ul>'
+    +'<h2>Suivre et encaisser</h2>'
+    +'<ol>'
+    +'<li>Chaque ligne montre le client, la propri\u00e9t\u00e9, le courtier hypoth\u00e9caire assign\u00e9 et le montant attendu.</li>'
+    +'<li>Chaque r\u00e9f\u00e9rence a une <strong>date de relance pr\u00e9vue</strong> (d\u00e9faut : 30 jours, modifiable). La <strong>pastille</strong> de l\u2019onglet appara\u00eet seulement quand une date est d\u00e9pass\u00e9e; repousse-la (colonne \u00ab Relance pr\u00e9vue \u00bb ou <strong>\u2630 Actions &rarr; Repousser la relance</strong>) et elle s\u2019\u00e9teint.</li>'
+    +'<li><strong>\u2630 Actions &rarr; Courriel au courtier hypoth\u00e9caire</strong> ouvre tes gabarits de la section <strong>Financement</strong>.</li>'
+    +'<li>Quand l\u2019argent rentre : <strong>\u2630 Actions &rarr; R\u00e9tribution re\u00e7ue</strong>. La r\u00e9f\u00e9rence descend dans la section repliable <strong>Archiv\u00e9es \u2014 r\u00e9tribution re\u00e7ue</strong>, au bas de la page (comme les Notari\u00e9s dans les Conclus). La date est modifiable via Modifier, et \u00ab Renvoyer dans les actives \u00bb la fait remonter au besoin.</li>'
+    +'</ol>'
+    +'<h2>Tableau de bord et statistiques</h2>'
+    +'<p>Les r\u00e9tributions re\u00e7ues s\u2019ajoutent \u00e0 ton <strong>Encaiss\u00e9</strong> au tableau de bord (ligne \u00ab R\u00e9f\u00e9rences hypoth\u00e9caires \u00bb) et les actives \u00e0 ton bloc <strong>En cours</strong>. Dans le r\u00e9pertoire <strong>Financement</strong>, la colonne <strong>R\u00e9f\u00e9rences</strong> compte les r\u00e9f\u00e9rences de chaque contact, et <strong>\u2630 Actions &rarr; Voir ses r\u00e9f\u00e9rences</strong> affiche le d\u00e9tail.</p>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>R\u00e9flexe payant : \u00e0 chaque promesse accept\u00e9e, demande-toi si ton client a besoin d\u2019un financement \u2014 la r\u00e9f\u00e9rence se cr\u00e9e en 2 clics depuis le menu Actions.</div></div>'},
+  {sec:'R\u00e9pertoires', num:25, titre:'Ton r\u00e9pertoire de courtiers', html:
+    '<p>Le <strong>r\u00e9pertoire de courtiers</strong> est ta liste r\u00e9utilisable de courtiers (inscripteurs et collaborateurs). Tu saisis un courtier une fois, puis tu le r\u00e9utilises partout.</p>'
+    +'<h2>Ajouter un courtier</h2>'
+    +'<p>Dans <strong>Courtiers</strong>, clique <strong>+ Nouveau courtier</strong> et saisis nom, agence, t\u00e9l\u00e9phone, courriel.</p>'
+    +'<h2>O\u00f9 il sert</h2>'
+    +'<ul>'
+    +'<li>Colonne <strong>Courtier</strong> des promesses en cours.</li>'
+    +'<li>Colonne <strong>Courtier</strong> des promesses re\u00e7ues (collaborateur).</li>'
+    +'<li>Sur les <strong>demandes re\u00e7ues</strong> et les <strong>int\u00e9r\u00eats acheteurs</strong>.</li>'
+    +'</ul>'
+    +'<p>La colonne <strong>Dossiers</strong> indique combien de fiches utilisent chaque courtier.</p>'
+    +'<h2>\u00c9crire \u00e0 un courtier</h2>'
+    +'<p>Sur chaque ligne, le bouton <strong>\u2630 Actions</strong> ouvre un menu : <strong>Envoyer un courriel</strong> (ouvre tes gabarits \u00ab\u00a0Courtiers inscripteurs\u00a0\u00bb avec l\u2019adresse d\u00e9j\u00e0 remplie), <strong>Modifier</strong> ou <strong>Supprimer</strong>.</p>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Des gabarits de courriels d\u00e9di\u00e9s (\u00ab Courtiers inscripteurs \u00bb et \u00ab Courtiers collaborateurs \u00bb) utilisent les champs {{cou_prenom}}, {{cou_nom}}, {{cou_agence}}.</div></div>'},
+  {sec:'R\u00e9pertoires', num:26, titre:'Ton r\u00e9pertoire de notaires', html:
+    '<p>Le <strong>r\u00e9pertoire de notaires</strong> fonctionne comme celui des courtiers : une liste r\u00e9utilisable de notaires que tu assignes \u00e0 tes promesses.</p>'
+    +'<h2>Ajouter un notaire</h2>'
+    +'<p>Dans <strong>Notaires</strong>, clique <strong>+ Nouveau notaire</strong> et saisis pr\u00e9nom, nom, \u00e9tude/firme, <strong>adresse</strong>, t\u00e9l\u00e9phone, courriel.</p>'
+    +'<h2>Assigner un notaire \u00e0 une promesse</h2>'
+    +'<p>Dans la colonne <strong>Notaire</strong> d\u2019une promesse, fixe la date du rendez-vous puis choisis le notaire (bouton \u2696\ufe0f). Son nom s\u2019affiche sous la date.</p>'
+    +'<h2>Dans les courriels</h2>'
+    +'<p>Les gabarits peuvent ins\u00e9rer <span class="aide-kbd">{{notaire}}</span> (nom), <span class="aide-kbd">{{date_notaire}}</span> (date du RDV) et <span class="aide-kbd">{{adresse_notaire}}</span> (adresse du notaire) \u2014 remplis automatiquement \u00e0 l\u2019envoi.</p>'
+    +'<h2>\u00c9crire \u00e0 un notaire</h2>'
+    +'<p>Sur chaque ligne de l\u2019onglet Notaires, le bouton <strong>\u2630 Actions \u2192 Envoyer un courriel</strong> ouvre tes gabarits de la section <strong>Notaires</strong>, avec l\u2019adresse d\u00e9j\u00e0 remplie. Tu peux aussi <strong>Modifier</strong> ou <strong>Supprimer</strong> le notaire depuis ce menu.</p>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Enregistre l\u2019adresse du notaire une fois : elle s\u2019ins\u00e8re ensuite toute seule dans tes courriels de confirmation de signature.</div></div>'},
+  {sec:'R\u00e9pertoires', num:27, titre:'Ton r\u00e9pertoire Financement', html:
+    '<p>Le <strong>r\u00e9pertoire Financement</strong> regroupe tes contacts du monde du pr\u00eat : courtiers hypoth\u00e9caires, banquiers, pr\u00eateurs priv\u00e9s. M\u00eame fonctionnement que les r\u00e9pertoires de courtiers et de notaires.</p>'
+    +'<h2>Ajouter un contact</h2>'
+    +'<p>Dans <strong>Financement</strong>, clique <strong>+ Nouveau contact financement</strong> et saisis pr\u00e9nom, nom, institution (ex. Desjardins, Multi-Pr\u00eats), adresse, t\u00e9l\u00e9phone, courriel.</p>'
+    +'<h2>\u00c9crire \u00e0 un contact</h2>'
+    +'<p>Sur chaque ligne, le bouton <strong>\u2630 Actions \u2192 Envoyer un courriel</strong> ouvre tes gabarits de la section <strong>Financement</strong>, avec l\u2019adresse d\u00e9j\u00e0 remplie. Dans ces gabarits, <span class="aide-kbd">{{prenom}}</span> et <span class="aide-kbd">{{nom}}</span> sont remplac\u00e9s par le nom du contact.</p>'
+    +'<h2>Ses r\u00e9f\u00e9rences</h2>'
+    +'<p>La colonne <strong>R\u00e9f\u00e9rences</strong> compte les r\u00e9f\u00e9rences hypoth\u00e9caires li\u00e9es \u00e0 chaque contact, et <strong>\u2630 Actions &rarr; Voir ses r\u00e9f\u00e9rences</strong> ouvre le d\u00e9tail : actives, re\u00e7ues et totaux. Voir le tuto \u00ab R\u00e9f\u00e9rences hypoth\u00e9caires \u00bb.</p>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Pratique pour acheminer rapidement une demande de pr\u00e9-qualification ou un suivi de financement \u00e0 ton courtier hypoth\u00e9caire de confiance.</div></div>'},
+  {sec:'Courriels & gabarits', num:28, titre:'Cr\u00e9er et utiliser des gabarits de courriels', html:
+    '<p>Les <strong>gabarits</strong> sont des courriels pr\u00e9-r\u00e9dig\u00e9s que tu r\u00e9utilises en un clic, organis\u00e9s par section.</p>'
+    +'<h2>Cr\u00e9er un gabarit</h2>'
+    +'<ol>'
+    +'<li>Va dans <strong>Gabarits</strong>, choisis la section concern\u00e9e (ex. Mes acheteurs, Demandes re\u00e7ues\u2026).</li>'
+    +'<li>Clique <strong>+ Nouveau gabarit</strong>, donne-lui un nom, un sujet et un corps.</li>'
+    +'<li>Ins\u00e8re des champs dynamiques (voir tuto suivant) pour personnaliser automatiquement.</li>'
+    +'</ol>'
+    +'<h2>Envoyer depuis un gabarit</h2>'
+    +'<p>Sur n\u2019importe quelle fiche, le bouton <strong>\u2709 courriel</strong> (ou <strong>\u2630 Actions &rarr; Envoyer un courriel</strong>) ouvre la liste des gabarits de la section. Choisis-en un : le brouillon s\u2019ouvre, d\u00e9j\u00e0 personnalis\u00e9 avec le nom du client.</p>'
+    +'<h2>Des gabarits aussi pour tes contacts externes</h2>'
+    +'<p>En plus des sections par \u00e9tape (Mes acheteurs, Mes inscriptions, Demandes re\u00e7ues, Achats conclus, Ventes conclues, Autres contacts\u2026), tu as des sections <strong>Courtiers inscripteurs</strong>, <strong>Courtiers collaborateurs</strong>, <strong>Notaires</strong> et <strong>Financement</strong>. Les courriels envoy\u00e9s depuis les onglets <strong>Courtiers</strong>, <strong>Notaires</strong> et <strong>Financement</strong> (menu \u2630 Actions) puisent dans ces gabarits.</p>'
+    +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Pr\u00e9pare tes gabarits r\u00e9currents (confirmation de visite, suivi, demande de documents) une fois : tu gagnes des heures chaque semaine.</div></div>'},
+  {sec:'Courriels & gabarits', num:29, titre:'Les champs dynamiques ({{prenom}}, {{notaire}}\u2026)', html:
+    '<p>Les <strong>champs dynamiques</strong> sont des marqueurs entre doubles accolades qui se remplacent automatiquement par les vraies donn\u00e9es au moment de l\u2019envoi.</p>'
+    +'<h2>Les principaux champs</h2>'
+    +'<ul>'
+    +'<li><span class="aide-kbd">{{prenom}}</span> / <span class="aide-kbd">{{nom}}</span> \u2014 le client de la fiche.</li>'
+    +'<li><span class="aide-kbd">{{cou_prenom}}</span> / <span class="aide-kbd">{{cou_nom}}</span> / <span class="aide-kbd">{{cou_agence}}</span> \u2014 le courtier associ\u00e9.</li>'
+    +'<li><span class="aide-kbd">{{notaire}}</span> / <span class="aide-kbd">{{date_notaire}}</span> / <span class="aide-kbd">{{adresse_notaire}}</span> \u2014 le notaire de la promesse.</li>'
+    +'</ul>'
+    +'<h2>Les ins\u00e9rer</h2>'
+    +'<p>Dans l\u2019\u00e9diteur de gabarit, clique simplement sur la <strong>puce du champ</strong> au-dessus du corps : il s\u2019ins\u00e8re \u00e0 l\u2019endroit du curseur.</p>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Si un champ n\u2019a pas de donn\u00e9e correspondante (ex. {{notaire}} sur une fiche sans notaire), il est simplement remplac\u00e9 par du vide \u2014 pas de texte parasite dans ton courriel.</div></div>'},
+  {sec:'Courriels & gabarits', num:30, titre:'Choisir ton service courriel', html:
+    '<p>TRI-ANGLE pr\u00e9pare tes brouillons, mais c\u2019est ton service courriel qui les ouvre. Tu choisis lequel dans <strong>Param\u00e8tres &rarr; Int\u00e9grations</strong>.</p>'
+    +'<h2>Les options</h2>'
+    +'<ul>'
+    +'<li><strong>Outlook (application)</strong> \u2014 <strong>recommand\u00e9</strong> : meilleure int\u00e9gration, pi\u00e8ces jointes automatiques, mise en forme et signature fiables.</li>'
+    +'<li><strong>Gmail web / Outlook web</strong> \u2014 ouvre le brouillon dans ton navigateur.</li>'
+    +'<li><strong>Apple Mail</strong> \u2014 sur Mac.</li>'
+    +'</ul>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>Le <strong>webmail (Gmail/Outlook web) et Apple Mail sont support\u00e9s</strong>, mais offrent <strong>moins de fonctionnalit\u00e9s</strong> : un lien de composition web ne peut pas transporter de fichiers. Avec des pi\u00e8ces jointes, TRI-ANGLE te propose alors de cr\u00e9er un <strong>brouillon .eml</strong> (qui inclut les PJ) ou d\u2019ouvrir le webmail + le dossier des fichiers \u00e0 glisser. Pour l\u2019exp\u00e9rience compl\u00e8te, utilise <strong>Outlook en application</strong>. Ta signature, elle, se configure directement dans ton Outlook.</div></div>'},
+  {sec:'Courriels & gabarits', num:31, titre:'Envoi group\u00e9 (BCC)', html:
+    '<p>L\u2019<strong>envoi group\u00e9</strong> te permet d\u2019\u00e9crire \u00e0 plusieurs contacts d\u2019un coup, en gardant leurs adresses confidentielles.</p>'
+    +'<h2>Comment faire</h2>'
+    +'<ol>'
+    +'<li>Dans une section, clique <strong>\u2709 Envoyer \u00e0 tous</strong> (en-t\u00eate), ou cible une propri\u00e9t\u00e9 pr\u00e9cise.</li>'
+    +'<li>Choisis un gabarit.</li>'
+    +'<li>Le brouillon est cr\u00e9\u00e9 avec tous les destinataires en <strong>BCC (copie cach\u00e9e)</strong> : personne ne voit les adresses des autres.</li>'
+    +'</ol>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>En envoi group\u00e9, les champs personnalis\u00e9s ({{prenom}}\u2026) ne sont pas remplis (un m\u00eame courriel part \u00e0 tout le monde). Garde un texte g\u00e9n\u00e9ral.</div></div>'},
+  {sec:'Courriels & gabarits', num:32, titre:'Pi\u00e8ces jointes de gabarit', html:
+    '<p>Tu peux attacher des <strong>pi\u00e8ces jointes permanentes</strong> \u00e0 un gabarit : elles seront jointes automatiquement \u00e0 chaque envoi de ce gabarit.</p>'
+    +'<h2>Ajouter une PJ au gabarit</h2>'
+    +'<p>Dans l\u2019\u00e9diteur de gabarit, utilise la zone <strong>\ud83d\udcce Pi\u00e8ces jointes du gabarit</strong> pour d\u00e9poser tes fichiers (ex. : brochure, formulaire type, guide de l\u2019acheteur).</p>'
+    +'<h2>\u00c0 l\u2019envoi</h2>'
+    +'<p>Les PJ du gabarit se combinent avec les \u00e9ventuelles pi\u00e8ces de la propri\u00e9t\u00e9 (voir tuto Demandes re\u00e7ues). Le brouillon s\u2019ouvre avec tout joint.</p>'
+    +'<div class="aide-note"><span class="aide-tip-ico">\u26a0\ufe0f</span><div>L\u2019attachement automatique fonctionne avec <strong>Outlook en application</strong> (ou Apple Mail). En <strong>webmail</strong> (Gmail/Outlook web), un lien de composition ne peut pas transporter de fichiers : TRI-ANGLE te laisse alors <strong>choisir</strong> \u2014 ouvrir le webmail <strong>+ le dossier des PJ</strong> (\u00e0 glisser \u00e0 la main), ou cr\u00e9er un <strong>brouillon .eml</strong> avec les pi\u00e8ces jointes incluses.</div></div>'},
   {sec:'Syst\u00e8me', num:33, titre:'Sauvegarde et restauration', html:
     '<p>Tes donn\u00e9es t\u2019appartiennent et restent sur ton ordinateur / ton nuage. Deux m\u00e9canismes les prot\u00e8gent.</p>'
     +'<h2>Sauvegarde automatique</h2>'
