@@ -7077,6 +7077,7 @@ var TUTORIELS=[
     +'</ol>'
     +'<h2>Envoyer depuis un gabarit</h2>'
     +'<p>Sur n\u2019importe quelle fiche, le bouton <strong>\u2709 courriel</strong> (ou <strong>\u2630 Actions &rarr; Envoyer un courriel</strong>) ouvre la liste des gabarits de la section. Choisis-en un : le brouillon s\u2019ouvre, d\u00e9j\u00e0 personnalis\u00e9 avec le nom du client.</p>'
+    +'<p>Les fiches rang\u00e9es dans Notari\u00e9s et Notari\u00e9es se servent des gabarits d\u2019Achats conclus et de Ventes conclues.</p>'
     +'<h2>Des gabarits aussi pour tes contacts externes</h2>'
     +'<p>En plus des sections par \u00e9tape (Mes acheteurs, Mes inscriptions, Demandes re\u00e7ues, Achats conclus, Ventes conclues, Autres contacts\u2026), tu as des sections <strong>Courtiers inscripteurs</strong>, <strong>Courtiers collaborateurs</strong>, <strong>Notaires</strong> et <strong>Financement</strong>. Les courriels envoy\u00e9s depuis les onglets <strong>Courtiers</strong>, <strong>Notaires</strong> et <strong>Financement</strong> (menu \u2630 Actions) puisent dans ces gabarits.</p>'
     +'<div class="aide-tip"><span class="aide-tip-ico">\ud83d\udca1</span><div>Pr\u00e9pare tes gabarits r\u00e9currents (confirmation de visite, suivi, demande de documents) une fois : tu gagnes des heures chaque semaine.</div></div>'},
@@ -9845,6 +9846,8 @@ function _tplFindSection(key){for(var i=0;i<TPL_SECTIONS.length;i++){if(TPL_SECT
 function _tplNomOnglet(key){var b=document.querySelector('.tbtn[data-tab="'+key+'"] .sb-label');if(b)return b.textContent.trim();var t=document.getElementById('arch-toggle-'+String(key).replace(/^arch/,''));if(t)return t.textContent.replace(/^[▾▴▸\s]+/,'').replace(/\s*\(\d*\)\s*$/,'').trim();return '—';}
 // [LIB-2a] A7 — « + Créer un gabarit » : la page Gabarits s'ouvre avec la section d'origine dépliée et amenée à l'écran.
 function _tplOuvrirSection(key){_tplSectionsOpen[key]=true;var b=document.querySelector('.tbtn[data-tab="templates"]');if(b)b.click();setTimeout(function(){var el=document.getElementById('tpl-sec-'+key);if(el)el.scrollIntoView({block:'start'});},60);}
+// [LIB-2e] Tiroirs Notariés et Notariées : gabarits de leur onglet (Achats conclus, Ventes conclues). La fiche, elle, reste lue dans sa vraie table.
+var _TPL_TIROIR_SECTION={archac:'ac',archvc:'vc'};
 function _tplFind(id){for(var i=0;i<(db.templates||[]).length;i++){if(db.templates[i].id===id)return db.templates[i];}return null;}
 
 function renderTemplates(){
@@ -10068,11 +10071,12 @@ function openMailPicker(section,recordId){
   var courriel=(rec.courriel||'').trim();
   var fullName=((rec.prenom||'')+' '+(rec.nom||'')).trim()||'(sans nom)';
   _mailPickContext={section:section,recordId:recordId,courriel:courriel,name:fullName};
-  var sec=_tplFindSection(section);
+  var tplSec=_TPL_TIROIR_SECTION[section]||section; // [LIB-2e] gabarits cherchés ici ; fiche lue par _mailPickContext.section
+  var sec=_tplFindSection(tplSec);
   var tag=document.getElementById('tpl-pick-section');
   if(sec){tag.textContent=sec.icon+' '+sec.label;tag.style.background=sec.color;}else{tag.textContent=_tplNomOnglet(section);tag.style.background='#626C78';} // [LIB-1b] R1 : jamais le nom d'une section utilisée avant
   document.getElementById('tpl-pick-dest').innerHTML='Destinataire : <strong>'+esc(fullName)+'</strong>'+(courriel?' &middot; <span style="color:#424B54">'+esc(courriel)+'</span>':' <span style="color:#DC2626">(pas de courriel)</span>');
-  var tpls=(db.templates||[]).filter(function(t){return t.section===section;});
+  var tpls=(db.templates||[]).filter(function(t){return t.section===tplSec;});
   var lst=document.getElementById('tpl-pick-list');
   if(tpls.length===0){
     lst.innerHTML=!sec?'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Pas de gabarits pour cette section. Clique sur « Sans gabarit » pour écrire ton courriel.</div>':'<div style="padding:18px;text-align:center;color:#98A2AD;font-style:italic;font-size:12px;background:#FAFBFC;border:1px dashed #E8EBEF;border-radius:8px">Aucun gabarit pour cette section.<br><a href="javascript:void(0)" onclick="closeTplPicker();_tplOuvrirSection(\''+sec.key+'\')" style="color:#161C23;font-weight:700">+ Créer un gabarit</a></div>';
