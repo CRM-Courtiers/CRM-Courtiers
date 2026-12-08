@@ -9842,7 +9842,7 @@ var _tplSectionsOpen={cp:true}; // par défaut, première section ouverte
 
 function _tplFindSection(key){for(var i=0;i<TPL_SECTIONS.length;i++){if(TPL_SECTIONS[i].key===key)return TPL_SECTIONS[i];}return null;}
 // [LIB-1b] R1 — onglet sans section de gabarits : son nom tel que le menu l'écrit ; tiroir d'archives (archac, archvc, archpa) : tel que la page l'affiche.
-function _tplNomOnglet(key){var b=document.querySelector('.tbtn[data-tab="'+key+'"] .sb-label');if(b)return b.textContent.trim();var t=document.getElementById('arch-toggle-'+String(key).replace(/^arch/,''));if(t)return t.textContent.replace(/^[▾▸\s]+/,'').replace(/\s*\(\d*\)\s*$/,'').trim();return '—';}
+function _tplNomOnglet(key){var b=document.querySelector('.tbtn[data-tab="'+key+'"] .sb-label');if(b)return b.textContent.trim();var t=document.getElementById('arch-toggle-'+String(key).replace(/^arch/,''));if(t)return t.textContent.replace(/^[▾▴▸\s]+/,'').replace(/\s*\(\d*\)\s*$/,'').trim();return '—';}
 // [LIB-2a] A7 — « + Créer un gabarit » : la page Gabarits s'ouvre avec la section d'origine dépliée et amenée à l'écran.
 function _tplOuvrirSection(key){_tplSectionsOpen[key]=true;var b=document.querySelector('.tbtn[data-tab="templates"]');if(b)b.click();setTimeout(function(){var el=document.getElementById('tpl-sec-'+key);if(el)el.scrollIntoView({block:'start'});},60);}
 function _tplFind(id){for(var i=0;i<(db.templates||[]).length;i++){if(db.templates[i].id===id)return db.templates[i];}return null;}
@@ -14380,16 +14380,20 @@ function exportData(){
   a.href=url;a.download="TRI-ANGLE-"+ds+".json";a.click();URL.revokeObjectURL(url);
   toast("\u2713 Donn\u00e9es export\u00e9es!");
 }
+// [LIB-2d] Nom de fichier CSV = nom de l'onglet tel que le menu l'écrit ; tiroir d'archives : onglet qui le contient + tiroir tel que la page l'affiche. Espaces → traits d'union, caractères interdits retirés.
+function _csvNom(key){var n=_tplNomOnglet(key);var t=document.getElementById('arch-toggle-'+String(key).replace(/^arch/,''));if(/^arch/.test(key)&&t){var p=t.closest('.pane');if(p)n=_tplNomOnglet(p.id.replace(/^pane-/,''))+' '+n;}n=n.replace(/[\/\\:*?"<>|]/g,'').trim().replace(/\s+/g,'-');return (n&&n!=='—')?n:key;}
 function exportCSV(){
   var ds=new Date().toISOString().slice(0,10);
-  TABS.forEach(function(t){
-    if(!db[t].length)return;
+  // [LIB-2d] la table pa donne deux fichiers, séparés par le même critère que les deux onglets (sans / avec propertyId), chacun avec les colonnes de son onglet
+  var lots=[];TABS.forEach(function(t){if(t==='pa'){lots.push({t:'pa',rows:db.pa.filter(function(r){return !r.propertyId;})});lots.push({t:'pa-en-vente',rows:db.pa.filter(function(r){return !!r.propertyId;})});}else lots.push({t:t,rows:db[t]});});
+  lots.forEach(function(l){var t=l.t;
+    if(!l.rows.length)return;
     var cols=COLS[t].filter(function(c){return c.f&&c.t!=='action';});
     var hdr=cols.map(function(c){return'"'+c.lbl.replace(/"/g,'""')+'"';}).join(',');
-    var rows=db[t].map(function(rec){return cols.map(function(c){var v=rec[c.f];if(c.t==='bool')v=v?'Oui':'Non';else v=String(v||'').replace(/"/g,'""');return'"'+v+'"';}).join(',');});
+    var rows=l.rows.map(function(rec){return cols.map(function(c){var v=rec[c.f];if(c.t==='vlookup'){var lv=_vById(rec.propertyId);v=lv?(lv.adresse||''):'';}if(c.t==='bool')v=v?'Oui':'Non';else v=String(v||'').replace(/"/g,'""');return'"'+v+'"';}).join(',');});
     var csv='\uFEFF'+hdr+'\n'+rows.join('\n');
     var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-    var u=URL.createObjectURL(blob);var a=document.createElement('a');a.href=u;a.download='TRI-ANGLE-'+t+'-'+ds+'.csv';a.click();URL.revokeObjectURL(u);
+    var u=URL.createObjectURL(blob);var a=document.createElement('a');a.href=u;a.download='TRI-ANGLE-'+_csvNom(t)+'-'+ds+'.csv';a.click();URL.revokeObjectURL(u);
   });
   toast('\u2713 CSV export\u00e9s!');
 }
